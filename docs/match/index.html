@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How a deposit finds its order | Laravel Card to Card</title>
-  <meta name="description" content="The amount says whose deposit it is, and a person decides what the amount can't.">
+  <title>How a deposit is matched to its order | Laravel Card to Card</title>
+  <meta name="description" content="What identifies the payment of a deposit, and which deposits wait for a person.">
   <meta name="author" content="Morteza Negahi">
   <link rel="canonical" href="https://spirket.github.io/laravel-card-to-card/match/">
   <link rel="alternate" hreflang="en" href="https://spirket.github.io/laravel-card-to-card/match/">
@@ -15,12 +15,12 @@
   <meta property="og:site_name" content="laravel-card-to-card">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="fa_IR">
-  <meta property="og:title" content="How a deposit finds its order | Laravel Card to Card">
-  <meta property="og:description" content="The amount says whose deposit it is, and a person decides what the amount can't.">
+  <meta property="og:title" content="How a deposit is matched to its order | Laravel Card to Card">
+  <meta property="og:description" content="What identifies the payment of a deposit, and which deposits wait for a person.">
   <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/match/">
   <meta name="twitter:card" content="summary">
   <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/match/index.md">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How a deposit finds its order","description":"The amount says whose deposit it is, and a person decides what the amount can't.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/match/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"How a deposit finds its order","item":"https://spirket.github.io/laravel-card-to-card/match/"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How a deposit is matched to its order","description":"What identifies the payment of a deposit, and which deposits wait for a person.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/match/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"How a deposit is matched to its order","item":"https://spirket.github.io/laravel-card-to-card/match/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css?v=d14e6253">
@@ -52,18 +52,18 @@
       <div class="code-in"><span>Code in</span><div class="switch" role="group" aria-label="Code in" dir="ltr"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div></div>
       <p class="ways"><a class="all" href="https://spirket.github.io/packages/"><svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>All packages</a><a class="other" href="../fa/match/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a></p>
       <nav aria-label="Guide">
-        <strong>Get started</strong><ul><li><a href="../install/">Install</a></li><li><a href="../app/">The app</a></li><li><a href="../connect/">Connect the phone</a></li><li><a href="../iphone/">Connect an iPhone</a></li></ul>
-        <strong>Payments</strong><ul><li><a href="../pay/">Take a payment</a></li><li><a href="../decide/">Confirm in your application</a></li><li><a href="../match/" aria-current="page">How a deposit is matched</a></li><li><a href="../panel/">Your admin panel</a></li></ul>
-        <strong>Use it</strong><ul><li><a href="../daily/">Every day in the app</a></li><li><a href="../settings/">Settings</a></li><li><a href="../safety/">Safety</a></li><li><a href="../notes/">Good to know</a></li></ul>
+        <strong>Get started</strong><ul><li><a href="../install/">Installation</a></li><li><a href="../app/">The Android app</a></li><li><a href="../connect/">Connecting an Android phone</a></li><li><a href="../iphone/">Connecting an iPhone</a></li></ul>
+        <strong>Payments</strong><ul><li><a href="../pay/">Taking a payment</a></li><li><a href="../decide/">Confirming in your application</a></li><li><a href="../match/" aria-current="page">How a deposit is matched</a></li><li><a href="../panel/">Admin panel</a></li></ul>
+        <strong>Reference</strong><ul><li><a href="../daily/">Daily use of the app</a></li><li><a href="../settings/">Configuration</a></li><li><a href="../safety/">Security</a></li><li><a href="../upgrade/">Upgrading</a></li><li><a href="../notes/">Roadmap and contributing</a></li></ul>
       </nav>
     </aside>
     <main id="content">
       <p class="crumb"><a href="../" dir="ltr">laravel-card-to-card</a><i aria-hidden="true">/</i><span>Payments</span></p>
-      <h1>How a deposit finds its order</h1>
-      <p class="lead">The amount says whose deposit it is, and a person decides what the amount can't.</p>
+      <h1>How a deposit is matched to its order</h1>
+      <p class="lead">What identifies the payment of a deposit, and which deposits wait for a person.</p>
       
       <div class="text">
-<p>Each payment gets 1 to 999 tomans more than its order, never less. No other payment gets the same amount for 15 minutes, so the amount alone says whose deposit it is.</p>
+<p>The package adds 1 to 999 tomans to the amount of each order, and never subtracts anything. For 15 minutes, no other payment gets the same amount, so the amount alone identifies the payment of a deposit.</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>
@@ -73,7 +73,7 @@
 </thead>
 <tbody><tr>
 <td>The customer pays the exact amount</td>
-<td>The payment is confirmed by itself, or waits for <a href="../decide/">your application</a> if you chose that</td>
+<td>The payment is confirmed automatically, or waits for <a href="../decide/">your application</a> if you chose that</td>
 </tr>
 <tr>
 <td>The SMS comes after the customer&#39;s 10 minutes</td>
@@ -81,14 +81,14 @@
 </tr>
 <tr>
 <td>The phone was offline</td>
-<td>The time of the SMS decides, not the time it reached the site. The deposit is sent when the phone is back</td>
+<td>The time of the SMS counts, not the time it reached the site. The Android app sends the deposit when the phone is online again</td>
 </tr>
 <tr>
 <td>The customer rounds the amount</td>
-<td>The deposit waits in the app, where you pick its order</td>
+<td>The deposit waits until you choose its order</td>
 </tr>
 <tr>
-<td>The balance in the SMS doesn&#39;t follow from the one before</td>
+<td>The balance doesn&#39;t match the previous SMS</td>
 <td>The deposit waits for you, because the SMS may be forged</td>
 </tr>
 <tr>
@@ -96,11 +96,11 @@
 <td>It always waits for you</td>
 </tr>
 </tbody></table></div>
-<p>While no phone is connected, or the phone was silent for 60 minutes, the gateway takes no new payment. So no customer pays when nobody would notice.</p>
+<p>The gateway takes no new payments while no phone is connected, or when an Android phone hasn&#39;t contacted the site for 60 minutes. This way, a customer doesn&#39;t pay when no one can see the deposit.</p>
 
       </div>
       <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.md">Edit this page</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20match">Report a problem</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">Changelog</a></p>
-      <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../decide/"><span>Previous</span><strong>Confirm in your application</strong></a><a class="next" href="../panel/"><span>Next</span><strong>Your admin panel</strong></a></nav>
+      <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../decide/"><span>Previous</span><strong>Confirming in your application</strong></a><a class="next" href="../panel/"><span>Next</span><strong>Admin panel</strong></a></nav>
       <footer><a class="family" href="https://spirket.github.io/">A Spirket package</a><span>Made by <a href="https://github.com/m-negahi" rel="author">Morteza Negahi</a></span><a href="https://spirket.github.io/packages/">All packages</a><a href="https://github.com/spirket/laravel-card-to-card">GitHub</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
     </main>
     <div class="side">
