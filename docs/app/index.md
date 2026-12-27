@@ -4,7 +4,7 @@ Download the APK, open it, and draw a lock pattern.
 
 The app is ready to install. It needs Android 8 or later, and its screens are in Persian.
 
-1. On the phone that gets the bank's SMS, download [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases).
+1. On the phone that gets the bank's SMS, download [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk).
 2. Open the file. Android asks once whether your browser may install apps. Allow it.
 3. Open the app and draw a lock pattern. The app then opens with the pattern, or with the phone's fingerprint or face.
 

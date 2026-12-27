@@ -4,7 +4,7 @@
 
 بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.
 
-- [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases)
+- [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk)
 - [نصب پکیج در لاراول](https://spirket.github.io/laravel-card-to-card/fa/install/index.md): درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.
 - [نصب برنامه روی گوشی](https://spirket.github.io/laravel-card-to-card/fa/app/index.md): فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.
 - [اتصال گوشی به سایت](https://spirket.github.io/laravel-card-to-card/fa/connect/index.md): یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.

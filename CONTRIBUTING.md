@@ -24,4 +24,4 @@ Docker is all that the app needs. Its first build downloads Flutter and the Andr
 1. Write the version in `CHANGELOG.md`, in the download links of both READMEs, and in `app/pubspec.yaml`, whose number after `+` must grow. Then build the site.
 2. Publish a release on GitHub with a tag such as `v0.3.0`. The `release` workflow builds the APK, signs it, and adds it to the release.
 
-Android updates an app only when its key is the same. The key is in the repository's secret `ANDROID_KEY`, as its password, a colon, and the PKCS12 file in base64. The maintainer keeps a copy of it.
+Android updates an app only when its key is the same. The key is in the repository's secret `CARD_TO_CARD_ANDROID_KEY`, as its password, a colon, and the PKCS12 file in base64. The maintainer keeps a copy of it.

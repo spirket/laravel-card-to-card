@@ -23,9 +23,9 @@ jobs:
         with: { ref: "refs/tags/${{ env.TAG }}" }
       # The secret is the key's password, a colon, and the key as base64.
       - name: Read the key
-        env: { ANDROID_KEY: "${{ secrets.ANDROID_KEY }}" }
+        env: { ANDROID_KEY: "${{ secrets.CARD_TO_CARD_ANDROID_KEY }}" }
         run: |
-          if [ -z "$ANDROID_KEY" ]; then echo "::error::The repository has no secret ANDROID_KEY." && exit 1; fi
+          if [ -z "$ANDROID_KEY" ]; then echo "::error::The repository has no secret CARD_TO_CARD_ANDROID_KEY." && exit 1; fi
           echo "::add-mask::${ANDROID_KEY%%:*}"
           umask 077
           printf %s "${ANDROID_KEY%%:*}" > "$RUNNER_TEMP/password"

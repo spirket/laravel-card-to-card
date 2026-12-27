@@ -2,7 +2,7 @@
 
 Card to card (کارت به کارت) payments that confirm themselves, for shops without a payment gateway. An app on the shop's Android phone reads the bank's deposit SMS and tells the site. The money goes straight to the shop's account, and no other server is involved.
 
-- [Download the app](https://github.com/spirket/laravel-card-to-card/releases)
+- [Download the app](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk)
 - [Read the guide](https://spirket.github.io/laravel-card-to-card/)
 - [راهنمای فارسی](https://spirket.github.io/laravel-card-to-card/fa/)
 
@@ -35,7 +35,7 @@ Then [install the app](#the-app) on the phone that gets the bank's SMS, and [con
 
 The app is ready to install. It needs Android 8 or later, and its screens are in Persian.
 
-1. On the phone that gets the bank's SMS, download [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases).
+1. On the phone that gets the bank's SMS, download [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk).
 2. Open the file. Android asks once whether your browser may install apps. Allow it.
 3. Open the app and draw a lock pattern. The app then opens with the pattern, or with the phone's fingerprint or face.
 

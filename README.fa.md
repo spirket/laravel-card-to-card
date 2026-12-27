@@ -4,7 +4,7 @@
 
 پرداخت کارت به کارت که خودش تأیید می‌شود، برای فروشگاهی که درگاه ندارد. برنامه‌ای روی گوشی اندروید فروشنده پیامک واریز بانک را می‌خواند و به سایت خبر می‌دهد. پول مستقیم به حساب فروشنده می‌رود و سرور واسطی در کار نیست.
 
-- [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases)
+- [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk)
 - [راهنمای کامل](https://spirket.github.io/laravel-card-to-card/fa/)
 - [English](README.md)
 
@@ -48,7 +48,7 @@ CARD_TO_CARD_LOGO=https://shop.example/logo.png
 
 برنامه آماده‌ی نصب است و به اندروید ۸ یا بالاتر نیاز دارد.
 
-1. روی گوشی‌ای که پیامک بانک به آن می‌آید، [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases) را دانلود کنید.
+1. روی گوشی‌ای که پیامک بانک به آن می‌آید، [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk) را دانلود کنید.
 2. فایل را باز کنید. اندروید یک بار می‌پرسد که مرورگر اجازه‌ی نصب برنامه دارد یا نه. اجازه بدهید.
 3. برنامه را باز کنید و یک الگوی قفل بکشید. از آن به بعد برنامه با همین الگو، یا با اثر انگشت و چهره‌ی گوشی، باز می‌شود.
 

@@ -20,7 +20,7 @@ const version = require("crypto")
 
 // The download of the app is the one of the newest version in the changelog, and both guides link to it.
 const release = fs.readFileSync(path.join(repo, "CHANGELOG.md"), "utf8").match(/^## (\S+)$/m)[1];
-const download = `${repository}/releases`;
+const download = `${repository}/releases/download/v${release}/card-to-card.apk`;
 
 // The pages, in the order of the "##" headings of both guides, without "License".
 const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
