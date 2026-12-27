@@ -4,6 +4,7 @@ namespace Negahi\CardToCard\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Negahi\CardToCard\Card;
 use Negahi\CardToCard\Facades\CardToCard;
 use Negahi\CardToCard\WrongCard;
@@ -34,17 +35,22 @@ final class CardsController extends ManagerController
     {
         $this->authorize($request);
         try {
-            return $this->json(['done' => CardToCard::changeCard($card, ...$this->details($request))]);
+            abort_unless(CardToCard::changeCard($card, ...$this->details($request)), 404);
         } catch (WrongCard $wrong) {
             return $this->refused($wrong);
         }
+        $changed = array_values(array_filter(CardToCard::cards(), static fn (Card $one): bool => $one->id === $card));
+
+        return $this->json($this->shown($changed)[0] ?? abort(404));
     }
 
-    public function destroy(Request $request, string $card): JsonResponse
+    public function destroy(Request $request, string $card): Response
     {
         $this->authorize($request);
 
-        return $this->json(['done' => CardToCard::removeCard($card)]);
+        abort_unless(CardToCard::removeCard($card), 404);
+
+        return new Response(status: 204);
     }
 
     /** @return array{holder: string, bank: string, account: string, sheba: string} */

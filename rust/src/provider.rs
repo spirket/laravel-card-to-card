@@ -1,60 +1,75 @@
+use std::fmt;
+use std::sync::Arc;
+
 use laravel::config::{Config, Env};
 use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
-use laravel::http::middleware::Throttle;
-use laravel_pardakht::Money;
 
-use crate::config::{Settings, settings};
-use crate::{CardToCardConfig, NAME, pay_page, phone_api};
+use crate::CardToCardConfig;
+use crate::config::{Resolver, Using};
 
-laravel::db::migrations!(fn migrations = "database/migrations");
-
-/// Installs the pages, the tables, and the commands. The gateway [`CardToCard`](crate::CardToCard) goes to
+/// Installs the service and the commands. It adds no route, page, or table: the application adds the routes with
+/// [`phone_routes`](crate::phone_routes), [`payment_routes`](crate::payment_routes), and [`routes`](crate::routes), and
+/// copies the rest with `card-to-card:publish`. The gateway [`CardToCard`](crate::CardToCard) goes to
 /// `PardakhtServiceProvider`.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct CardToCardServiceProvider;
+#[derive(Clone, Default)]
+pub struct CardToCardServiceProvider {
+    using: Option<Using>,
+}
+
+impl CardToCardServiceProvider {
+    /// A provider with the settings of the application's configuration.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Gives the package the settings of the application, for example from its database. It is called in each operation
+    /// with the settings of the configuration, and nothing of it is kept, so a change works without a restart:
+    ///
+    /// ```
+    /// use std::time::Duration;
+    ///
+    /// use laravel_card_to_card::CardToCardServiceProvider;
+    /// # async fn minutes_of_the_shop() -> laravel::Result<u64> { Ok(5) }
+    ///
+    /// CardToCardServiceProvider::new().settings_using(|mut config| async move {
+    ///     config.pay_for = Duration::from_secs(60 * minutes_of_the_shop().await?).into();
+    ///
+    ///     Ok(config)
+    /// });
+    /// ```
+    #[must_use]
+    pub fn settings_using<F, Answer>(mut self, using: F) -> Self
+    where
+        F: Fn(CardToCardConfig) -> Answer + Send + Sync + 'static,
+        Answer: Future<Output = laravel::Result<CardToCardConfig>> + Send + 'static,
+    {
+        self.using = Some(Arc::new(move |config| Box::pin(using(config))));
+
+        self
+    }
+}
+
+impl fmt::Debug for CardToCardServiceProvider {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("CardToCardServiceProvider")
+            .field("asks_the_application", &self.using.is_some())
+            .finish()
+    }
+}
 
 impl ServiceProvider for CardToCardServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
-        let settings = config.section_mut::<CardToCardConfig>();
-        settings.review_above = env
-            .get("CARD_TO_CARD_REVIEW_ABOVE")
-            .filter(|tomans| *tomans > 0)
-            .map(Money::toman);
     }
 
     fn register(&self, app: &mut Registrar) {
-        let mut config = app.config().section::<CardToCardConfig>().clone();
-        if config.shop.is_empty() {
-            config.shop.clone_from(&app.config().app.name);
-        }
-        let path = format!("/{}", config.path.trim_matches('/'));
-        app.instance(Settings(config));
-        app.migrations().add(migrations());
-        app.views().namespace(NAME, laravel::embed!("views"));
+        app.instance(Resolver(self.using.clone()));
         app.discover(env!("CARGO_CRATE_NAME"));
-        // Without the session: the page is opened by its long token, and the app signs its requests.
-        app.routing().routes(move |route| {
-            route.prefix(&path).group(|route| {
-                route.get("/", pay_page::home);
-                route.get("/fonts/{font}", pay_page::font);
-                route.get("/pay/{token}", pay_page::show);
-                route.get("/pay/{token}/status", pay_page::status);
-                route.post("/pay/{token}/claim", pay_page::claim);
-                route
-                    .post("/app/pair", phone_api::pair)
-                    .middleware(Throttle::per_minute(10).bucket("card-to-card-pair"));
-                route.post("/app/{action}", phone_api::answer);
-            });
-        });
     }
 
     async fn boot(&self, _: &Container) -> laravel::Result<()> {
-        settings()
-            .await?
-            .0
-            .check()
-            .map_err(|wrong| laravel::abort_with(500, format!("card-to-card: {wrong}")))
+        crate::config::fixed().check()
     }
 }

@@ -11,14 +11,17 @@
 //! # fn configure() -> laravel::foundation::ApplicationBuilder {
 //! Application::configure().with_providers(|providers| {
 //!     providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
-//!     providers.add(CardToCardServiceProvider);
+//!     providers.add(CardToCardServiceProvider::new());
 //! })
 //! # }
 //! ```
 //!
 //! A payment starts and is verified as with every other gateway. Listen for [`PaymentConfirmed`] to deliver the order of a
-//! customer who closed the page. [`add_card`] adds a card, [`pair`] connects a phone, and
-//! [`routes`] adds both to a manager's panel as a JSON API.
+//! customer who closed the page. [`add_card`] adds a card, and [`pair`] connects a phone.
+//!
+//! The crate adds no route, page, or table by itself. [`phone_routes`], [`payment_routes`], and [`routes`] are the JSON
+//! API for the app, the customer, and the shop's manager, and `card-to-card:publish` copies the migrations and sample
+//! pages into the application.
 
 #![warn(missing_docs)]
 
@@ -27,23 +30,29 @@ mod card;
 mod cards;
 mod commands;
 mod config;
+mod deposits;
 mod gateway;
-mod pay_page;
 mod payments;
 mod phone_api;
 mod phones;
 mod provider;
+mod publish;
 
-pub use api::routes;
+pub use api::{payment_routes, routes};
 pub use card::{Card, CardError};
 pub use cards::{add_card, cards, change_card, remove_card};
-pub use config::CardToCardConfig;
+pub use config::{CardToCardConfig, ConfirmedBy, Tables, settings};
+pub use deposits::{
+    Decision, Deposit, DepositMatched, DepositNeedsReview, DepositStatus, PaymentConfirmed, automatic, confirm,
+    confirm_payment, deposits, reject, set_automatic,
+};
 pub use gateway::CardToCard;
-pub use payments::{DepositNeedsReview, PaymentConfirmed, automatic, ready, set_automatic};
+pub use payments::{CardPayment, PaymentStatus, WaitingPayment, claim, payment, ready, waiting};
+pub use phone_api::phone_routes;
 pub use phones::{PairingLink, Phone, connected, pair, phones, revoke};
 pub use provider::CardToCardServiceProvider;
 
-/// The gateway's name, and also the namespace of the views.
+/// The gateway's name, and also what the callback has the token under.
 const NAME: &str = "card-to-card";
 
 /// The current time in Unix seconds.

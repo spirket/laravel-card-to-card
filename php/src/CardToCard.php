@@ -2,10 +2,12 @@
 
 namespace Negahi\CardToCard;
 
+use Closure;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Negahi\CardToCard\Events\DepositMatched;
 use Negahi\CardToCard\Events\DepositNeedsReview;
 use Negahi\CardToCard\Events\PaymentConfirmed;
 use Negahi\Pardakht\Code;
@@ -34,9 +36,8 @@ final class CardToCard
 
     /** @internal */
     public function __construct(
-        private readonly Connection $db,
         private readonly Dispatcher $events,
-        public readonly Settings $settings,
+        private readonly SettingsResolver $settings,
         private readonly Cards $cards,
         private readonly Phones $phones,
     ) {}
@@ -85,7 +86,7 @@ final class CardToCard
     /** @return list<Phone> the connected phones */
     public function phones(): array
     {
-        return $this->phones->all();
+        return $this->phones->all($this->settings()->phoneTimeout);
     }
 
     /**
@@ -113,7 +114,123 @@ final class CardToCard
     /** Whether a card has a connected phone, so that a payment can start. */
     public function ready(): bool
     {
-        return $this->connectedCards() !== [];
+        return $this->connectedCards($this->settings()) !== [];
+    }
+
+    /** The settings as they are now. The application is asked each time, so keep them only for one operation. */
+    public function settings(): Settings
+    {
+        return $this->settings->get();
+    }
+
+    /** A payment as its customer sees it, by its token, or null when there is none. */
+    public function payment(string $token): ?CardPayment
+    {
+        $row = $this->row($token);
+        if ($row === null) {
+            return null;
+        }
+        $settings = $this->settings();
+        $now = $this->now();
+
+        return new CardPayment(
+            $row->token,
+            match (true) {
+                $row->status === 'paid' => PaymentStatus::Paid,
+                $this->openDeposits()->where('card_to_card_payment_id', $row->id)->exists() => PaymentStatus::Review,
+                $now >= (int) $row->expires_at => PaymentStatus::Expired,
+                default => PaymentStatus::Pending,
+            },
+            (int) $row->amount,
+            (int) $row->payable,
+            // A card that was removed after the payment started isn't shown.
+            array_values(array_filter($this->cards(), static fn (Card $card): bool => in_array($card->id, self::cardsOf($row), true))),
+            (int) $row->started_at,
+            (int) $row->expires_at,
+            max(0, (int) $row->expires_at - $now),
+            $row->claimed_at !== null,
+            self::back($row),
+            $settings->shop,
+            $settings->logo,
+        );
+    }
+
+    /**
+     * Notes that the customer says they paid, which brings the payment to the top
+     * of the lists.
+     */
+    public function claim(string $token): void
+    {
+        Tables::query('payments')->where('token', $token)->where('status', 'pending')->whereNull('claimed_at')
+            ->update(['claimed_at' => $this->now(), 'updated_at' => now()]);
+    }
+
+    /**
+     * The newest 100 deposits with this status, or those that wait for a decision.
+     *
+     * @return list<Deposit>
+     */
+    public function deposits(?DepositStatus $status = null): array
+    {
+        $query = $status === null ? $this->openDeposits() : Tables::query('deposits')->where('status', $status->value);
+        $rows = $query->orderByDesc('received_at')->orderByDesc('id')->limit(100)->get();
+        $payments = Tables::query('payments')->whereIn('id', $rows->pluck('card_to_card_payment_id')->filter()->unique()->all())->pluck('payment_id', 'id');
+
+        return array_values($rows->map(static fn (stdClass $row): Deposit => Deposit::of($row, $payments[$row->card_to_card_payment_id] ?? null))->all());
+    }
+
+    /**
+     * The payments of the last three days that wait for their deposit, the
+     * newest 100, with those first whose customer says that they paid.
+     *
+     * @return list<array{payment: string, gateway: string, amount: int, payable: int, cards: list<string>, started_at: int, expires_at: int, claimed: bool}>
+     */
+    public function waiting(): array
+    {
+        return array_values($this->waitingRows(3 * 86400, 100)->map(static fn (stdClass $row): array => [
+            'payment' => $row->payment_id,
+            'gateway' => $row->gateway,
+            'amount' => (int) $row->amount,
+            'payable' => (int) $row->payable,
+            'cards' => self::cardsOf($row),
+            'started_at' => (int) $row->started_at,
+            'expires_at' => (int) $row->expires_at,
+            'claimed' => $row->claimed_at !== null,
+        ])->all());
+    }
+
+    /**
+     * Confirms the payment of a deposit, which PaymentConfirmed tells then.
+     *
+     * @param  int  $deposit  its id
+     * @param  string|null  $payment  the id that the application gave the payment, for a deposit without one or of another one
+     * @param  string|null  $by  who decided, to keep with the deposit
+     * @return bool false when the deposit or the payment was already decided, or there is no such one
+     */
+    public function confirm(int $deposit, ?string $payment = null, ?string $by = null): bool
+    {
+        return $this->decide(function () use ($deposit, $payment): array {
+            $row = $this->openDeposits()->where('id', $deposit)->lockForUpdate()->first();
+
+            return [$row === null ? null : ($payment === null ? $this->paymentOf($row) : $this->pending($payment)), $row];
+        }, $by);
+    }
+
+    /** Confirms a payment whose deposit no SMS told of, such as a transfer to the Sheba. It returns false as confirm() does. */
+    public function confirmPayment(string $payment, ?string $by = null): bool
+    {
+        return $this->decide(fn (): array => [$this->pending($payment), null], $by);
+    }
+
+    /**
+     * Says that a deposit isn't for the payment. The payment stays open until its
+     * time is over, because its own deposit may still come.
+     *
+     * @return bool false when the deposit was already decided, or there is no such one
+     */
+    public function reject(int $deposit, ?string $by = null, ?string $reason = null): bool
+    {
+        return $this->close($this->openDeposits()->where('id', $deposit), DepositStatus::Rejected, $by, $reason);
     }
 
     /**
@@ -124,20 +241,20 @@ final class CardToCard
      *
      * @throws PaymentException
      */
-    public function reserve(string $paymentId, string $gateway, int $amount, string $callbackUrl): stdClass
+    public function reserve(Settings $settings, string $paymentId, string $gateway, int $amount, string $callbackUrl): stdClass
     {
-        if ($this->db->table('card_to_card_payments')->where(['gateway' => $gateway, 'payment_id' => $paymentId])->exists()) {
+        if (Tables::query('payments')->where(['gateway' => $gateway, 'payment_id' => $paymentId])->exists()) {
             throw new PaymentException(Code::DuplicateOrder);
         }
-        $cards = $this->connectedCards();
+        $cards = $this->connectedCards($settings);
         if ($cards === []) {
             throw new PaymentException(Code::GatewayUnreachable, '', 'no phone is connected');
         }
         $now = $this->now();
-        $payable = $this->uniqueAmount($amount, $now)
+        $payable = $this->uniqueAmount($settings, $amount, $now)
             ?? throw new PaymentException(Code::TooManyRequests, '', 'every amount near this one is taken for some minutes');
         $token = Str::random(40);
-        $this->db->table('card_to_card_payments')->insert([
+        Tables::query('payments')->insert([
             'token' => $token,
             'payment_id' => $paymentId,
             'gateway' => $gateway,
@@ -148,13 +265,13 @@ final class CardToCard
             'callback_url' => $callbackUrl,
             'status' => 'pending',
             'started_at' => $now,
-            'expires_at' => $now + $this->settings->payFor,
-            'reserved_until' => $now + $this->settings->reserveFor,
+            'expires_at' => $now + $settings->payFor,
+            'reserved_until' => $now + $settings->reserveFor,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        return $this->payment($token) ?? throw new PaymentException(Code::GatewayError);
+        return $this->row($token) ?? throw new PaymentException(Code::GatewayError);
     }
 
     /**
@@ -166,7 +283,7 @@ final class CardToCard
      */
     public function check(Payment $payment): void
     {
-        $row = $this->payment($payment->token);
+        $row = $this->row($payment->token);
         if ($row === null || $row->payment_id !== $payment->id) {
             throw new PaymentException(Code::PaymentNotFound);
         }
@@ -194,28 +311,17 @@ final class CardToCard
     }
 
     /** @internal */
-    public function payment(string $token): ?stdClass
+    public function row(string $token): ?stdClass
     {
-        return $this->db->table('card_to_card_payments')->where('token', $token)->first();
-    }
-
-    /**
-     * Notes that the customer says they paid, which brings the payment to the top
-     * of the app's list.
-     *
-     * @internal
-     */
-    public function claim(string $token): void
-    {
-        $this->db->table('card_to_card_payments')->where('token', $token)->where('status', 'pending')->whereNull('claimed_at')
-            ->update(['claimed_at' => $this->now(), 'updated_at' => now()]);
+        return Tables::query('payments')->where('token', $token)->first();
     }
 
     /**
      * Records a deposit that a phone read, and confirms the payment that has its
-     * amount. The same SMS changes nothing the second time.
+     * amount, or tells the application about it when that decides. The same SMS
+     * changes nothing the second time.
      *
-     * @param  array{sms_id: string, card: string, sender: string, amount: int, balance_follows: bool|null, received_at: int}  $deposit
+     * @param  array{sms_id: string, card: string, sender: string, amount: int, balance_follows: bool|null, received_at: int, payer_card: string|null, payer_name: string|null}  $deposit
      * @param  bool  $hold  only finds the payment, and leaves it to settle()
      * @return DepositStatus what became of it
      *
@@ -223,48 +329,53 @@ final class CardToCard
      */
     public function deposit(int $deviceId, array $deposit, bool $hold = false): DepositStatus
     {
+        $settings = $this->settings();
         $event = null;
-        $status = $this->db->transaction(function () use ($deviceId, $deposit, $hold, &$event): DepositStatus {
-            $new = $this->db->table('card_to_card_deposits')->insertOrIgnore($deposit + [
+        $status = Tables::connection()->transaction(function () use ($deviceId, $deposit, $hold, $settings, &$event): DepositStatus {
+            $new = Tables::query('deposits')->insertOrIgnore($deposit + [
                 'device_id' => $deviceId,
                 'status' => DepositStatus::Unmatched->value,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-            $row = $this->db->table('card_to_card_deposits')->where('sms_id', $deposit['sms_id'])->first();
+            $row = Tables::query('deposits')->where('sms_id', $deposit['sms_id'])->first();
             if ($new === 0 || $row === null) {
                 return DepositStatus::from($row->status ?? 'unmatched');
             }
 
-            $found = $this->db->table('card_to_card_payments')
+            $found = Tables::query('payments')
                 ->where(['payable' => $deposit['amount'], 'status' => 'pending'])
                 ->where('started_at', '<=', $deposit['received_at'] + self::CLOCK)
                 ->where('reserved_until', '>=', $deposit['received_at'])
                 ->get()->filter(static fn (stdClass $row): bool => in_array($deposit['card'], self::cardsOf($row), true))->values();
             $payment = $found->count() === 1 ? $found[0] : null;
-            $trusted = ($deposit['balance_follows'] !== false || ! $this->settings->checkBalance)
-                && ($this->settings->reviewAbove === null || $deposit['amount'] < $this->settings->reviewAbove);
+            $reports = $settings->confirm === ConfirmedBy::Application;
+            $trusted = $payment !== null && ($reports || (
+                ($deposit['balance_follows'] !== false || ! $settings->checkBalance)
+                && ($settings->reviewAbove === null || $deposit['amount'] < $settings->reviewAbove)
+                && $this->automatic()
+            ));
 
-            $trusted = $trusted && $payment !== null && $this->automatic();
-
-            if ($trusted && $hold) {
-                $this->db->table('card_to_card_deposits')->where('id', $row->id)->update(['status' => DepositStatus::Held->value, 'card_to_card_payment_id' => $payment->id]);
-
-                return DepositStatus::Held;
-            }
-            if ($trusted && $this->pay($payment, $row)) {
-                $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, false);
+            if ($trusted && ! $hold && ! $reports && $this->pay($payment, $row)) {
+                $event = $this->confirmed($payment, $row, false);
 
                 return DepositStatus::Matched;
             }
-            $event = new DepositNeedsReview((int) $row->id, $deposit['card'], $deposit['amount'], $payment?->payment_id);
-            if ($found->isEmpty()) {
-                return DepositStatus::Unmatched;
+            $status = match (true) {
+                $found->isEmpty() => DepositStatus::Unmatched,
+                $trusted && $hold => DepositStatus::Held,
+                default => DepositStatus::Review,
+            };
+            if ($status !== DepositStatus::Unmatched) {
+                Tables::query('deposits')->where('id', $row->id)->update(['status' => $status->value, 'card_to_card_payment_id' => $payment?->id]);
+                $row->status = $status->value;
             }
-            $this->db->table('card_to_card_deposits')->where('id', $row->id)
-                ->update(['status' => DepositStatus::Review->value, 'card_to_card_payment_id' => $payment?->id]);
+            if ($status !== DepositStatus::Held) {
+                $event = $payment !== null && $reports ? $this->matched($payment, $row)
+                    : new DepositNeedsReview(Deposit::of($row, $payment?->payment_id), $payment?->payment_id);
+            }
 
-            return DepositStatus::Review;
+            return $status;
         }, 3);
         $this->tell($event);
 
@@ -272,28 +383,35 @@ final class CardToCard
     }
 
     /**
-     * Ends what deposit() held: pays its payment, or says that the money was for
-     * another shop.
+     * Ends what deposit() held: pays its payment or tells the application about
+     * it, or says that the money was for another shop.
      *
      * @internal
      */
     public function settle(string $smsId, bool $ours): bool
     {
+        if (! $ours) {
+            return $this->close($this->openDeposits()->where('sms_id', $smsId), DepositStatus::Dismissed);
+        }
+        $reports = $this->settings()->confirm === ConfirmedBy::Application;
         $event = null;
-        $done = $this->db->transaction(function () use ($smsId, $ours, &$event): bool {
+        $done = Tables::connection()->transaction(function () use ($smsId, $reports, &$event): bool {
             $deposit = $this->openDeposits()->where('sms_id', $smsId)->lockForUpdate()->first();
-            if ($deposit === null) {
+            $payment = $deposit?->status === DepositStatus::Held->value ? $this->paymentOf($deposit) : null;
+            if ($deposit === null || $payment === null) {
                 return false;
             }
-            if (! $ours) {
-                return $this->dismiss((int) $deposit->id);
+            if ($reports) {
+                $deposit->status = DepositStatus::Review->value;
+                Tables::query('deposits')->where('id', $deposit->id)->update(['status' => $deposit->status, 'updated_at' => now()]);
+                $event = $this->matched($payment, $deposit);
+
+                return true;
             }
-            $payment = $deposit->status !== DepositStatus::Held->value ? null
-                : $this->db->table('card_to_card_payments')->where('id', $deposit->card_to_card_payment_id)->first();
-            if ($payment === null || ! $this->automatic() || ! $this->pay($payment, $deposit)) {
+            if (! $this->automatic() || ! $this->pay($payment, $deposit)) {
                 return false;
             }
-            $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, false);
+            $event = $this->confirmed($payment, $deposit, false);
 
             return true;
         }, 3);
@@ -305,47 +423,46 @@ final class CardToCard
     /** Whether a deposit confirms its payment by itself. The shop turns it off and on in the app. */
     public function automatic(): bool
     {
-        return $this->db->table('card_to_card_options')->where('name', 'automatic')->value('value') !== '0';
+        return Tables::query('options')->where('name', 'automatic')->value('value') !== '0';
     }
 
     public function setAutomatic(bool $on): void
     {
-        $this->db->table('card_to_card_options')->updateOrInsert(['name' => 'automatic'], ['value' => $on ? '1' : '0']);
+        Tables::query('options')->updateOrInsert(['name' => 'automatic'], ['value' => $on ? '1' : '0']);
     }
 
     /**
-     * Confirms a payment by hand, with the deposit that paid it when there is one.
+     * Confirms a payment as a person did in the app, with the deposit that paid
+     * it when there is one.
+     *
+     * @internal
      *
      * @return bool false when the payment or the deposit was already used
      */
-    public function confirm(int $paymentRow, ?int $depositId = null): bool
+    public function confirmInApp(int $phone, int $paymentRow, ?int $depositId): bool
     {
-        $event = null;
-        $done = $this->db->transaction(function () use ($paymentRow, $depositId, &$event): bool {
-            $payment = $this->db->table('card_to_card_payments')->where('id', $paymentRow)->first();
+        return $this->decide(function () use ($paymentRow, $depositId): array {
             $deposit = $depositId === null ? null : $this->openDeposits()->where('id', $depositId)->lockForUpdate()->first();
-            if ($payment === null || ($depositId !== null && $deposit === null) || ! $this->pay($payment, $deposit)) {
-                return false;
-            }
-            $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, true);
+            $payment = $depositId !== null && $deposit === null ? null : Tables::query('payments')->where('id', $paymentRow)->first();
 
-            return true;
-        }, 3);
-        $this->tell($event);
-
-        return $done;
+            return [$payment, $deposit];
+        }, "phone:$phone");
     }
 
-    /** Says that a deposit isn't for a payment. */
-    public function dismiss(int $depositId): bool
+    /**
+     * Says that a deposit isn't for a payment, as a person did in the app.
+     *
+     * @internal
+     */
+    public function dismissInApp(int $phone, int $depositId): bool
     {
-        return $this->openDeposits()->where('id', $depositId)
-            ->update(['status' => DepositStatus::Dismissed->value, 'updated_at' => now()]) === 1;
+        return $this->close($this->openDeposits()->where('id', $depositId), DepositStatus::Dismissed, "phone:$phone");
     }
 
     /**
      * What the app shows: the deposits and payments that wait for a person, and
-     * the last payments.
+     * the last payments. It has no deposits when the application decides about
+     * them, because then nobody can do it in the app.
      *
      * @internal
      *
@@ -353,7 +470,7 @@ final class CardToCard
      */
     public function inbox(): array
     {
-        $day = $this->now() - 86400;
+        $reports = $this->settings()->confirm === ConfirmedBy::Application;
         $payment = static fn (stdClass $row): array => [
             'id' => (int) $row->id,
             'order' => $row->payment_id,
@@ -368,7 +485,7 @@ final class CardToCard
         ];
 
         return [
-            'deposits' => array_values($this->openDeposits()->where('received_at', '>=', $this->now() - 3 * 86400)->orderByDesc('received_at')->limit(50)->get()
+            'deposits' => $reports ? [] : array_values($this->openDeposits()->where('received_at', '>=', $this->now() - 3 * 86400)->orderByDesc('received_at')->limit(50)->get()
                 ->map(static fn (stdClass $row): array => [
                     'id' => (int) $row->id,
                     'card' => $row->card,
@@ -378,9 +495,8 @@ final class CardToCard
                     'review' => $row->status !== DepositStatus::Unmatched->value,
                     'payment' => $row->card_to_card_payment_id === null ? null : (int) $row->card_to_card_payment_id,
                 ])->all()),
-            'waiting' => array_values($this->db->table('card_to_card_payments')->where('status', 'pending')->where('started_at', '>=', $day)
-                ->orderByRaw('case when claimed_at is null then 1 else 0 end')->orderByDesc('started_at')->limit(50)->get()->map($payment)->all()),
-            'paid' => array_values($this->db->table('card_to_card_payments')->where('status', 'paid')->orderByDesc('paid_at')->limit(20)->get()->map($payment)->all()),
+            'waiting' => array_values($this->waitingRows(86400, 50)->map($payment)->all()),
+            'paid' => array_values(Tables::query('payments')->where('status', 'paid')->orderByDesc('paid_at')->limit(20)->get()->map($payment)->all()),
         ];
     }
 
@@ -390,6 +506,15 @@ final class CardToCard
         return (string) (100000 + (int) $row->id);
     }
 
+    /** The shop's own address, with the token by which check() knows the payment. */
+    private static function back(stdClass $payment): string
+    {
+        $url = Str::before($payment->callback_url, '#');
+        $fragment = Str::after($payment->callback_url, $url);
+
+        return $url.(str_contains($url, '?') ? '&' : '?').'card-to-card='.$payment->token.$fragment;
+    }
+
     private function now(): int
     {
         return now()->getTimestamp();
@@ -397,17 +522,82 @@ final class CardToCard
 
     private function openDeposits(): Builder
     {
-        return $this->db->table('card_to_card_deposits')->whereIn('status', [DepositStatus::Unmatched->value, DepositStatus::Review->value, DepositStatus::Held->value]);
+        return Tables::query('deposits')->whereIn('status', array_map(static fn (DepositStatus $status): string => $status->value, DepositStatus::open()));
+    }
+
+    /** @return Collection<int, stdClass> */
+    private function waitingRows(int $seconds, int $most): Collection
+    {
+        return Tables::query('payments')->where('status', 'pending')->where('started_at', '>=', $this->now() - $seconds)
+            ->orderByRaw('case when claimed_at is null then 1 else 0 end')->orderByDesc('started_at')->limit($most)->get();
+    }
+
+    private function paymentOf(stdClass $deposit): ?stdClass
+    {
+        return Tables::query('payments')->where('id', $deposit->card_to_card_payment_id)->first();
+    }
+
+    /** The open payment with the application's id. Two gateways of this package may both have one, and then it isn't clear which is meant. */
+    private function pending(string $payment): ?stdClass
+    {
+        $rows = Tables::query('payments')->where(['payment_id' => $payment, 'status' => 'pending'])->limit(2)->get();
+
+        return $rows->count() === 1 ? $rows[0] : null;
+    }
+
+    /**
+     * Pays the payment that $find returns, in one transaction, because somebody decided so.
+     *
+     * @param  Closure(): array{stdClass|null, stdClass|null}  $find  the payment and the deposit that paid it
+     */
+    private function decide(Closure $find, ?string $by): bool
+    {
+        $event = null;
+        $done = Tables::connection()->transaction(function () use ($find, $by, &$event): bool {
+            [$payment, $deposit] = $find();
+            if ($payment === null || ! $this->pay($payment, $deposit, true, $by)) {
+                return false;
+            }
+            $event = $this->confirmed($payment, $deposit, true, $by);
+
+            return true;
+        }, 3);
+        $this->tell($event);
+
+        return $done;
+    }
+
+    /** Ends an open deposit without a payment. */
+    private function close(Builder $deposit, DepositStatus $status, ?string $by = null, ?string $reason = null): bool
+    {
+        return $deposit->update(['status' => $status->value, 'decided_by' => $by, 'decided_at' => $this->now(), 'reason' => $reason, 'updated_at' => now()]) === 1;
+    }
+
+    private function matched(stdClass $payment, stdClass $deposit): DepositMatched
+    {
+        return new DepositMatched(Deposit::of($deposit, $payment->payment_id), $payment->payment_id, $payment->gateway);
+    }
+
+    /** The event of a payment that pay() paid. */
+    private function confirmed(stdClass $payment, ?stdClass $deposit, bool $byHand, ?string $by = null): PaymentConfirmed
+    {
+        if ($deposit !== null) {
+            $deposit->status = DepositStatus::Matched->value;
+            $deposit->decided_by = $by;
+            $deposit->decided_at = $byHand ? $this->now() : null;
+        }
+
+        return new PaymentConfirmed($payment->payment_id, $payment->gateway, $byHand, $deposit === null ? null : Deposit::of($deposit, $payment->payment_id), $by);
     }
 
     /** Pays a payment once, whoever asks at the same time. */
-    private function pay(stdClass $payment, ?stdClass $deposit): bool
+    private function pay(stdClass $payment, ?stdClass $deposit, bool $byHand = false, ?string $by = null): bool
     {
-        $paid = $this->db->table('card_to_card_payments')->where('id', $payment->id)->where('status', 'pending')
-            ->update(['card' => $deposit->card ?? $payment->card, 'status' => 'paid', 'paid_at' => $this->now(), 'updated_at' => now()]);
+        $paid = Tables::query('payments')->where('id', $payment->id)->where('status', 'pending')
+            ->update(['card' => $deposit->card ?? $payment->card, 'status' => 'paid', 'paid_at' => $this->now(), 'decided_by' => $by, 'updated_at' => now()]);
         if ($paid === 1 && $deposit !== null) {
-            $this->db->table('card_to_card_deposits')->where('id', $deposit->id)
-                ->update(['status' => DepositStatus::Matched->value, 'card_to_card_payment_id' => $payment->id, 'updated_at' => now()]);
+            Tables::query('deposits')->where('id', $deposit->id)
+                ->update(['status' => DepositStatus::Matched->value, 'card_to_card_payment_id' => $payment->id, 'decided_by' => $by, 'decided_at' => $byHand ? $this->now() : null, 'updated_at' => now()]);
         }
 
         return $paid === 1;
@@ -444,10 +634,10 @@ final class CardToCard
     }
 
     /** @return list<Card> the cards that have a phone which spoke lately */
-    private function connectedCards(): array
+    private function connectedCards(Settings $settings): array
     {
         $connected = [];
-        foreach ($this->phones() as $phone) {
+        foreach ($this->phones->all($settings->phoneTimeout) as $phone) {
             if ($phone->online) {
                 $connected = [...$connected, ...$phone->cards];
             }
@@ -457,10 +647,10 @@ final class CardToCard
     }
 
     /** Takes an amount of 1 to max_extra tomans more than the order's, or returns null when none is free. */
-    private function uniqueAmount(int $amount, int $now): ?int
+    private function uniqueAmount(Settings $settings, int $amount, int $now): ?int
     {
-        $most = $amount + $this->settings->maxExtra * 10;
-        $table = fn (): Builder => $this->db->table('card_to_card_amounts')->where('card', self::ANY);
+        $most = $amount + $settings->maxExtra * 10;
+        $table = fn (): Builder => Tables::query('amounts')->where('card', self::ANY);
         $taken = $table()->whereBetween('payable', [$amount, $most])->where('reserved_until', '>=', $now)->pluck('payable')
             ->mapWithKeys(static fn (mixed $payable): array => [(int) $payable => true])->all();
 
@@ -472,15 +662,15 @@ final class CardToCard
         $free = [];
         for ($payable = $amount + 10; $payable <= $most; $payable += 10) {
             // People round to hundreds of tomans, so such an amount could be another person's transfer.
-            if (! isset($taken[$payable]) && ($payable % 1000 !== 0 || $this->settings->maxExtra < 100)) {
+            if (! isset($taken[$payable]) && ($payable % 1000 !== 0 || $settings->maxExtra < 100)) {
                 $free[] = $payable;
             }
         }
         shuffle($free);
         usort($free, static fn (int $a, int $b): int => isset($late[$a]) <=> isset($late[$b]));
         foreach ($free as $payable) {
-            $until = $now + $this->settings->reserveFor;
-            if ($this->db->table('card_to_card_amounts')->insertOrIgnore(['card' => self::ANY, 'payable' => $payable, 'reserved_until' => $until]) === 1
+            $until = $now + $settings->reserveFor;
+            if (Tables::query('amounts')->insertOrIgnore(['card' => self::ANY, 'payable' => $payable, 'reserved_until' => $until]) === 1
                 || $table()->where('payable', $payable)->where('reserved_until', '<', $now)->update(['reserved_until' => $until]) === 1) {
                 return $payable;
             }

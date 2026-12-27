@@ -4,19 +4,13 @@ import (
 	"crypto/elliptic"
 	"encoding/json"
 	"encoding/xml"
-	"maps"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
-	laravel "go.laravel.com"
-	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 
 	cardtocard "github.com/spirket/laravel-card-to-card"
-	pardakht "github.com/spirket/laravel-pardakht"
 )
 
 func (s *site) pair(code, key string, status int) {
@@ -159,7 +153,8 @@ func TestTheManagerConnectsAndCutsOffAPhoneWithTheAPI(t *testing.T) {
 	c.GetJSON("/admin/phones").AssertExactJSON(map[string]any{"phones": []any{
 		map[string]any{"id": link.Phone, "name": "گوشی", "cards": []string{}, "last_seen_at": noon.Unix(), "online": true},
 	}})
-	c.DeleteJSON(one).AssertExactJSON(map[string]bool{"done": true})
+	c.DeleteJSON(one).AssertNoContent()
+	c.DeleteJSON(one).AssertNotFound()
 	c.GetJSON("/admin/phones").AssertExactJSON(map[string]any{"phones": []any{}})
 }
 
@@ -169,27 +164,31 @@ func jsonOf(value any) string {
 	return string(text)
 }
 
-func TestThePageShowsTheCardAndFollowsThePayment(t *testing.T) {
-	s := newSite(t, func(cfg *cardtocard.Config) { cfg.Logo = "https://shop.test/logo.png" })
+func TestTheCustomersPageHasAllThatItNeedsAsJSON(t *testing.T) {
+	s := newSite(t, func(cfg *cardtocard.Config) { cfg.Shop, cfg.Logo = "فروشگاه", "https://shop.test/logo.png" })
 	p := s.phone()
 	payment := s.start(250_000)
-	page := path(payment.RedirectURL)
-	s.Get(page).AssertOK().
-		AssertSee("۶۰۳۷ ۹۹۱۲ ۳۴۵۶ ۷۸۹۳").
-		AssertSeeHTML(`data-copy="`+payment.Meta["payable"]+`"`).
-		AssertSeeHTML("https://shop.test/callback?order=7&amp;card-to-card="+payment.Token).
-		AssertSeeHTML(`src="https://shop.test/logo.png"`).
-		AssertSeeHTML("/card-to-card/fonts/vazirmatn.woff2").
-		AssertDontSeeHTML("ZgotmplZ").
-		AssertHeader("X-Frame-Options", "DENY")
-	s.GetJSON(page + "/status").AssertExactJSON(map[string]any{"paid": false, "claimed": false, "seconds_left": 600})
-	s.PostJSON(page+"/claim", nil).AssertJSONPath("claimed", true)
+	want(t, payment.RedirectURL, "")
+	s.show(payment).AssertOK().AssertHeader("Cache-Control", "no-store").AssertExactJSON(map[string]any{
+		"token": payment.Token, "status": "pending", "amount": 2_500_000, "payable": payable(payment),
+		"cards":      []any{map[string]string{"id": s.main, "number": "6037991234567893", "holder": "سارا احمدی", "bank": "ملی", "account": "", "sheba": ""}},
+		"started_at": noon.Unix(), "expires_at": noon.Unix() + 600, "seconds_left": 600, "claimed": false,
+		"back_url": "https://shop.test/callback?order=7&card-to-card=" + payment.Token, "shop": "فروشگاه", "logo": "https://shop.test/logo.png",
+	})
+	s.PostJSON("/payments/"+payment.Token+"/claim", nil).AssertJSONPath("claimed", true)
 	want(t, p.inbox().Waiting[0].Claimed, true)
 	p.deposit(payable(payment), nil)
-	s.GetJSON(page+"/status").AssertJSONPath("paid", true)
-	s.Get("/card-to-card/pay/nobody").AssertNotFound()
-	s.Get("/card-to-card/fonts/lalezar.woff2").AssertOK().AssertHeader("Content-Type", "font/woff2")
+	s.show(payment).AssertJSONPath("status", "paid")
+	s.GetJSON("/payments/nobody").AssertNotFound()
+	s.PostJSON("/payments/nobody/claim", nil).AssertNotFound()
 	s.Get("/card-to-card").AssertExactJSON(map[string]int{"card-to-card": 1})
+
+	other := s.start(250_000)
+	p.deposit(payable(other), map[string]any{"balance_follows": false})
+	s.show(other).AssertJSONPath("status", "review")
+	late := s.start(250_000)
+	s.Travel(10 * time.Minute)
+	s.show(late).AssertJSONPath("status", "expired").AssertJSONPath("seconds_left", 0)
 }
 
 func TestAutomaticConfirmationCanBeTurnedOffInTheApp(t *testing.T) {
@@ -226,39 +225,4 @@ func TestAHeldDepositPaysOnlyAfterTheAppSaysThatItIsForThisShop(t *testing.T) {
 	want(t, s.status(ours), "paid")
 	want(t, s.status(theirs), "pending")
 	want(t, len(p.inbox().Deposits), 1)
-}
-
-func TestTheSettingsAreChecked(t *testing.T) {
-	for name, wrong := range map[string]map[string]string{
-		"":           {},
-		"ReserveFor": {"CARD_TO_CARD_RESERVE_MINUTES": "5"},
-		"MaxExtra":   {"CARD_TO_CARD_MAX_EXTRA": "0"},
-	} {
-		vars := map[string]string{"APP_KEY": "base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=", "DATABASE_URL": "sqlite://:memory:"}
-		maps.Copy(vars, wrong)
-		cards := cardtocard.New()
-		_, err := laravel.New(laravel.Options{Env: config.NewEnv(vars), Packages: []laravel.Package{pardakht.New(cards), cards}, Drivers: []db.Driver{sqlite.Driver}})
-		if name == "" && err != nil || name != "" && (err == nil || !strings.Contains(err.Error(), name)) {
-			t.Errorf("%q: got %v", name, err)
-		}
-	}
-}
-
-// The views of the languages are written apart, and the rest of the page is
-// shared. This finds a sentence that was changed in one of them only.
-func TestTheViewSaysTheSameAsInPHP(t *testing.T) {
-	ours, err := os.ReadFile("views/pay.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	theirs, err := os.ReadFile("php/resources/views/pay.blade.php")
-	if err != nil {
-		t.Fatal(err)
-	}
-	html := string(theirs[strings.Index(string(theirs), "<!DOCTYPE"):])
-	want(t, strings.Join(persianWords(string(ours)), " "), strings.Join(persianWords(html), " "))
-}
-
-func persianWords(text string) []string {
-	return strings.FieldsFunc(text, func(r rune) bool { return r < 0x600 || r > 0x6ff })
 }

@@ -32,6 +32,7 @@ import (
 	"go.laravel.com/webtest"
 
 	cardtocard "github.com/spirket/laravel-card-to-card"
+	"github.com/spirket/laravel-card-to-card/database/migrations"
 	pardakht "github.com/spirket/laravel-pardakht"
 )
 
@@ -47,25 +48,36 @@ type site struct {
 
 func newSite(t *testing.T, change func(*cardtocard.Config), listeners ...laravel.Listener) *site {
 	t.Helper()
-	cards := cardtocard.New(func(cfg *cardtocard.Config) {
-		if change != nil {
-			change(cfg)
-		}
-	})
+	if change == nil {
+		change = func(*cardtocard.Config) {}
+	}
+
+	return siteOf(t, cardtocard.New(change), listeners...)
+}
+
+func siteOf(t *testing.T, cards *cardtocard.CardToCard, listeners ...laravel.Listener) *site {
+	t.Helper()
 	address := "sqlite://:memory:"
 	if set := os.Getenv("CARD_TO_CARD_TEST_DATABASE_URL"); set != "" {
 		address = set
 	}
 	client := laraveltest.New(t, laravel.Options{
-		Packages:  []laravel.Package{pardakht.New(cards), cards},
-		Drivers:   []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
-		Listeners: listeners,
+		Packages:   []laravel.Package{pardakht.New(cards), cards},
+		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
+		Listeners:  listeners,
+		Migrations: migrations.All,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[manager]{})
 		},
-		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			cardtocard.Routes(route.Prefix("/admin"))
-		}},
+		Routes: laravel.Routes{
+			Bare: func(route *routing.Router, _ *config.Config) {
+				cardtocard.PhoneRoutes(route.Prefix("/card-to-card"))
+				cardtocard.PaymentRoutes(route)
+			},
+			Web: func(route *routing.Router, _ *config.Config) {
+				cardtocard.Routes(route.Prefix("/admin"))
+			},
+		},
 	}, laraveltest.RefreshDatabase, laraveltest.Env(map[string]string{"DATABASE_URL": address, "APP_URL": "http://localhost"}))
 	client.TravelTo(noon)
 
@@ -272,10 +284,11 @@ func want[T comparable](t *testing.T, got, want T) {
 	}
 }
 
-func path(address string) string {
-	parsed, _ := url.Parse(address)
+// show returns the payment as its customer gets it.
+func (s *site) show(payment pardakht.Payment) *webtest.Response {
+	s.t.Helper()
 
-	return parsed.Path
+	return s.GetJSON("/payments/" + payment.Token)
 }
 
 var errMail = errors.New("no mail server")

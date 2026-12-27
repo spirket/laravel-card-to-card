@@ -3,13 +3,12 @@ mod app;
 use std::sync::Arc;
 
 use app::{
-    NOON, TestPhone, User, begin, deposit, id, new_key, page, pair_with, payable, phone, sha256, site, site_with,
+    NOON, TestPhone, User, begin, deposit, id, new_key, pair_with, payable, phone, sha256, show, site, site_with,
     status,
 };
 use base64::prelude::{BASE64_STANDARD, Engine};
 use laravel::testing::prelude::*;
-use laravel_card_to_card::{CardToCard, CardToCardServiceProvider, connected, pair, ready};
-use laravel_pardakht::PardakhtServiceProvider;
+use laravel_card_to_card::{connected, pair, ready};
 use p384::elliptic_curve::Generate;
 use p384::pkcs8::EncodePublicKey;
 
@@ -186,54 +185,61 @@ async fn the_manager_connects_and_cuts_off_a_phone_with_the_api(app: Application
     get("/admin/phones").await.assert_exact_json(json!({
         "phones": [{ "id": link["phone"], "name": "گوشی", "cards": [], "last_seen_at": NOON, "online": true }],
     }));
-    app.delete(&one)
-        .acting_as(&User)
-        .await
-        .assert_exact_json(json!({ "done": true }));
+    app.delete(&one).acting_as(&User).await.assert_no_content();
+    app.delete(&one).acting_as(&User).await.assert_not_found();
     get("/admin/phones").await.assert_exact_json(json!({ "phones": [] }));
 }
 
 fn with_a_logo() -> Application {
-    site_with(|config| config.logo = "https://shop.test/logo.png".into())
+    site_with(|config| {
+        config.shop = "فروشگاه".into();
+        config.logo = "https://shop.test/logo.png".into();
+    })
 }
 
 #[laravel::test(app = with_a_logo)]
-async fn the_page_shows_the_card_and_follows_the_payment(app: Application) {
+async fn the_customers_page_has_all_that_it_needs_as_json(app: Application) {
     let app = Arc::new(app);
     let phone = phone(&app, &["main"]).await;
     let payment = begin(250_000).await;
-    let page = page(&payment);
-    app.get(&page)
+    assert_eq!(payment.redirect_url, "");
+    show(&app, &payment)
         .await
         .assert_ok()
-        .assert_see("۶۰۳۷ ۹۹۱۲ ۳۴۵۶ ۷۸۹۳")
-        .assert_see_html(&format!(r#"data-copy="{}""#, payment.meta("payable")))
-        .assert_see(&format!(
-            "https://shop.test/callback?order=7&card-to-card={}",
-            payment.token
-        ))
-        .assert_see("https://shop.test/logo.png")
-        .assert_see_html("/card-to-card/fonts/vazirmatn.woff2")
-        .assert_header("x-frame-options", "DENY");
-    let state = format!("{page}/status");
-    app.get(&state)
-        .await
-        .assert_exact_json(json!({ "paid": false, "claimed": false, "seconds_left": 600 }));
-    app.post(format!("{page}/claim"))
+        .assert_header("cache-control", "no-store")
+        .assert_exact_json(json!({
+            "token": payment.token, "status": "pending", "amount": 2_500_000, "payable": payable(&payment),
+            "cards": [{
+                "id": id("main").await, "number": "6037991234567893", "holder": "سارا احمدی",
+                "bank": "", "account": "", "sheba": "",
+            }],
+            "started_at": NOON, "expires_at": NOON + 600, "seconds_left": 600, "claimed": false,
+            "back_url": format!("https://shop.test/callback?order=7&card-to-card={}", payment.token),
+            "shop": "فروشگاه", "logo": "https://shop.test/logo.png",
+        }));
+    app.post(format!("/payments/{}/claim", payment.token))
         .await
         .assert_json_path("claimed", true);
     assert_eq!(phone.inbox().await["waiting"][0]["claimed"], true);
     phone.deposit(payable(&payment), json!({})).await;
-    app.get(&state).await.assert_json_path("paid", true);
-    app.get("/card-to-card/pay/nobody").await.assert_not_found();
-    app.get("/card-to-card/fonts/lalezar.woff2")
-        .await
-        .assert_ok()
-        .assert_header("content-type", "font/woff2");
-    app.get("/card-to-card/fonts/other.woff2").await.assert_not_found();
+    show(&app, &payment).await.assert_json_path("status", "paid");
+    app.get("/payments/nobody").await.assert_not_found();
+    app.post("/payments/nobody/claim").await.assert_not_found();
     app.get("/card-to-card")
         .await
         .assert_exact_json(json!({ "card-to-card": 1 }));
+
+    let other = begin(250_000).await;
+    phone
+        .deposit(payable(&other), json!({ "balance_follows": false }))
+        .await;
+    show(&app, &other).await.assert_json_path("status", "review");
+    let late = begin(250_000).await;
+    app.travel(10.minutes());
+    show(&app, &late)
+        .await
+        .assert_json_path("status", "expired")
+        .assert_json_path("seconds_left", 0);
 }
 
 #[laravel::test(app = site)]
@@ -286,31 +292,4 @@ async fn a_held_deposit_pays_only_after_the_app_says_that_it_is_for_this_shop(ap
     assert_eq!(status(&ours).await, "paid");
     assert_eq!(status(&theirs).await, "pending");
     assert_eq!(phone.inbox().await["deposits"].as_array().unwrap().len(), 1);
-}
-
-#[tokio::test]
-async fn the_settings_are_checked() {
-    for (wrong, name, value) in [
-        ("", "CARD_TO_CARD_SHOP", "Shop"),
-        ("reserve_for", "CARD_TO_CARD_RESERVE_MINUTES", "5"),
-        ("max_extra", "CARD_TO_CARD_MAX_EXTRA", "0"),
-    ] {
-        let result = Application::configure()
-            .for_testing(env!("CARGO_MANIFEST_DIR"))
-            .with_envs([("DATABASE_URL", "sqlite::memory:"), (name, value)])
-            .with_providers(|providers| {
-                providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
-                providers.add(CardToCardServiceProvider);
-            })
-            .create()
-            .boot()
-            .await;
-        match result {
-            Ok(_) => assert_eq!(wrong, ""),
-            Err(error) => assert!(
-                !wrong.is_empty() && format!("{error:?}").contains(wrong),
-                "{wrong}: {error:?}"
-            ),
-        }
-    }
 }

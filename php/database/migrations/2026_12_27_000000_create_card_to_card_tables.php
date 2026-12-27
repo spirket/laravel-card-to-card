@@ -2,14 +2,14 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use Negahi\CardToCard\Tables;
 
 // The times that decide about money are Unix seconds, so no time zone can move them.
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('card_to_card_payments', static function (Blueprint $table): void {
+        Tables::schema()->create(Tables::name('payments'), static function (Blueprint $table): void {
             $table->id();
             $table->string('token', 64)->unique();
             $table->string('payment_id');
@@ -30,14 +30,14 @@ return new class extends Migration
             $table->index(['status', 'started_at']);
         });
         // One row for each amount of a card. Its unique index is what keeps two payments from one amount.
-        Schema::create('card_to_card_amounts', static function (Blueprint $table): void {
+        Tables::schema()->create(Tables::name('amounts'), static function (Blueprint $table): void {
             $table->id();
             $table->string('card');
             $table->bigInteger('payable');
             $table->bigInteger('reserved_until');
             $table->unique(['card', 'payable']);
         });
-        Schema::create('card_to_card_devices', static function (Blueprint $table): void {
+        Tables::schema()->create(Tables::name('devices'), static function (Blueprint $table): void {
             $table->id();
             $table->string('name');
             $table->string('code_hash', 64)->nullable()->unique();
@@ -48,7 +48,7 @@ return new class extends Migration
             $table->bigInteger('revoked_at')->nullable();
             $table->timestamps();
         });
-        Schema::create('card_to_card_deposits', static function (Blueprint $table): void {
+        Tables::schema()->create(Tables::name('deposits'), static function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('device_id');
             $table->string('sms_id', 64)->unique();
@@ -66,9 +66,9 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('card_to_card_deposits');
-        Schema::dropIfExists('card_to_card_devices');
-        Schema::dropIfExists('card_to_card_amounts');
-        Schema::dropIfExists('card_to_card_payments');
+        Tables::schema()->dropIfExists(Tables::name('deposits'));
+        Tables::schema()->dropIfExists(Tables::name('devices'));
+        Tables::schema()->dropIfExists(Tables::name('amounts'));
+        Tables::schema()->dropIfExists(Tables::name('payments'));
     }
 };

@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -53,17 +54,26 @@ type device struct {
 	LastSeenAt *int64
 }
 
-func devices() *db.Query {
-	return db.Table("card_to_card_devices").WhereNotNull("public_key").WhereNull("revoked_at")
+func devices(ctx context.Context) *db.Query {
+	return devicesTable(ctx).WhereNotNull("public_key").WhereNull("revoked_at")
 }
 
 // Phones returns the connected phones.
 func Phones(ctx context.Context) ([]Phone, error) {
-	rows, err := devices().Select("id", "name", "public_key", "cards", "last_seen_at").OrderBy("id").Get[device](ctx)
+	cfg, err := Settings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	since := now(ctx) - seconds(from(ctx).config.PhoneTimeout)
+
+	return phonesOf(ctx, cfg)
+}
+
+func phonesOf(ctx context.Context, cfg Config) ([]Phone, error) {
+	rows, err := devices(ctx).Select("id", "name", "public_key", "cards", "last_seen_at").OrderBy("id").Get[device](ctx)
+	if err != nil {
+		return nil, err
+	}
+	since := now(ctx) - seconds(cfg.PhoneTimeout)
 	phones := make([]Phone, len(rows))
 	for i, row := range rows {
 		phones[i] = Phone{ID: row.ID, Name: row.Name}
@@ -99,6 +109,9 @@ type PairingLink struct {
 // Pair makes a link, a QR code, and a code that connect one phone. Only the
 // code's hash is stored.
 func Pair(ctx context.Context, phoneName string) (PairingLink, error) {
+	if !urls.Has(ctx, name+".home") {
+		return PairingLink{}, errors.New("card-to-card: the phone has no address yet. Call PhoneRoutes in the routes of the application")
+	}
 	address, err := urls.Route(ctx, name+".home")
 	if err != nil {
 		return PairingLink{}, err
@@ -113,7 +126,7 @@ func Pair(ctx context.Context, phoneName string) (PairingLink, error) {
 	}
 	at := date.Now(ctx)
 	expires := at.Add(codeLife)
-	id, err := db.Table("card_to_card_devices").InsertGetID(ctx, db.Values{
+	id, err := devicesTable(ctx).InsertGetID(ctx, db.Values{
 		"name": phoneName, "code_hash": hash(string(code)), "code_expires_at": expires.Unix(), "cards": "[]", "created_at": at, "updated_at": at,
 	})
 
@@ -161,14 +174,14 @@ func (l PairingLink) MarshalJSON() ([]byte, error) {
 
 // Connected reports whether the phone of a link has used it.
 func Connected(ctx context.Context, phone int64) (bool, error) {
-	return devices().Where("id", "=", phone).Exists(ctx)
+	return devices(ctx).Where("id", "=", phone).Exists(ctx)
 }
 
 // Revoke cuts a phone off, for example a lost one. It returns false when no
 // connected phone has the ID.
 func Revoke(ctx context.Context, phone int64) (bool, error) {
 	at := date.Now(ctx)
-	changed, err := db.Table("card_to_card_devices").Where("id", "=", phone).WhereNull("revoked_at").
+	changed, err := devicesTable(ctx).Where("id", "=", phone).WhereNull("revoked_at").
 		Update(ctx, db.Values{"revoked_at": at.Unix(), "updated_at": at})
 
 	return changed == 1, err
@@ -184,13 +197,13 @@ func connect(ctx context.Context, code, publicKey string) (int64, error) {
 	}
 	code = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(code))
 	at := date.Now(ctx)
-	row, err := first[struct{ ID int64 }](ctx, db.Table("card_to_card_devices").Select("id").
+	row, err := first[struct{ ID int64 }](ctx, devicesTable(ctx).Select("id").
 		Where("code_hash", "=", hash(code)).Where("code_expires_at", ">=", at.Unix()).WhereNull("revoked_at"))
 	if err != nil || row == nil {
 		return 0, err
 	}
 	// The code goes away with its first use, whoever asks at the same time.
-	changed, err := db.Table("card_to_card_devices").Where("id", "=", row.ID).WhereNotNull("code_hash").Update(ctx, db.Values{
+	changed, err := devicesTable(ctx).Where("id", "=", row.ID).WhereNotNull("code_hash").Update(ctx, db.Values{
 		"code_hash": nil, "code_expires_at": nil, "last_seen_at": at.Unix(), "updated_at": at,
 		"public_key": string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})),
 	})
@@ -210,7 +223,7 @@ func authenticate(ctx context.Context, header http.Header, action string, body [
 	if badID != nil || badTime != nil || badSignature != nil {
 		return 0, "unauthorized", nil
 	}
-	phone, err := first[device](ctx, devices().Select("id", "name", "public_key", "cards", "last_seen_at").Where("id", "=", id))
+	phone, err := first[device](ctx, devices(ctx).Select("id", "name", "public_key", "cards", "last_seen_at").Where("id", "=", id))
 	if err != nil || phone == nil {
 		return 0, "unauthorized", err
 	}
@@ -236,7 +249,7 @@ func seen(ctx context.Context, phone int64, cards []string) error {
 		return err
 	}
 	at := date.Now(ctx)
-	_, err = db.Table("card_to_card_devices").Where("id", "=", phone).
+	_, err = devicesTable(ctx).Where("id", "=", phone).
 		Update(ctx, db.Values{"last_seen_at": at.Unix(), "cards": string(ids), "updated_at": at})
 
 	return err
@@ -252,6 +265,9 @@ func p256(der []byte) *ecdsa.PublicKey {
 
 	return key
 }
+
+// byPhone is what is kept of a decision in the app.
+func byPhone(phone int64) string { return "phone:" + strconv.FormatInt(phone, 10) }
 
 func hash(text string) string {
 	sum := sha256.Sum256([]byte(text))

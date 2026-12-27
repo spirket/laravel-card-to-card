@@ -9,10 +9,22 @@ enum DepositStatus: string
     case Matched = 'matched';
     /** No payment waits for this amount. */
     case Unmatched = 'unmatched';
-    /** A payment waits for it, but a person must confirm it. */
+    /** A payment waits for it, but a person or the application must confirm it. */
     case Review = 'review';
-    /** A payment waits for it, but another shop of the phone has the same card, so the app decides whose it is. */
+    /** A payment waits for it, but another shop of the phone has the same card, so the app finds out whose it is. */
     case Held = 'held';
-    /** A person said that it isn't for a payment. */
+    /** The phone said that it isn't for a payment of this shop. */
     case Dismissed = 'dismissed';
+    /** The application rejected it. */
+    case Rejected = 'rejected';
+
+    /**
+     * Those that wait for a decision.
+     *
+     * @return list<self>
+     */
+    public static function open(): array
+    {
+        return [self::Unmatched, self::Review, self::Held];
+    }
 }

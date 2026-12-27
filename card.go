@@ -2,7 +2,6 @@ package cardtocard
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -85,16 +84,6 @@ func (c Card) check() error {
 	}
 
 	return nil
-}
-
-// grouped returns a number in groups of four, to read.
-func grouped(number string) string {
-	var groups []string
-	for part := range slices.Chunk([]byte(number), 4) {
-		groups = append(groups, string(part))
-	}
-
-	return strings.Join(groups, " ")
 }
 
 // masked returns what the app needs to tell the cards apart.

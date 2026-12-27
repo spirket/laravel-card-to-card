@@ -2,7 +2,6 @@
 
 namespace Negahi\CardToCard;
 
-use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Cache;
 use stdClass;
 
@@ -17,8 +16,6 @@ final class Cards
 
     /** For how many seconds the cards are cached. It is short for a server whose cache another one can't clear. */
     private const CACHE_LIFE = 60;
-
-    public function __construct(private readonly Connection $db) {}
 
     /** @return list<Card> */
     public function all(): array
@@ -45,7 +42,7 @@ final class Cards
         $card = (new Card('', $number, $holder, $bank, $account, $sheba))->cleaned();
         $card->check();
         $details = self::details($card) + ['removed_at' => null, 'updated_at' => now()];
-        $table = $this->db->table('card_to_card_cards');
+        $table = Tables::query('cards');
         // The same id again, because the phone may still have the SMS that was chosen for it.
         if ((clone $table)->where('number', $card->number)->whereNotNull('removed_at')->update($details) === 0
             && (clone $table)->insertOrIgnore($details + ['number' => $card->number, 'created_at' => now()]) === 0) {
@@ -59,13 +56,13 @@ final class Cards
     /** @throws WrongCard */
     public function change(string $id, string $holder, string $bank, string $account, string $sheba): bool
     {
-        $number = $this->db->table('card_to_card_cards')->where('id', self::key($id))->whereNull('removed_at')->value('number');
+        $number = Tables::query('cards')->where('id', self::key($id))->whereNull('removed_at')->value('number');
         if ($number === null) {
             return false;
         }
         $card = (new Card($id, $number, $holder, $bank, $account, $sheba))->cleaned();
         $card->check();
-        $this->db->table('card_to_card_cards')->where('id', self::key($id))->update(self::details($card) + ['updated_at' => now()]);
+        Tables::query('cards')->where('id', self::key($id))->update(self::details($card) + ['updated_at' => now()]);
         $this->changed();
 
         return true;
@@ -73,7 +70,7 @@ final class Cards
 
     public function remove(string $id): bool
     {
-        $done = $this->db->table('card_to_card_cards')->where('id', self::key($id))->whereNull('removed_at')
+        $done = Tables::query('cards')->where('id', self::key($id))->whereNull('removed_at')
             ->update(['removed_at' => now()->getTimestamp(), 'updated_at' => now()]) === 1;
         $this->changed();
 
@@ -84,7 +81,7 @@ final class Cards
     private function rows(): array
     {
         return Cache::remember(self::CACHE, self::CACHE_LIFE, fn (): array => array_values(
-            $this->db->table('card_to_card_cards')->orderBy('id')->get()->map(self::row(...))->all(),
+            Tables::query('cards')->orderBy('id')->get()->map(self::row(...))->all(),
         ));
     }
 
@@ -92,7 +89,7 @@ final class Cards
     private function changed(): void
     {
         Cache::forget(self::CACHE);
-        $this->db->afterCommit(static fn (): bool => Cache::forget(self::CACHE));
+        Tables::connection()->afterCommit(static fn (): bool => Cache::forget(self::CACHE));
     }
 
     /** @return array{id: string, number: string, holder: string, bank: string, account: string, sheba: string, removed: bool} */

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Negahi\CardToCard\Events\DepositNeedsReview;
 use Negahi\CardToCard\Events\PaymentConfirmed;
+use Negahi\CardToCard\Facades\CardToCard;
 use Negahi\Pardakht\Code;
 use Negahi\Pardakht\Money;
 use Negahi\Pardakht\PaymentException;
@@ -68,8 +69,7 @@ final class PaymentTest extends TestCase
         $phone = $this->phone([$this->main, $this->second]);
         $payment = $this->start();
 
-        $page = $this->get($payment->redirectUrl)->assertOk();
-        $page->assertSee('data-copy="6037991234567893"', false)->assertSee('data-copy="6104331234567890"', false);
+        $this->show($payment)->assertOk()->assertJsonPath('cards.0.number', '6037991234567893')->assertJsonPath('cards.1.number', '6104331234567890');
         self::assertSame([$this->main, $this->second], $this->ask($phone, 'inbox')->json('waiting.0.cards'));
         self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable'], ['card' => $this->second]));
         self::assertSame($this->second, self::row($payment)['card']);
@@ -78,8 +78,7 @@ final class PaymentTest extends TestCase
     public function test_only_the_cards_of_a_connected_phone_are_shown(): void
     {
         $this->phone([$this->second]);
-        $this->get($this->start()->redirectUrl)->assertOk()
-            ->assertSee('data-copy="6104331234567890"', false)->assertDontSee('6037991234567893');
+        $this->show($this->start())->assertOk()->assertJsonCount(1, 'cards')->assertJsonPath('cards.0.number', '6104331234567890');
     }
 
     public function test_an_amount_is_for_one_payment_on_all_the_cards(): void
@@ -167,7 +166,7 @@ final class PaymentTest extends TestCase
         $payment = $this->start();
 
         self::assertSame('unmatched', $this->deposit($phone, 2_500_000));
-        Event::assertDispatched(static fn (DepositNeedsReview $event): bool => $event->amount === 2_500_000 && $event->paymentId === null);
+        Event::assertDispatched(static fn (DepositNeedsReview $event): bool => $event->deposit->amount === 2_500_000 && $event->paymentId === null);
 
         $inbox = $this->ask($phone, 'inbox')->assertOk();
         $ids = ['payment' => $inbox->json('waiting.0.id'), 'deposit' => $inbox->json('deposits.0.id')];
@@ -314,6 +313,26 @@ final class PaymentTest extends TestCase
         self::assertSame(Code::CallbackMismatch, $this->reasonOf(fn () => $this->pardakht()->verify($unpaid, ['card-to-card' => $paid->token])));
         $unpaid->token = $paid->token;
         self::assertSame(Code::PaymentNotFound, $this->reasonOf(fn () => $this->pardakht()->verify($unpaid, null)));
+    }
+
+    public function test_the_payment_has_the_address_of_the_applications_own_page(): void
+    {
+        $this->phone();
+        CardToCard::settingsUsing(static fn (): array => ['pay_url' => 'https://shop.test/pay/{token}?lang=fa']);
+        $payment = $this->start();
+        self::assertSame("https://shop.test/pay/$payment->token?lang=fa", $payment->redirectUrl);
+    }
+
+    public function test_a_change_of_the_settings_works_in_the_next_operation(): void
+    {
+        $phone = $this->phone();
+        $confirm = 'application';
+        CardToCard::settingsUsing(static function () use (&$confirm): array {
+            return ['confirm' => $confirm];
+        });
+        self::assertSame('review', $this->deposit($phone, (int) $this->start()->meta['payable']));
+        $confirm = 'phone';
+        self::assertSame('matched', $this->deposit($phone, (int) $this->start()->meta['payable']));
     }
 
     public function test_an_id_is_used_once(): void

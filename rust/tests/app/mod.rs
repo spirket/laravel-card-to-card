@@ -11,7 +11,8 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel_card_to_card::{
-    Card, CardToCard, CardToCardConfig, CardToCardServiceProvider, add_card, cards, pair, routes,
+    Card, CardToCard, CardToCardConfig, CardToCardServiceProvider, add_card, cards, pair, payment_routes, phone_routes,
+    routes,
 };
 use laravel_pardakht::{Callback, Code, Money, Order, PardakhtServiceProvider, Payment, start, verify};
 use p256::ecdsa::signature::Signer;
@@ -24,6 +25,13 @@ use sha2::{Digest, Sha256};
 
 pub const NOON: i64 = 1_798_372_800; // 2026-12-27 12:00 UTC
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
+/// The migrations as an application has them after `card-to-card:publish migrations`.
+pub fn tables() -> db::Migrations {
+    migrations()
+}
+
 /// A manager of the application.
 #[derive(Clone)]
 pub struct User;
@@ -32,7 +40,7 @@ impl Authenticatable for User {
     type Id = i64;
 
     fn auth_id(&self) -> i64 {
-        1
+        7
     }
 
     fn auth_password(&self) -> Option<&PasswordHash> {
@@ -84,13 +92,20 @@ pub fn noon() -> Timestamp {
 
 /// An application with the package.
 pub fn configure(change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static) -> ApplicationBuilder {
+    configure_with(CardToCardServiceProvider::new(), change)
+}
+
+pub fn configure_with(
+    provider: CardToCardServiceProvider,
+    change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static,
+) -> ApplicationBuilder {
     let url = std::env::var("CARD_TO_CARD_TEST_DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".into());
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([("DATABASE_URL", url.as_str()), ("APP_URL", "http://localhost")])
         .with_providers(|providers| {
             providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
-            providers.add(CardToCardServiceProvider);
+            providers.add(provider);
         })
         .with_config(move |config, _| {
             change(config.section_mut::<CardToCardConfig>());
@@ -101,9 +116,14 @@ pub fn configure(change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static)
         .with_auth(|auth, _| {
             auth.session::<Users>();
         })
+        .with_migrations(tables())
         .with_routing(|routing, _| {
+            routing.routes(|route| {
+                route.prefix("/card-to-card").group(phone_routes);
+                payment_routes(route);
+            });
             routing.web(|route| {
-                route.prefix("/admin").group(routes);
+                route.prefix("/admin").group(routes::<User>);
             });
         })
         .refresh_database()
@@ -266,13 +286,9 @@ pub fn payable(payment: &Payment) -> i64 {
     payment.meta("payable").parse().unwrap()
 }
 
-/// The path of the payment's page.
-pub fn page(payment: &Payment) -> String {
-    payment
-        .redirect_url
-        .strip_prefix("http://localhost")
-        .unwrap()
-        .to_owned()
+/// Asks for the payment as its customer's page does.
+pub async fn show(app: &Application, payment: &Payment) -> TestResponse {
+    app.get(format!("/payments/{}", payment.token)).await
 }
 
 /// The code with which a payment isn't paid, or none when it is.

@@ -2,6 +2,7 @@ package cardtocard_test
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,7 +66,7 @@ func TestTheCustomerPaysToAnyOfTheCards(t *testing.T) {
 	p := s.phone(s.main, s.second)
 	payment := s.start(250_000)
 
-	s.Get(path(payment.RedirectURL)).AssertOK().AssertSeeHTML(`data-copy="6037991234567893"`).AssertSeeHTML(`data-copy="6104331234567890"`)
+	s.show(payment).AssertOK().AssertJSONPath("cards.0.number", "6037991234567893").AssertJSONPath("cards.1.number", "6104331234567890")
 	want(t, len(p.inbox().Waiting[0].Cards), 2)
 	want(t, p.deposit(payable(payment), map[string]any{"card": s.second}), "matched")
 	s.AssertDatabaseHas("card_to_card_payments", map[string]any{"token": payment.Token, "card": s.second})
@@ -74,7 +75,7 @@ func TestTheCustomerPaysToAnyOfTheCards(t *testing.T) {
 func TestOnlyTheCardsOfAConnectedPhoneAreShown(t *testing.T) {
 	s := newSite(t, nil)
 	s.phone(s.second)
-	s.Get(path(s.start(250_000).RedirectURL)).AssertOK().AssertSeeHTML(`data-copy="6104331234567890"`).AssertDontSeeHTML("6037991234567893")
+	s.show(s.start(250_000)).AssertOK().AssertJSONPath("cards.0.number", "6104331234567890").AssertJSONMissingPath("cards.1")
 }
 
 func TestAnAmountIsForOnePaymentOnAllTheCards(t *testing.T) {
@@ -115,7 +116,9 @@ func TestADepositConfirmsThePayment(t *testing.T) {
 	want(t, verified.Amount, pardakht.Toman(250_000))
 	want(t, verified.TrackingCode != "", true)
 	s.expect(other, pardakht.InProgress)
-	events.AssertDispatched(func(e cardtocard.PaymentConfirmed) bool { return e.PaymentID == "order-1" && !e.ByHand })
+	events.AssertDispatched(func(e cardtocard.PaymentConfirmed) bool {
+		return e.PaymentID == "order-1" && !e.ByHand && e.By == "" && e.Deposit.Status == cardtocard.DepositPaid && *e.Deposit.PaymentID == "order-1"
+	})
 }
 
 func TestTheSameSMSCountsOnce(t *testing.T) {
@@ -148,7 +151,7 @@ func TestARoundedAmountWaitsForAPerson(t *testing.T) {
 	payment := s.start(250_000)
 	want(t, p.deposit(2_500_000, nil), "unmatched")
 	events.AssertDispatched(func(e cardtocard.DepositNeedsReview) bool {
-		return e.Amount == pardakht.Rial(2_500_000) && e.PaymentID == ""
+		return e.Deposit.Amount == pardakht.Rial(2_500_000) && e.PaymentID == ""
 	})
 
 	list := p.inbox()
@@ -156,7 +159,7 @@ func TestARoundedAmountWaitsForAPerson(t *testing.T) {
 	want(t, p.done("confirm", ids), true)
 	want(t, p.done("confirm", ids), false)
 	s.expect(payment, "")
-	events.AssertDispatched(func(e cardtocard.PaymentConfirmed) bool { return e.ByHand })
+	events.AssertDispatched(func(e cardtocard.PaymentConfirmed) bool { return e.ByHand && strings.HasPrefix(e.By, "phone:") })
 	list = p.inbox()
 	want(t, [3]int{len(list.Deposits), len(list.Waiting), len(list.Paid)}, [3]int{0, 0, 1})
 }

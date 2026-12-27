@@ -36,9 +36,10 @@ async fn customers_see_a_card_when_a_phone_has_its_sms(app: Application) {
         .assert_json_path("cards.2.number", "5022 **** **** 7897");
 
     let payment = begin(250_000).await;
-    app.get(page(&payment))
+    show(&app, &payment)
         .await
-        .assert_see_html(&format!(r#"data-copy="{PASARGAD}""#));
+        .assert_json_path("cards.0.number", PASARGAD)
+        .assert_json_missing_path("cards.1");
     assert_eq!(phone.deposit(payable(&payment), json!({ "card": id })).await, "matched");
 }
 
@@ -148,7 +149,10 @@ async fn the_manager_adds_changes_and_removes_a_card_with_the_api(app: Applicati
         json!({ "number": "6037991234567893", "holder": "مریم", "bank": null }),
     )
     .await
-    .assert_exact_json(json!({ "done": true }));
+    .assert_ok()
+    .assert_json_path("number", PASARGAD)
+    .assert_json_path("holder", "مریم")
+    .assert_json_path("phone", "online");
     list()
         .await
         .assert_json_path("cards.2.holder", "مریم")
@@ -159,12 +163,10 @@ async fn the_manager_adds_changes_and_removes_a_card_with_the_api(app: Applicati
     app.travel_to(noon() + 61.minutes());
     list().await.assert_json_path("cards.2.phone", "away");
 
-    delete(&id).await.assert_exact_json(json!({ "done": true }));
+    delete(&id).await.assert_no_content();
     for other in [id.as_str(), "main", "0", "1x"] {
-        delete(other).await.assert_exact_json(json!({ "done": false }));
-        put(other, json!({ "holder": "x" }))
-            .await
-            .assert_exact_json(json!({ "done": false }));
+        delete(other).await.assert_not_found();
+        put(other, json!({ "holder": "x" })).await.assert_not_found();
     }
     assert_eq!(list().await.json()["cards"].as_array().unwrap().len(), 2);
 }

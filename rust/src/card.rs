@@ -117,13 +117,6 @@ fn latin(text: &str) -> String {
         .collect()
 }
 
-/// A number in groups of four, to read.
-pub fn grouped(number: &str) -> String {
-    let digits: Vec<char> = number.chars().collect();
-
-    digits.chunks(4).map(String::from_iter).collect::<Vec<_>>().join(" ")
-}
-
 /// A Sheba with its `IR`, and without what people write between the digits.
 pub fn clean_sheba(written: &str) -> String {
     let number = written.replace([' ', '-'], "").to_uppercase();

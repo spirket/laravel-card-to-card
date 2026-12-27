@@ -131,27 +131,42 @@ final class PhoneTest extends TestCase
         $this->getJson("admin/phones/$id")->assertExactJson(['connected' => true]);
         $this->getJson('admin/phones')->assertExactJson(['phones' => [['id' => $id, 'name' => 'گوشی', 'cards' => [], 'last_seen_at' => now()->getTimestamp(), 'online' => true]]]);
 
-        $this->deleteJson("admin/phones/$id")->assertExactJson(['done' => true]);
+        $this->deleteJson("admin/phones/$id")->assertNoContent();
+        $this->deleteJson("admin/phones/$id")->assertNotFound();
         $this->getJson('admin/phones')->assertExactJson(['phones' => []]);
     }
 
-    public function test_the_page_shows_the_card_and_follows_the_payment(): void
+    public function test_the_customer_follows_the_payment(): void
     {
+        $this->travelTo('2026-12-27 12:00:00');
         $phone = $this->phone();
         $payment = $this->start();
-        $path = parse_url($payment->redirectUrl, PHP_URL_PATH);
+        self::assertSame('', $payment->redirectUrl);
 
-        $this->get($payment->redirectUrl)->assertOk()
-            ->assertSee('۶۰۳۷ ۹۹۱۲ ۳۴۵۶ ۷۸۹۳')
-            ->assertSee('data-copy="'.$payment->meta['payable'].'"', false)
-            ->assertSee('https://shop.test/callback?order=7&amp;card-to-card='.$payment->token, false)
-            ->assertHeader('X-Frame-Options', 'DENY');
-        $this->getJson("$path/status")->assertJson(['paid' => false, 'claimed' => false]);
-        $this->postJson("$path/claim")->assertJson(['claimed' => true]);
+        $this->show($payment)->assertOk()->assertExactJson([
+            'token' => $payment->token,
+            'status' => 'pending',
+            'amount' => 2_500_000,
+            'payable' => (int) $payment->meta['payable'],
+            'cards' => [['id' => $this->main, 'number' => '6037991234567893', 'holder' => 'سارا احمدی', 'bank' => 'ملی', 'account' => '', 'sheba' => '']],
+            'started_at' => now()->getTimestamp(),
+            'expires_at' => now()->getTimestamp() + 600,
+            'seconds_left' => 600,
+            'claimed' => false,
+            'back_url' => 'https://shop.test/callback?order=7&card-to-card='.$payment->token,
+            'shop' => 'Laravel',
+            'logo' => '',
+        ])->assertHeader('Cache-Control', 'no-store, private');
+        $this->travel(10)->minutes();
+        $this->show($payment)->assertJson(['status' => 'expired', 'seconds_left' => 0]);
+        $this->postJson("card-to-card/payments/$payment->token/claim")->assertJson(['claimed' => true]);
         self::assertTrue($this->ask($phone, 'inbox')->json('waiting.0.claimed'));
-        $this->deposit($phone, (int) $payment->meta['payable']);
-        $this->getJson("$path/status")->assertJson(['paid' => true]);
-        $this->get('card-to-card/pay/nobody')->assertNotFound();
+        $this->deposit($phone, (int) $payment->meta['payable'], ['balance_follows' => false]);
+        $this->show($payment)->assertJson(['status' => 'review']);
+        self::assertTrue(CardToCard::confirm(CardToCard::deposits()[0]->id));
+        $this->show($payment)->assertJson(['status' => 'paid']);
+        $this->getJson('card-to-card/payments/nobody')->assertNotFound();
+        $this->postJson('card-to-card/payments/nobody/claim')->assertNotFound();
     }
 
     public function test_automatic_confirmation_can_be_turned_off_in_the_app(): void
@@ -199,21 +214,19 @@ final class PhoneTest extends TestCase
         self::assertFalse(CardToCard::ready());
     }
 
-    public function test_the_logo_is_on_the_page_and_in_the_app(): void
+    public function test_the_logo_is_for_the_customer_and_the_app(): void
     {
         $phone = $this->phone();
         self::assertSame('', $this->ask($phone, 'sync', ['cards' => [$this->main]])->json('logo'));
         config(['card-to-card.logo' => 'https://shop.test/logo.png']);
         self::assertSame('https://shop.test/logo.png', $this->ask($phone, 'sync', ['cards' => [$this->main]])->json('logo'));
-        $this->get($this->start()->redirectUrl)->assertSee('src="https://shop.test/logo.png"', false);
+        $this->show($this->start())->assertJson(['logo' => 'https://shop.test/logo.png']);
     }
 
-    public function test_the_page_shows_the_account_and_the_sheba(): void
+    public function test_the_customer_gets_the_account_and_the_sheba(): void
     {
         $this->phone();
-        $this->get($this->start()->redirectUrl)->assertDontSee('<details>', false);
         CardToCard::changeCard($this->main, 'سارا احمدی', 'ملی', '0101-234567.001', '11 0620 0000 0012 3456 7890 12');
-        $this->get($this->start()->redirectUrl)->assertSee('data-copy="0101-234567.001"', false)->assertSee('data-copy="'.self::SHEBA.'"', false)
-            ->assertSee('شماره حساب و شبا</summary>', false)->assertSee('IR۱۱ ۰۶۲۰');
+        $this->show($this->start())->assertJsonPath('cards.0.account', '0101-234567.001')->assertJsonPath('cards.0.sheba', self::SHEBA);
     }
 }

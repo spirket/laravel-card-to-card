@@ -42,12 +42,6 @@ final class Card implements Arrayable, JsonSerializable
         return $this->toArray();
     }
 
-    /** A number in groups of four, to read. */
-    public static function grouped(string $number): string
-    {
-        return implode(' ', str_split($number, 4));
-    }
-
     /** What the app needs to tell the cards apart. */
     public function masked(): string
     {

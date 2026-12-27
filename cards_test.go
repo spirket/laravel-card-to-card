@@ -60,7 +60,7 @@ func TestCustomersSeeACardWhenAPhoneHasItsSMS(t *testing.T) {
 	p.ask("sync", map[string]any{"cards": []string{id}}).AssertJSONPath("cards.2.id", id).AssertJSONPath("cards.2.number", "5022 **** **** 7897")
 
 	payment := s.start(250_000)
-	s.Get(path(payment.RedirectURL)).AssertSeeHTML(`data-copy="` + pasargad + `"`)
+	s.show(payment).AssertJSONPath("cards.0.number", pasargad).AssertJSONMissingPath("cards.1")
 	want(t, p.deposit(payable(payment), map[string]any{"card": id}), "matched")
 }
 
@@ -140,16 +140,16 @@ func TestTheManagerAddsChangesAndRemovesACardWithTheAPI(t *testing.T) {
 
 	s.phone(s.main, id)
 	one := "/admin/cards/" + id
-	c.PutJSON(one, map[string]any{"number": "6037991234567893", "holder": "مریم", "bank": nil}).AssertExactJSON(map[string]bool{"done": true})
+	c.PutJSON(one, map[string]any{"number": "6037991234567893", "holder": "مریم", "bank": nil}).AssertOK().AssertJSONPath("number", pasargad).AssertJSONPath("holder", "مریم").AssertJSONPath("phone", "online")
 	c.GetJSON("/admin/cards").AssertJSONPath("cards.2.holder", "مریم").AssertJSONPath("cards.2.number", pasargad).AssertJSONPath("cards.2.sheba", "").
 		AssertJSONPath("cards.2.phone", "online").AssertJSONPath("cards.1.phone", "none")
 	s.TravelTo(noon.Add(61 * time.Minute))
 	c.GetJSON("/admin/cards").AssertJSONPath("cards.2.phone", "away")
 
-	c.DeleteJSON(one).AssertExactJSON(map[string]bool{"done": true})
+	c.DeleteJSON(one).AssertNoContent()
 	for _, other := range []string{id, "main", "0", "1x"} {
-		c.DeleteJSON("/admin/cards/" + other).AssertExactJSON(map[string]bool{"done": false})
-		c.PutJSON("/admin/cards/"+other, map[string]string{"holder": "x"}).AssertExactJSON(map[string]bool{"done": false})
+		c.DeleteJSON("/admin/cards/" + other).AssertNotFound()
+		c.PutJSON("/admin/cards/"+other, map[string]string{"holder": "x"}).AssertNotFound()
 	}
 	c.GetJSON("/admin/cards").AssertJSONMissingPath("cards.2")
 }

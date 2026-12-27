@@ -2,8 +2,9 @@
 
 namespace Negahi\CardToCard;
 
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use LogicException;
 use stdClass;
 
 /**
@@ -21,17 +22,18 @@ final class Phones
     /** How far a phone's clock may be from the server's. The app corrects its own after a refusal. */
     private const CLOCK = 300;
 
-    public function __construct(private readonly ConnectionInterface $db, private readonly Settings $settings) {}
-
     /** Makes a link, a QR code, and a code that connect one phone in the next ten minutes. Only the code's hash is stored. */
     public function link(string $name): PairingLink
     {
+        if (! Route::has('card-to-card.home')) {
+            throw new LogicException('card-to-card: the phone has no address yet. Call CardToCard::phoneRoutes() in the routes of the application.');
+        }
         $code = '';
         for ($i = 0; $i < 10; $i++) {
             $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
         }
         $expires = now()->getTimestamp() + self::CODE_LIFE;
-        $id = $this->db->table('card_to_card_devices')->insertGetId([
+        $id = Tables::query('devices')->insertGetId([
             'name' => $name,
             'code_hash' => hash('sha256', $code),
             'code_expires_at' => $expires,
@@ -46,7 +48,7 @@ final class Phones
     /** Whether the phone of a link has used it. */
     public function connected(int $id): bool
     {
-        return $this->db->table('card_to_card_devices')->where('id', $id)->whereNotNull('public_key')->whereNull('revoked_at')->exists();
+        return Tables::query('devices')->where('id', $id)->whereNotNull('public_key')->whereNull('revoked_at')->exists();
     }
 
     /**
@@ -65,8 +67,8 @@ final class Phones
         }
         $hash = hash('sha256', strtoupper((string) preg_replace('/[\s-]/', '', $code)));
         $now = now()->getTimestamp();
-        $id = $this->db->table('card_to_card_devices')->where('code_hash', $hash)->where('code_expires_at', '>=', $now)->whereNull('revoked_at')->value('id');
-        $paired = $id === null ? 0 : $this->db->table('card_to_card_devices')->where('id', $id)->where('code_hash', $hash)
+        $id = Tables::query('devices')->where('code_hash', $hash)->where('code_expires_at', '>=', $now)->whereNull('revoked_at')->value('id');
+        $paired = $id === null ? 0 : Tables::query('devices')->where('id', $id)->where('code_hash', $hash)
             ->update(['public_key' => $pem, 'code_hash' => null, 'code_expires_at' => null, 'last_seen_at' => $now, 'updated_at' => now()]);
 
         return $paired === 1 ? (int) $id : null;
@@ -86,7 +88,7 @@ final class Phones
         if (preg_match('/^\d{1,18}$/', (string) $id) !== 1 || preg_match('/^\d{1,18}$/', (string) $time) !== 1 || $signature === false) {
             return 'unauthorized';
         }
-        $phone = $this->db->table('card_to_card_devices')->where('id', (int) $id)->whereNull('revoked_at')->whereNotNull('public_key')->first();
+        $phone = Tables::query('devices')->where('id', (int) $id)->whereNull('revoked_at')->whereNotNull('public_key')->first();
         $signed = "$action\n$time\n".hash('sha256', $request->getContent());
         if ($phone === null || openssl_verify($signed, $signature, $phone->public_key, OPENSSL_ALGO_SHA256) !== 1) {
             return 'unauthorized';
@@ -98,23 +100,26 @@ final class Phones
     /** @param  list<string>  $cards  the cards whose SMS come to the phone */
     public function seen(int $id, array $cards): void
     {
-        $this->db->table('card_to_card_devices')->where('id', $id)
+        Tables::query('devices')->where('id', $id)
             ->update(['last_seen_at' => now()->getTimestamp(), 'cards' => (string) json_encode($cards), 'updated_at' => now()]);
     }
 
     /** Cuts a phone off, for example a lost one. */
     public function revoke(int $id): bool
     {
-        return $this->db->table('card_to_card_devices')->where('id', $id)->whereNull('revoked_at')
+        return Tables::query('devices')->where('id', $id)->whereNull('revoked_at')
             ->update(['revoked_at' => now()->getTimestamp(), 'updated_at' => now()]) === 1;
     }
 
-    /** @return list<Phone> the connected phones */
-    public function all(): array
+    /**
+     * @param  int  $timeout  after how many silent seconds a phone isn't online
+     * @return list<Phone> the connected phones
+     */
+    public function all(int $timeout): array
     {
-        $since = now()->getTimestamp() - $this->settings->phoneTimeout;
+        $since = now()->getTimestamp() - $timeout;
 
-        return array_values($this->db->table('card_to_card_devices')->whereNotNull('public_key')->whereNull('revoked_at')->orderBy('id')->get()
+        return array_values(Tables::query('devices')->whereNotNull('public_key')->whereNull('revoked_at')->orderBy('id')->get()
             ->map(static fn (stdClass $row): Phone => new Phone(
                 (int) $row->id,
                 $row->name,

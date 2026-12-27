@@ -2,9 +2,6 @@ package cardtocard
 
 import (
 	"context"
-	"embed"
-	"html/template"
-	"io/fs"
 	"net/url"
 	"strconv"
 	"strings"
@@ -13,64 +10,60 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/date"
-	"go.laravel.com/middleware"
-	"go.laravel.com/routing"
-	"go.laravel.com/urls"
 
 	pardakht "github.com/spirket/laravel-pardakht"
 )
 
-// name is the gateway's name, and also the namespace of the routes and views.
+// name is the gateway's name, and also the namespace of the routes and the
+// published files.
 const name = "card-to-card"
-
-//go:embed views
-var views embed.FS
-
-//go:embed resources
-var resources embed.FS
 
 // CardToCard is the package, and the gateway "card-to-card" of
 // laravel-pardakht.
 type CardToCard struct {
-	change []func(*Config)
-	config Config
+	change   []func(*Config)
+	settings func(ctx context.Context, cfg *Config) error
+	config   Config
 }
 
-// New returns the package. Each function changes the settings after they are
-// read from the environment.
+// New returns the package. Each function changes the defaults of the settings,
+// once.
 func New(change ...func(*Config)) *CardToCard { return &CardToCard{change: change} }
+
+// SettingsUsing gives the package the settings of the application, for example
+// from its database. It is called in each operation with the settings of [New],
+// and nothing of it is kept, so a change works without a restart:
+//
+//	cards := cardtocard.New().SettingsUsing(func(ctx context.Context, cfg *cardtocard.Config) error {
+//		shop, err := model.First[models.ShopSettings](ctx)
+//		if err == nil {
+//			cfg.PayFor = time.Duration(shop.Minutes) * time.Minute
+//		}
+//
+//		return err
+//	})
+func (c *CardToCard) SettingsUsing(settings func(ctx context.Context, cfg *Config) error) *CardToCard {
+	c.settings = settings
+
+	return c
+}
 
 func from(ctx context.Context) *CardToCard { return laravel.ServicesOf[*CardToCard](ctx) }
 
-// Register adds the pages, the tables, and the commands to an application.
+// Register adds the service and the commands to an application. It adds no
+// route, page, or table: the application adds the routes with [PhoneRoutes],
+// [PaymentRoutes], and [Routes], and copies the rest with
+// card-to-card:publish.
 func (c *CardToCard) Register(app *laravel.Registrar) error {
-	if err := c.Configure(app.Env()); err != nil {
-		return err
+	c.config = defaults(app.Config().App.Name)
+	for _, change := range c.change {
+		change(&c.config)
 	}
-	files, err := fs.Sub(views, "views")
-	if err != nil {
+	if err := c.config.check(); err != nil {
 		return err
 	}
 	app.Services(c)
-	app.Migrations(migrations...)
-	app.Views(name, files)
-	app.ViewFuncs(func(context.Context) template.FuncMap {
-		return template.FuncMap{"cardToCardStyle": style, "cardToCardScript": script}
-	})
-	app.Commands(&pairCommand{}, &phonesCommand{})
-	// Without the session: the page is opened by its long token, and the app
-	// signs its requests.
-	app.Bare(func(route *routing.Router, _ *config.Config) {
-		route = route.Prefix("/" + strings.Trim(c.config.Path, "/")).Name(name + ".")
-		route.Get("/", home).Name("home")
-		route.Get("/fonts/{font}", font).Name("font").Where("font", routing.In("lalezar.woff2", "vazirmatn.woff2"))
-		route.Get("/pay/{token}", showPayment).Name("pay")
-		route.Get("/pay/{token}/status", paymentState).Name("status")
-		route.Post("/pay/{token}/claim", claimPayment).Name("claim")
-		route.Post("/app/pair", pairPhone).Middleware(middleware.ThrottlePerMinute(10).WithBucket("card-to-card-pair"))
-		route.Post("/app/{action}", answerPhone).
-			Where("action", routing.In("sync", "deposits", "settle", "inbox", "confirm", "dismiss", "automatic", "leave"))
-	})
+	app.Commands(&pairCommand{}, &phonesCommand{}, &publishCommand{})
 
 	return nil
 }
@@ -80,12 +73,9 @@ func (c *CardToCard) Info() pardakht.Info {
 	return pardakht.Info{Name: name, Title: "کارت به کارت", Kind: pardakht.Bank, Toman: true}
 }
 
-// Configure reads the settings.
-func (c *CardToCard) Configure(env *config.Env) (err error) {
-	c.config, err = readConfig(env, c.change)
-
-	return err
-}
+// Configure reads nothing, because the settings come from [New] and
+// [CardToCard.SettingsUsing].
+func (c *CardToCard) Configure(*config.Env) error { return nil }
 
 // Eligible leaves the gateway out of a checkout page while no phone is
 // connected.
@@ -97,19 +87,20 @@ func (c *CardToCard) Eligible(ctx context.Context, _ pardakht.Money) (pardakht.E
 
 // Start gives the payment an amount of its own.
 func (c *CardToCard) Start(ctx context.Context, order pardakht.Order) (pardakht.Payment, error) {
-	row, err := reserve(ctx, order)
+	cfg, err := Settings(ctx)
 	if err != nil {
 		return pardakht.Payment{}, err
 	}
-	page, err := urls.Route(ctx, name+".pay", "token", row.Token)
+	row, err := reserve(ctx, cfg, order)
 	if err != nil {
 		return pardakht.Payment{}, err
 	}
 
 	return pardakht.Payment{
-		Token:       row.Token,
-		Meta:        map[string]string{"payable": strconv.FormatInt(row.Payable, 10), "expires_at": strconv.FormatInt(row.ExpiresAt, 10)},
-		RedirectURL: page,
+		Token: row.Token,
+		Meta:  map[string]string{"payable": strconv.FormatInt(row.Payable, 10), "expires_at": strconv.FormatInt(row.ExpiresAt, 10)},
+		// An application that shows the payment in place has no page for it.
+		RedirectURL: strings.ReplaceAll(cfg.PayURL, "{token}", row.Token),
 	}, nil
 }
 
@@ -125,17 +116,3 @@ func (c *CardToCard) Verify(ctx context.Context, payment pardakht.Payment, callb
 func now(ctx context.Context) int64 { return date.Now(ctx).Unix() }
 
 func seconds(d time.Duration) int64 { return int64(d / time.Second) }
-
-// style and script return what the pages of the three languages share.
-func style(page string) template.CSS { return template.CSS(resource(page + ".css")) }
-
-func script(page string) template.JS { return template.JS(resource(page + ".js")) }
-
-func resource(path string) []byte {
-	content, err := resources.ReadFile("resources/" + path)
-	if err != nil {
-		panic(err) // the file is in the binary
-	}
-
-	return content
-}

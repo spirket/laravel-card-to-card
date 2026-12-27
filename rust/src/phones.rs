@@ -14,8 +14,8 @@ use serde::ser::{Error, SerializeStruct};
 use serde::{Serialize, Serializer};
 use sha2::{Digest, Sha256};
 
-use crate::config::{seconds, settings};
-use crate::{now, pay_page};
+use crate::config::{CardToCardConfig, seconds, settings, table};
+use crate::{now, phone_api};
 
 /// Without the letters and digits that look alike.
 const ALPHABET: &[u8] = b"23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -40,7 +40,7 @@ pub struct Phone {
     pub online: bool,
 }
 
-/// A row of `card_to_card_devices` whose code was used.
+/// A row of the devices whose code was used.
 #[derive(db::FromRow)]
 struct Device {
     id: i64,
@@ -51,7 +51,7 @@ struct Device {
 }
 
 fn all_devices() -> db::Builder {
-    db::table("card_to_card_devices")
+    table(|tables| tables.devices)
 }
 
 fn devices() -> db::Builder {
@@ -62,9 +62,13 @@ fn devices() -> db::Builder {
 ///
 /// # Errors
 ///
-/// Returns the errors of the database.
+/// Returns the errors of the database and of the settings.
 pub async fn phones() -> laravel::Result<Vec<Phone>> {
-    let since = now() - seconds(settings().await?.0.phone_timeout);
+    phones_of(&settings().await?).await
+}
+
+pub async fn phones_of(config: &CardToCardConfig) -> laravel::Result<Vec<Phone>> {
+    let since = now() - seconds(config.phone_timeout);
     let rows: Vec<Device> = devices().order_by("id").get().await?;
 
     rows.into_iter()
@@ -111,9 +115,13 @@ pub struct PairingLink {
 ///
 /// # Errors
 ///
-/// Returns the errors of the database.
+/// Returns the errors of the database, and one when the application has no [`phone_routes`](crate::phone_routes).
 pub async fn pair(name: &str) -> laravel::Result<PairingLink> {
-    let address = route!(pay_page::home)?;
+    let address = route!(phone_api::home).map_err(|_| {
+        laravel::Error::msg(
+            "card-to-card: the phone has no address yet. Add phone_routes to the routes of the application",
+        )
+    })?;
     let code: String = {
         let mut random = rand::rng();
         (0..10)
