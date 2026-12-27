@@ -71,7 +71,7 @@ The logo is optional. Then [install the app](#the-app) on the phone that gets th
 Add the others with a number at the end of the same names, from `_2` to `_20`:
 
 ```ini
-CARD_TO_CARD_CARD_2=6104337812345678
+CARD_TO_CARD_CARD_2=6104331234567890
 CARD_TO_CARD_HOLDER_2="سارا احمدی"
 CARD_TO_CARD_BANK_2="بانک ملت"
 ```
