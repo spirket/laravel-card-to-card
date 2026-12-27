@@ -300,7 +300,9 @@ impl Report {
         let reports = config.confirm == ConfirmedBy::Application;
         let trusted = reports
             || ((!config.check_balance || self.balance_follows != Some(false))
-                && config.review_above.is_none_or(|most| self.amount < most.rials())
+                && config
+                    .review_above
+                    .is_none_or(|most| most.rials() == 0 || self.amount < most.rials())
                 && automatic().await?);
         if trusted
             && !reports

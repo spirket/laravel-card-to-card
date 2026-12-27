@@ -123,8 +123,6 @@ h1, .home h2 { font-family: var(--display); font-weight: 800; text-transform: up
 .promise .calls { margin-block-start: 2rem; }
 .promise .calls, .promise .button { font-size: 1.0625rem; }
 .promise .needs { margin-block-start: .75rem; font-size: .9375rem; }
-.promise .early { margin-block-start: 1.75rem; padding-inline-start: 1rem; border-inline-start: 3px solid var(--lamp); font-size: .9375rem; }
-.early a { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; }
 
 /* The box where a visitor tries a payment. Each button is a radio, and its result is the one that shows. */
 .sim { min-inline-size: 0; padding: clamp(1.25rem, 2.5vw, 2rem); border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shade), 0 16px 32px -20px var(--shade); }
@@ -284,7 +282,7 @@ table { inline-size: 100%; border-collapse: collapse; line-height: 1.7; }
 th, td { padding-block: .75rem; padding-inline: 0 1.25rem; border-block-end: 1px solid var(--line); text-align: start; vertical-align: baseline; }
 th { color: var(--quiet); font-size: .9375rem; font-weight: 500; }
 td:first-child { color: var(--ink); }
-.text td:first-child code { white-space: nowrap; }
+.text td:first-child code, .text td code:only-child { white-space: nowrap; }
 
 .steps { display: flex; gap: .75rem; margin-block: 4.5rem 3rem; }
 .steps > * { flex: 1; }

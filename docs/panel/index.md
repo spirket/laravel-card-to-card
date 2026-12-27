@@ -71,7 +71,7 @@ route
     .prefix("/admin/card-to-card")
     .middleware(Authenticate)
     .middleware(ManageShop)
-    .group(laravel_card_to_card::routes);
+    .group(laravel_card_to_card::routes::<User>); // your own user, whose id is kept with each decision
 ```
 
 ```php
@@ -87,12 +87,19 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | --- | --- |
 | `GET /cards` | `cards`, a list of what is below |
 | `POST /cards` | Adds a card from `number`, `holder`, `bank`, `account`, and `sheba`, and answers with it. Only the first two are required |
-| `PUT /cards/1` | Writes all of these again except the number, and answers with `done` |
-| `DELETE /cards/1` | Takes the card away from new payments, and answers with `done` |
+| `PUT /cards/1` | Writes all of these again except the number, and answers with the card |
+| `DELETE /cards/1` | Takes the card away from new payments |
 | `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, and `online` |
 | `POST /phones` | Makes a link for a phone with this `name`: `phone`, `qr`, `url`, `address`, `code`, and `expires_at` |
 | `GET /phones/1` | `connected`, whether the phone has used its link |
-| `DELETE /phones/1` | Cuts the phone off, and answers with `done` |
+| `DELETE /phones/1` | Cuts the phone off |
+| `GET /payments` | `payments` that wait for their money, each with `payment` (your own id), `gateway`, `amount`, `payable`, `cards`, `started_at`, `expires_at`, and `claimed` |
+| `POST /payments/A-7/confirm` | Confirms a payment without an SMS, such as a transfer to the Sheba |
+| `GET /deposits` | `deposits` that wait for a decision. With `?status=rejected`, or another [status](../decide/#facts), the newest 100 of those |
+| `POST /deposits/3/confirm` | Confirms the payment of the deposit, or the one in `payment` when the deposit has none |
+| `POST /deposits/3/reject` | Rejects the deposit, with a `reason` if you like |
+
+A change without an answer has the status 204. What isn't there is 404, and a deposit or payment that somebody decided before is 409.
 
 A card is like this:
 
@@ -112,7 +119,44 @@ Its `phone` is `online` when customers see the card, `away` when its phone was s
 
 ## Sample pages
 
-Two pages that use this API are in [examples/admin](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin), in Persian, without any library. Open them in a browser to see how they work, and copy them or only the idea.
+Four Persian pages that only use this API come with the package, without any library: the payment page, and the manager's pages for the cards, the phones, and the deposits. One command copies them, and then they are yours to change:
+
+```shell
+laravel card-to-card:publish views
+```
+
+```shell
+php artisan vendor:publish --tag=card-to-card-views
+```
+
+The pages go to `resources/views/vendor/card-to-card`, as Blade in PHP, and their scripts, style, and fonts to `public/vendor/card-to-card`. The package itself uses none of them, so add a route for each one that you want, and put the manager's pages behind the same check as the API:
+
+```go
+// routes/web.go
+route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
+route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "vendor.card-to-card.deposits", nil)
+```
+
+```rust
+// src/routes/web.rs
+route.view("/pay/{token}", "vendor.card-to-card.pay");
+route
+    .middleware(Authenticate)
+    .middleware(ManageShop)
+    .group(|route| {
+        route.view("/admin/deposits", "vendor.card-to-card.deposits");
+    });
+```
+
+```php
+// routes/web.php
+Route::view('pay/{token}', 'vendor.card-to-card.pay');
+Route::view('admin/deposits', 'vendor.card-to-card.deposits')->middleware(['auth', 'can:manage-shop']);
+```
+
+If you gave the routes other addresses, change `base` in the first lines of `pay.js` and `api.js`.
+
+<p><img src="https://spirket.github.io/laravel-card-to-card/images/deposits-page.webp" alt="The sample page with the deposits that wait for a decision, and who paid each" width="560"></p>
 
 <p><img src="https://spirket.github.io/laravel-card-to-card/images/cards-page.webp" alt="The sample page with the list of cards, and the form for a new one" width="560"></p>
 
@@ -156,12 +200,4 @@ return response()->json($link)->header('Cache-Control', 'no-store'); // all of t
 ```
 
 It works once, for 10 minutes. `Connected` in Go, `connected` in Rust, and `CardToCard::connected($link->phone)` in PHP tell you when the phone has used it.
-
-## Change the look
-
-Put your own copy of the payment page in `resources/views/vendor/card-to-card`, and it takes the place of the package's page.
-
-- **Go:** `laravel vendor:publish card-to-card pay` copies `pay.html`.
-- **Rust:** copy `pay.html` from the [views of the crate](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views).
-- **PHP:** `php artisan vendor:publish --tag=card-to-card-views` copies `pay.blade.php`.
 

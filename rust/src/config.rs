@@ -49,7 +49,7 @@ pub struct CardToCardConfig {
     /// The most tomans that are added to an order to make its amount unique: 999 otherwise. The least is one.
     #[section(default = 999)]
     pub max_extra: i64,
-    /// Sends payments of this amount or more to a person.
+    /// Sends payments of this amount or more to a person. None or zero confirms all of them.
     pub review_above: Option<Money>,
     /// Sends a deposit to a person when the balance in its SMS doesn't follow from the SMS before it, which catches
     /// forged messages. It is on otherwise.
@@ -60,7 +60,7 @@ pub struct CardToCardConfig {
     #[section(default = minutes(60))]
     pub phone_timeout: ExactDuration,
     /// For a bank whose message the app can't read by itself: regular expressions with the groups `amount` and, if the
-    /// message has them, `balance`, `account`, `unit`, `payer_card`, and `payer_name`, such as
+    /// message has them, `balance`, `account`, `unit`, `payerCard`, and `payerName`, such as
     /// `variz (?<amount>\d+) (?<unit>rial|toman)`. Digits are Latin and without separators when they are tried.
     #[section(default = Vec::new())]
     pub sms_patterns: Vec<String>,

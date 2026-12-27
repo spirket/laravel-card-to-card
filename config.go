@@ -62,7 +62,7 @@ type Config struct {
 	PhoneTimeout time.Duration
 	// SMSPatterns are for a bank whose message the app can't read by itself:
 	// regular expressions with the groups "amount" and, if the message has
-	// them, "balance", "account", "unit", "payer_card", and "payer_name", such as
+	// them, "balance", "account", "unit", "payerCard", and "payerName", such as
 	// `variz (?<amount>\d+) (?<unit>rial|toman)`. Digits are Latin and without
 	// separators when they are tried.
 	SMSPatterns []string

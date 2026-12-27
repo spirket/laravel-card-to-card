@@ -6,7 +6,7 @@ Each payment gets 1 to 999 tomans more than its order, never less. No other paym
 
 | What happens | What the package does |
 | --- | --- |
-| The customer pays the exact amount | The payment is confirmed by itself |
+| The customer pays the exact amount | The payment is confirmed by itself, or waits for [your application](../decide/index.md) if you chose that |
 | The SMS comes after the customer's 10 minutes | It is still confirmed, up to 15 minutes from the start |
 | The phone was offline | The time of the SMS decides, not the time it reached the site. The deposit is sent when the phone is back |
 | The customer rounds the amount | The deposit waits in the app, where you pick its order |

@@ -29,7 +29,7 @@ return [
     // The most tomans that are added to an order to make its amount unique. The least is one toman.
     'max_extra' => 999,
 
-    // Payments of this many tomans or more always wait for a person. Null confirms all of them.
+    // Payments of this many tomans or more always wait for a person. Null or 0 confirms all of them.
     'review_above' => null,
 
     // Sends a deposit to a person when the balance in its SMS doesn't follow from the SMS before it. It catches
@@ -41,8 +41,8 @@ return [
     'phone_timeout' => 60,
 
     // The app reads the usual deposit messages by itself. For a bank whose message it can't read, add a regular
-    // expression with the groups "amount" and, if the message has them, "balance", "account", "unit", "payer_card", and
-    // "payer_name". The app gets a change here by itself. Digits are Latin and without separators when it is tried, and
+    // expression with the groups "amount" and, if the message has them, "balance", "account", "unit", "payerCard", and
+    // "payerName". The app gets a change here by itself. Digits are Latin and without separators when it is tried, and
     // it works without delimiters: 'variz (?<amount>\\d+) (?<unit>rial|toman)'.
     'sms_patterns' => [],
 

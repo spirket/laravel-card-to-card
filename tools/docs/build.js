@@ -23,9 +23,15 @@ const version = require("crypto")
 const download = `${repository}/releases/download/app/card-to-card.apk`;
 
 // The pages, in the order of the "##" headings of both guides, without "License".
-const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
+const order = ["install", "app", "connect", "panel", "pay", "decide", "match", "daily", "settings", "safety", "notes"];
 // The parts of a page that "On this page" lists, in the order of its "###" headings.
-const parts = { install: ["cards", "account"], panel: ["api", "samples", "own-page", "look"], pay: ["deliver"] };
+const parts = {
+  install: ["tables", "routes", "cards", "account"],
+  panel: ["api", "samples", "own-page"],
+  pay: ["page", "deliver"],
+  decide: ["facts", "audit"],
+  settings: ["columns"],
+};
 const guides = { en: "README.md", fa: "README.fa.md" };
 const commands = { go: "go get github.com/spirket/laravel-card-to-card", rust: "cargo add laravel-pardakht laravel-card-to-card", php: "composer require spirket/laravel-card-to-card" };
 
@@ -43,6 +49,7 @@ const languages = {
       connect: "Connect the phone to your site",
       panel: "Add cards and phones in your admin panel",
       pay: "Take a card to card payment in Laravel",
+      decide: "Confirm deposits in your own application",
       match: "How a deposit finds its order",
       daily: "Every day in the app",
       settings: "Settings of Laravel Card to Card",
@@ -50,20 +57,21 @@ const languages = {
       notes: "Good to know before you use it",
     },
     summaries: {
-      install: "Add the gateway to your application, and your card with a seeder.",
+      install: "Add the gateway, the tables, and the routes to your application, and your card with a seeder.",
       app: "Download the APK, open it, and draw a lock pattern.",
       connect: "Scan a QR code, and show the app the bank's SMS of each card.",
       panel: "Functions and a JSON API for the cards and the phones, with sample pages.",
       pay: "Start and verify as with any other gateway, and deliver the order once.",
+      decide: "The phone only reports, and your panel decides, with your access control and an audit log.",
       match: "The amount says whose deposit it is, and a person decides what the amount can't.",
       daily: "What needs you is at the top. The rest confirms itself.",
-      settings: "Every variable of the package, and what it is unless you set it.",
+      settings: "Every setting, how your application gives it, and the tables.",
       safety: "What leaves the phone, what doesn't, and what happens with a forged SMS or a lost phone.",
-      notes: "What was tested, what wasn't yet, and what comes next.",
+      notes: "What the three languages share, what is open source, and what comes next.",
     },
     groups: {
       "Get started": ["install", "app", "connect"],
-      Payments: ["pay", "match", "panel"],
+      Payments: ["pay", "decide", "match", "panel"],
       "Use it": ["daily", "settings", "safety", "notes"],
     },
     headline: "Card to card that confirms itself",
@@ -71,7 +79,6 @@ const languages = {
     get: "Download the app",
     needs: "For Android 8 or later",
     start: "Install in Laravel",
-    early: "A first version for trying out. No real bank SMS has been tried yet, so begin with small payments to your own card.",
     sim: {
       title: "Try a payment",
       about: "The order is 2,500,000 rials. The customer opened this page at 12:30.",
@@ -94,7 +101,7 @@ const languages = {
     ways: {
       title: "Ready in three steps",
       steps: [
-        ["install", "Add the package", "It is a gateway for laravel-pardakht. Your cards are in the database.", "pay-page", "The payment page that your customers get"],
+        ["install", "Add the package", "It is a gateway for laravel-pardakht. Your cards are in the database.", "pay-page", "The sample payment page"],
         ["app", "Install the app", "Download it on the phone that gets the bank's SMS, and scan the QR code of your site.", "connect-page", "The page with the QR code"],
         ["connect", "Show it one SMS", "Pick a deposit of your bank. The next ones are read by themselves.", "app-reading", "The app shows the amount that it read"],
       ],
@@ -119,9 +126,9 @@ const languages = {
       ["match", "No middleman", "The money goes straight to your card. No other server and no fee of ours."],
       ["pay", "Several cards", "The customer picks one, and copies its number and the amount with a tap."],
       ["connect", "Several shops", "One phone serves them all, also when they share a card."],
-      ["safety", "Your SMS stay yours", "Only the amount, time, and sender of a deposit go to your site."],
-      ["panel", "Your own panel", "Add cards and phones there, with a JSON API or a line of code."],
-      ["daily", "Your say", "Confirm by hand, or turn the automatic confirmation off."],
+      ["safety", "Your SMS stay yours", "Only what the SMS says of a deposit goes to your site."],
+      ["panel", "Your own panel", "Cards, phones, and deposits, with a JSON API or a line of code."],
+      ["daily", "Your say", "By itself, by hand in the app, or in your own panel."],
     ],
     index: "The guide",
     guide: "Guide",
@@ -159,6 +166,7 @@ const languages = {
       connect: "اتصال گوشی به سایت",
       panel: "کارت و گوشی در پنل مدیریت",
       pay: "گرفتن پرداخت کارت به کارت در لاراول",
+      decide: "تأیید واریز در برنامه‌ی خودتان",
       match: "هر واریز چطور سفارشش را پیدا می‌کند",
       daily: "کار هر روز با برنامه",
       settings: "تنظیمات Laravel Card to Card",
@@ -166,20 +174,21 @@ const languages = {
       notes: "قبل از استفاده بدانید",
     },
     summaries: {
-      install: "درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.",
+      install: "درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت خود را بنویسید.",
       app: "فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.",
       connect: "یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.",
       panel: "تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.",
       pay: "شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.",
+      decide: "گوشی فقط خبر می‌دهد و پنل شما تصمیم می‌گیرد، با دسترسی‌های خودتان و ثبت هر تصمیم.",
       match: "مبلغ نشان می‌دهد واریز برای کیست. هر جا مبلغ کافی نباشد، شما تصمیم می‌گیرید.",
       daily: "کارهایی که به شما نیاز دارند بالای صفحه هستند. بقیه خودشان تأیید می‌شوند.",
-      settings: "همه‌ی متغیرهای پکیج و مقدار پیش‌فرض هر کدام.",
+      settings: "همه‌ی تنظیمات، روش دادن آن‌ها از برنامه‌ی شما، و جدول‌ها.",
       safety: "چه چیزی از گوشی بیرون می‌رود و چه چیزی نه، و با پیامک جعلی یا گوشی گم‌شده چه می‌شود.",
-      notes: "چه چیزی آزمایش شده، چه چیزی هنوز نه، و قدم بعدی چیست.",
+      notes: "چه چیزی در هر سه زبان یکی است، چه چیزی متن‌باز است و قدم بعدی چیست.",
     },
     groups: {
       شروع: ["install", "app", "connect"],
-      پرداخت: ["pay", "match", "panel"],
+      پرداخت: ["pay", "decide", "match", "panel"],
       استفاده: ["daily", "settings", "safety", "notes"],
     },
     headline: "کارت به کارتی که خودش تأیید می‌شود",
@@ -187,7 +196,6 @@ const languages = {
     get: "دانلود برنامه",
     needs: "برای اندروید ۸ به بالا",
     start: "نصب در لاراول",
-    early: "نسخه‌ی اول، برای امتحان. هنوز پیامک واقعی هیچ بانکی امتحان نشده است، پس با واریزهای کم به کارت خودتان شروع کنید.",
     sim: {
       title: "یک پرداخت را امتحان کنید",
       about: "مبلغ سفارش ۲٬۵۰۰٬۰۰۰ ریال است. مشتری ساعت ۱۲:۳۰ این صفحه را باز کرده.",
@@ -210,7 +218,7 @@ const languages = {
     ways: {
       title: "در سه قدم آماده است",
       steps: [
-        ["install", "پکیج را اضافه کنید", "یک درگاه برای laravel-pardakht است. کارت‌ها در دیتابیس شما هستند.", "pay-page", "صفحه‌ی پرداختی که مشتری می‌بیند"],
+        ["install", "پکیج را اضافه کنید", "یک درگاه برای laravel-pardakht است. کارت‌ها در دیتابیس شما هستند.", "pay-page", "صفحه‌ی پرداخت نمونه"],
         ["app", "برنامه را نصب کنید", "روی گوشی‌ای که پیامک بانک به آن می‌آید دانلودش کنید و کد QR سایت را اسکن کنید.", "connect-page", "صفحه‌ی کد QR"],
         ["connect", "یک پیامک نشانش دهید", "یک پیامک واریز بانک خود را انتخاب کنید. بعدی‌ها خودکار خوانده می‌شوند.", "app-reading", "برنامه مبلغی را که خوانده نشان می‌دهد"],
       ],
@@ -235,9 +243,9 @@ const languages = {
       ["match", "بدون واسطه", "پول مستقیم به کارت شما می‌رود. نه سرور دیگری هست و نه کارمزدی برای ما."],
       ["pay", "چند کارت", "مشتری یکی را انتخاب می‌کند و شماره‌ی کارت و مبلغ را با یک لمس کپی می‌کند."],
       ["connect", "چند فروشگاه", "یک گوشی برای همه کافی است، حتی اگر کارتشان یکی باشد."],
-      ["safety", "پیامک‌ها پیش خودتان", "فقط مبلغ، زمان و فرستنده‌ی واریز به سایت شما می‌رود."],
-      ["panel", "پنل خودتان", "کارت و گوشی را همان‌جا اضافه کنید، با API یا یک خط کد."],
-      ["daily", "تصمیم با شما", "دستی تأیید کنید، یا تأیید خودکار را خاموش کنید."],
+      ["safety", "پیامک‌ها پیش خودتان", "فقط حرف پیامک درباره‌ی همان واریز به سایت شما می‌رود."],
+      ["panel", "پنل خودتان", "کارت، گوشی و واریزها همان‌جا، با API یا یک خط کد."],
+      ["daily", "تصمیم با شما", "خودکار، دستی در برنامه‌ی گوشی، یا در پنل خودتان."],
     ],
     index: "راهنما",
     guide: "راهنما",
@@ -595,7 +603,6 @@ function homePage(id, pages) {
         <p>${text.lead}</p>
         <p class="calls"><a class="button" href="${download}">${icons.download}${text.get}</a><a class="button plain" href="install/">${text.start}</a></p>
         <p class="needs">${text.needs}</p>
-        <p class="early">${text.early} <a href="notes/">${text.titles.notes}</a></p>
       </div>
       <form class="sim">
         <h2>${sim.title}</h2>

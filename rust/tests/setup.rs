@@ -51,6 +51,11 @@ fn in_a_directory() -> Application {
             config.app.base_path = directory("published");
             config.section_mut::<CardToCardConfig>().tables.payments = "shop_payments".into();
         })
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.view("/pay/{token}", "vendor.card-to-card.pay");
+            });
+        })
         .create()
 }
 
@@ -80,6 +85,7 @@ async fn the_files_are_published(app: Application) -> laravel::Result<()> {
     assert_eq!(read(script), "mine");
     run("card-to-card:publish views --force").await;
     assert!(read(script).contains("payable"));
+    app.get("/pay/abc").await.assert_ok().assert_see("پرداخت کارت به کارت");
     fs::remove_dir_all(directory)?;
 
     Ok(())

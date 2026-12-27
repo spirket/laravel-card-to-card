@@ -8,7 +8,7 @@
 - [راهنمای کامل](https://spirket.github.io/laravel-card-to-card/fa/)
 - [English](README.md)
 
-**این نسخه‌ی اول، برای امتحان است. هنوز با پیامک واقعی بانک روی گوشی واقعی آزمایش نشده است.** اول با چند واریز کم به کارت خودتان امتحانش کنید. اگر پیامکی را اشتباه خواند، آن را با عددهای عوض‌شده در [گیت‌هاب](https://github.com/spirket/laravel-card-to-card/issues) بفرستید.
+اگر برنامه پیامکی را اشتباه خواند، آن را با عددهای عوض‌شده در [گیت‌هاب](https://github.com/spirket/laravel-card-to-card/issues) بفرستید.
 
 <a name="install"></a>
 
@@ -28,12 +28,11 @@ cargo add laravel-pardakht laravel-card-to-card
 
 ```shell php
 composer require spirket/laravel-card-to-card
-php artisan migrate
 ```
 
 <div dir="rtl">
 
-در Go و Rust، درگاه و پکیج آن را در برنامه‌ی خود بنویسید و بعد `laravel migrate` را اجرا کنید:
+در Go و Rust، درگاه و پکیج آن را در برنامه‌ی خود بنویسید:
 
 </div>
 
@@ -58,13 +57,85 @@ use laravel_pardakht::PardakhtServiceProvider;
 
 Application::configure().with_providers(|providers| {
     providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
-    providers.add(CardToCardServiceProvider);
+    providers.add(CardToCardServiceProvider::new());
 })
 ```
 
 <div dir="rtl">
 
+پکیج به‌خودی‌خود چیزی به برنامه‌ی شما اضافه نمی‌کند: نه جدولی، نه مسیری و نه صفحه‌ای. در دو قدم بعدی خودتان انتخاب می‌کنید چه می‌خواهید.
+
 با Laravel Go نسخه‌ی 0.5 به بالا، Laravel Rust نسخه‌ی 0.6 به بالا، و لاراول ۱۰ تا ۱۳ با PHP 8.1 به بالا کار می‌کند.
+
+<a name="tables"></a>
+
+### جدول‌ها
+
+migrationها را در برنامه‌ی خود کپی کنید، نگاهشان کنید و همراه migrationهای خودتان اجرا کنید:
+
+</div>
+
+```shell go rust
+laravel card-to-card:publish migrations
+laravel migrate
+```
+
+```shell php
+php artisan vendor:publish --tag=card-to-card-migrations
+php artisan migrate
+```
+
+<div dir="rtl">
+
+فایل‌ها به `database/migrations` می‌روند و فایلی که از قبل باشد عوض نمی‌شود. در Go، همین دستور خط‌هایی را نشان می‌دهد که باید به `All` در `database/migrations/migrations.go` اضافه کنید. برای اسم، schema یا اتصال دیگر، قبل از کپی کردن [تنظیماتش را عوض کنید](#columns).
+
+در PHP سه برچسب برای `vendor:publish` هست: `card-to-card-migrations`، `card-to-card-views` برای [صفحه‌های نمونه](#samples) و `card-to-card-config` برای [تنظیمات](#settings).
+
+<a name="routes"></a>
+
+### مسیرها
+
+مسیرهایی را اضافه کنید که برنامه‌ی گوشی و صفحه‌ی مشتری از آن‌ها می‌پرسند. این مسیرها session و توکن CSRF ندارند: برنامه درخواست‌هایش را امضا می‌کند و هر پرداخت با توکن بلندش شناخته می‌شود.
+
+</div>
+
+```go
+// bootstrap/app.go
+laravel.Options{
+	Routes: laravel.Routes{
+		Bare: func(route *routing.Router, _ *config.Config) {
+			cardtocard.PhoneRoutes(route.Prefix("/card-to-card"))
+			cardtocard.PaymentRoutes(route.Prefix("/card-to-card"))
+		},
+		Web: routes.Web,
+	},
+}
+```
+
+```rust
+// src/app.rs
+.with_routing(|routing, _| {
+    routing.routes(|route| {
+        route.prefix("/card-to-card").group(laravel_card_to_card::phone_routes);
+        route.prefix("/card-to-card").group(laravel_card_to_card::payment_routes);
+    });
+    routing.web(routes::web);
+})
+```
+
+```php
+// routes/web.php
+use Negahi\CardToCard\Facades\CardToCard;
+
+Route::prefix('card-to-card')->group(function () {
+    CardToCard::phoneRoutes();
+    CardToCard::paymentRoutes();
+});
+```
+
+<div dir="rtl">
+
+گوشی‌ها به همین آدرس وصل می‌شوند، پس بعداً `card-to-card` را عوض نکنید. مسیرهای [پنل مدیریت](#api) از این‌ها جدا هستند.
 
 <a name="cards"></a>
 
@@ -168,7 +239,7 @@ CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234
 
 <div dir="rtl">
 
-صفحه‌ی پرداخت آن‌ها را زیر کارت، با دکمه‌ی کپی نشان می‌دهد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد در برنامه می‌ماند تا سفارشش را دستی تأیید کنید.
+JSON مشتری آن‌ها را همراه کارت دارد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد منتظر می‌ماند تا سفارشش را دستی تأیید کنید.
 
 <a name="app"></a>
 
@@ -182,7 +253,7 @@ CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234
 
 اگر گوشی اجازه‌ی خواندن پیامک را نداد، در تنظیمات اندروید صفحه‌ی همین برنامه را باز کنید، سه‌نقطه‌ی بالای صفحه را بزنید و «Allow restricted settings» یا «اجازه‌ی تنظیمات محدود» را انتخاب کنید. نسخه‌های جدید اندروید برای برنامه‌ای که از فروشگاه نیامده این را می‌خواهند.
 
-برای به‌روزرسانی، فایل جدید را روی برنامه‌ی قبلی نصب کنید. فروشگاه‌ها در برنامه می‌مانند. اگر قبلاً نسخه‌ی آزمایشی را نصب کرده‌اید، اول آن را حذف کنید و بعد گوشی را دوباره وصل کنید.
+برای به‌روزرسانی، فایل جدید را روی برنامه‌ی قبلی نصب کنید. فروشگاه‌ها در برنامه می‌مانند.
 
 <a name="connect"></a>
 
@@ -291,7 +362,7 @@ route
     .prefix("/admin/card-to-card")
     .middleware(Authenticate)
     .middleware(ManageShop)
-    .group(laravel_card_to_card::routes);
+    .group(laravel_card_to_card::routes::<User>); // کاربر برنامه‌ی شما، که id او با هر تصمیم می‌ماند
 ```
 
 ```php
@@ -309,12 +380,19 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | --- | --- |
 | `GET /cards` | فهرست `cards`، به شکلی که پایین آمده |
 | `POST /cards` | کارتی با `number`، `holder`، `bank`، `account` و `sheba` اضافه می‌کند و همان را برمی‌گرداند. فقط دو تای اول لازم هستند |
-| `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و `done` برمی‌گرداند |
-| `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد و `done` برمی‌گرداند |
+| `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و کارت را برمی‌گرداند |
+| `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد |
 | `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at` و `online` |
 | `POST /phones` | برای گوشی‌ای با این `name` لینک می‌سازد: `phone`، `qr`، `url`، `address`، `code` و `expires_at` |
 | `GET /phones/1` | با `connected` می‌گوید گوشی وصل شده است یا نه |
-| `DELETE /phones/1` | گوشی را قطع می‌کند و `done` برمی‌گرداند |
+| `DELETE /phones/1` | گوشی را قطع می‌کند |
+| `GET /payments` | فهرست `payments` که منتظر پول هستند، هر کدام با `payment` (همان id شما)، `gateway`، `amount`، `payable`، `cards`، `started_at`، `expires_at` و `claimed` |
+| `POST /payments/A-7/confirm` | پرداختی را بدون پیامک تأیید می‌کند، مثلاً انتقال با شبا |
+| `GET /deposits` | فهرست `deposits` که منتظر تصمیم هستند. با `?status=rejected` یا [وضعیت](#facts) دیگر، ۱۰۰ واریز آخر همان وضعیت |
+| `POST /deposits/3/confirm` | پرداخت این واریز را تأیید می‌کند، یا پرداختی را که در `payment` آمده وقتی واریز سفارشی ندارد |
+| `POST /deposits/3/reject` | واریز را رد می‌کند، و اگر بخواهید با `reason` |
+
+تغییری که جوابی ندارد وضعیت 204 می‌دهد. چیزی که وجود ندارد 404 است، و واریز یا پرداختی که قبلاً درباره‌اش تصمیم گرفته شده 409.
 
 هر کارت به این شکل است:
 
@@ -340,7 +418,52 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 
 ### صفحه‌های نمونه
 
-دو صفحه که با همین API کار می‌کنند در [examples/admin](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin) هستند، به فارسی و بدون هیچ کتابخانه‌ای. آن‌ها را در مرورگر باز کنید تا ببینید چطور کار می‌کنند، بعد کپی کنید یا فقط ایده بگیرید.
+چهار صفحه‌ی فارسی که فقط با همین API کار می‌کنند همراه پکیج هستند، بدون هیچ کتابخانه‌ای: صفحه‌ی پرداخت، و صفحه‌های مدیر برای کارت‌ها، گوشی‌ها و واریزها. یک دستور کپی‌شان می‌کند و بعد مال شما هستند:
+
+</div>
+
+```shell go rust
+laravel card-to-card:publish views
+```
+
+```shell php
+php artisan vendor:publish --tag=card-to-card-views
+```
+
+<div dir="rtl">
+
+صفحه‌ها به `resources/views/vendor/card-to-card` می‌روند، در PHP به شکل Blade، و اسکریپت، استایل و فونت‌ها به `public/vendor/card-to-card`. خود پکیج از هیچ‌کدام استفاده نمی‌کند. پس برای هر کدام که می‌خواهید یک مسیر بنویسید و صفحه‌های مدیر را پشت همان دسترسی API بگذارید:
+
+</div>
+
+```go
+// routes/web.go
+route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
+route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "vendor.card-to-card.deposits", nil)
+```
+
+```rust
+// src/routes/web.rs
+route.view("/pay/{token}", "vendor.card-to-card.pay");
+route
+    .middleware(Authenticate)
+    .middleware(ManageShop)
+    .group(|route| {
+        route.view("/admin/deposits", "vendor.card-to-card.deposits");
+    });
+```
+
+```php
+// routes/web.php
+Route::view('pay/{token}', 'vendor.card-to-card.pay');
+Route::view('admin/deposits', 'vendor.card-to-card.deposits')->middleware(['auth', 'can:manage-shop']);
+```
+
+<div dir="rtl">
+
+اگر به مسیرها آدرس دیگری داده‌اید، `base` را در خط‌های اول `pay.js` و `api.js` عوض کنید.
+
+<p><img src="docs/images/deposits-page.webp" alt="صفحه‌ی نمونه‌ی واریزهای منتظر تصمیم، با اسم واریزکننده" width="560"></p>
 
 <p><img src="docs/images/cards-page.webp" alt="صفحه‌ی نمونه‌ی کارت‌ها، با فهرست و فرم کارت تازه" width="560"></p>
 
@@ -390,16 +513,6 @@ return response()->json($link)->header('Cache-Control', 'no-store'); // همه�
 <div dir="rtl">
 
 لینک یک بار و تا ۱۰ دقیقه کار می‌کند. تابع `Connected` در Go، `connected` در Rust و `CardToCard::connected($link->phone)` در PHP می‌گویند که گوشی وصل شده است یا نه.
-
-<a name="look"></a>
-
-### تغییر ظاهر
-
-نسخه‌ی خودتان از صفحه‌ی پرداخت را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید.
-
-- **Go:** دستور `laravel vendor:publish card-to-card pay` فایل `pay.html` را کپی می‌کند.
-- **Rust:** فایل `pay.html` را از [صفحه‌های کریت](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views) کپی کنید.
-- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل `pay.blade.php` را کپی می‌کند.
 
 <a name="pay"></a>
 
@@ -458,9 +571,53 @@ return Pardakht::redirect($payment);
 
 <div dir="rtl">
 
-مشتری مبلغ دقیق و کارت‌ها را با دکمه‌ی کپی می‌بیند، همراه زمانی که مانده است:
+<a name="page"></a>
 
-<p><img src="docs/images/pay-page.webp" alt="صفحه‌ی پرداخت با مبلغ و دو کارت" width="280"></p>
+### صفحه‌ی مشتری
+
+صفحه مال خودتان است، با طراحی خودتان. یک آدرس همه‌ی چیزی را که نشان می‌دهید می‌دهد، با توکن پرداخت که همان `Token` پرداختی است که شروع کردید:
+
+</div>
+
+```http
+GET /card-to-card/payments/{token}
+```
+
+```json
+{
+  "token": "kY3v…",
+  "status": "pending",
+  "amount": 2500000,
+  "payable": 2501370,
+  "cards": [
+    { "id": "1", "number": "6037991234567893", "holder": "سارا احمدی", "bank": "بانک ملی", "account": "", "sheba": "" }
+  ],
+  "started_at": 1798372800,
+  "expires_at": 1798373400,
+  "seconds_left": 480,
+  "claimed": false,
+  "back_url": "https://shop.example/callback?card-to-card=kY3v…",
+  "shop": "فروشگاه گلدان",
+  "logo": ""
+}
+```
+
+<div dir="rtl">
+
+مبلغ‌ها به ریال هستند و مشتری باید دقیقاً `payable` را واریز کند. زمان‌ها ثانیه‌ی یونیکس هستند. هر چند ثانیه دوباره بپرسید و بر اساس `status` عمل کنید:
+
+| `status` | معنی‌اش |
+| --- | --- |
+| `pending` | مشتری هنوز وقت دارد |
+| `review` | پول آمده و منتظر تصمیم فروشگاه است |
+| `paid` | تأیید شده است. مشتری را به `back_url` بفرستید تا آنجا پرداخت را verify کنید |
+| `expired` | مهلت تمام شده است. واریزی که دیر برسد باز هم می‌تواند آن را پرداخت کند |
+
+درخواست `POST /card-to-card/payments/{token}/claim` یعنی مشتری می‌گوید واریز کرده است، و پرداخت بالای فهرست فروشگاه می‌آید. در کد خودتان همین‌ها `Payment` و `Claim` در Go، `payment` و `claim` در Rust، و `CardToCard::payment()` و `CardToCard::claim()` در PHP هستند.
+
+در SPA همین را در همان صفحه نشان دهید، با توکنی که از API خودتان می‌آید. برای صفحه‌ای با آدرس جدا، مثل [صفحه‌ی نمونه](#samples)، در [تنظیمات](#settings) مقدار `pay_url` را `https://shop.example/pay/{token}` بگذارید. پرداخت مثل هر درگاه دیگر به آنجا می‌رود.
+
+<p><img src="docs/images/pay-page.webp" alt="صفحه‌ی پرداخت نمونه با مبلغ و دو کارت" width="280"></p>
 
 <a name="deliver"></a>
 
@@ -517,7 +674,133 @@ Event::listen(function (PaymentConfirmed $event) {
 
 <div dir="rtl">
 
-رویداد `DepositNeedsReview` خبر می‌دهد که واریزی در برنامه منتظر تصمیم شماست.
+رویداد `DepositNeedsReview` خبر می‌دهد که واریزی منتظر تصمیم یک نفر است. این رویدادها در همان درخواستی اجرا می‌شوند که واریز را آورده، پس کارهای طولانی را به صف بفرستید.
+
+<a name="decide"></a>
+
+## تأیید در برنامه‌ی شما
+
+به‌طور پیش‌فرض، واریزی که دقیقاً مبلغ یک پرداخت را دارد با خبر گوشی تأیید می‌شود. اگر تصمیم باید در پنل خودتان و با دسترسی‌های خودتان گرفته شود، در [تنظیمات](#settings) مقدار `confirm` را `application` بگذارید:
+
+</div>
+
+```go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.Confirm = cardtocard.ByApplication
+})
+```
+
+```rust
+config.section_mut::<CardToCardConfig>().confirm = ConfirmedBy::Application;
+```
+
+```php
+// config/card-to-card.php
+'confirm' => 'application',
+```
+
+<div dir="rtl">
+
+از آن به بعد برنامه‌ی گوشی فقط خبر می‌دهد. دکمه‌ی تأیید ندارد و سایت تأیید گوشی را نمی‌پذیرد. تا برنامه‌ی شما تصمیم نگیرد چیزی پرداخت‌شده نیست:
+
+1. واریزی می‌آید که مبلغ یک پرداخت را دارد و پکیج رویداد `DepositMatched` را می‌فرستد. صفحه‌ی مشتری `review` را نشان می‌دهد.
+2. برنامه‌ی شما به کسی که اجازه‌ی تصمیم دارد خبر می‌دهد.
+3. او تأیید یا رد می‌کند. وقتی تأیید شود، پکیج `PaymentConfirmed` را می‌فرستد.
+
+</div>
+
+```go
+// listeners/tell_accountant.go
+func TellAccountant(ctx context.Context, event cardtocard.DepositMatched) error {
+	// event.Deposit حرف پیامک است و event.PaymentID همان id شماست.
+	return notification.Send(ctx, accountant, DepositCame{ID: event.Deposit.ID, Payment: event.PaymentID})
+}
+
+// در پنل شما، پشت دسترسی خودتان:
+done, err := cardtocard.Confirm(r, id, cardtocard.Decision{By: user.Email})
+done, err := cardtocard.Reject(r, id, cardtocard.Decision{By: user.Email, Reason: "در صورت‌حساب بانک نبود"})
+```
+
+```rust
+// src/listeners/tell_accountant.rs
+#[listener]
+pub async fn tell_accountant(event: Event<DepositMatched>) -> laravel::Result<()> {
+    // event.deposit حرف پیامک است و event.payment_id همان id شماست.
+    accountant().await?.notify(DepositCame::new(&event.deposit, &event.payment_id)).await
+}
+
+// در پنل شما، پشت دسترسی خودتان:
+let done = confirm(id, Decision { by: Some(user.email.clone()), ..Default::default() }).await?;
+let done = reject(id, Decision { by: Some(user.email.clone()), reason: Some("در صورت‌حساب بانک نبود".into()), ..Default::default() }).await?;
+```
+
+```php
+use Negahi\CardToCard\Events\DepositMatched;
+use Negahi\CardToCard\Facades\CardToCard;
+
+Event::listen(function (DepositMatched $event) {
+    // $event->deposit حرف پیامک است و $event->paymentId همان id شماست.
+    $accountant->notify(new DepositCame($event->deposit, $event->paymentId));
+});
+
+// در پنل شما، پشت دسترسی خودتان:
+$done = CardToCard::confirm($id, by: $user->email);
+$done = CardToCard::reject($id, by: $user->email, reason: 'در صورت‌حساب بانک نبود');
+```
+
+<div dir="rtl">
+
+اگر قبلاً کسی تصمیم گرفته باشد، جواب false است. [API](#api) و صفحه‌ی نمونه‌ی واریزها هم همین کار را می‌کنند، با id کاربری که وارد شده است.
+
+واریزی که مبلغش با هیچ پرداختی نمی‌خواند `DepositNeedsReview` را می‌فرستد. آن را با id پرداختش تأیید کنید: `PaymentID` در Go، `payment_id` در Rust و ورودی دوم در PHP. پرداختی که هیچ پیامکی ندارد، مثل انتقال با شبا، با `ConfirmPayment`، `confirm_payment` یا `CardToCard::confirmPayment()` تأیید می‌شود.
+
+در این حالت `review_above`، `check_balance` و کلید داخل برنامه‌ی گوشی اثری ندارند، چون برنامه‌ی شما درباره‌ی هر واریز تصمیم می‌گیرد.
+
+<a name="facts"></a>
+
+### اطلاعات هر واریز
+
+هر رویداد همه‌ی اطلاعات واریز را دارد، و API و تابع‌ها هم همین‌طور. چیزی که پیامک بانک نمی‌گوید `null` است، و هیچ‌وقت حذف یا حدس زده نمی‌شود:
+
+</div>
+
+```json
+{
+  "id": 3,
+  "status": "review",
+  "card": "1",
+  "sender": "+985000",
+  "amount": 2501370,
+  "received_at": 1798372950,
+  "payer_card": "4821",
+  "payer_name": null,
+  "balance_follows": true,
+  "payment": "A-7",
+  "decided_by": null,
+  "decided_at": null,
+  "reason": null
+}
+```
+
+<div dir="rtl">
+
+| فیلد | چیست |
+| --- | --- |
+| `amount` | مبلغ دقیقی که آمده، به ریال |
+| `received_at` | زمان پیامک، به ثانیه‌ی یونیکس |
+| `payer_card` | چهار رقم آخر کارت واریزکننده |
+| `payer_name` | اسم واریزکننده |
+| `balance_follows` | موجودی با پیامک قبلی می‌خواند یا نه. `false` شاید پیامک جعلی باشد و `null` یعنی نمی‌شود فهمید |
+| `payment` | همان id شما برای پرداختی که این مبلغ را دارد، یا با این واریز پرداخت شده |
+| `status` | وقتی منتظر است `review` یا `unmatched`، با پرداخت یا بدون آن. `matched` پرداخت را کامل کرده، و `rejected` و `dismissed` برای هیچ پرداختی نبوده‌اند. `held` برای کارتی است که [چند فروشگاه](#connect) دارند |
+
+`payer_card` و `payer_name` به آخرین نسخه‌ی برنامه‌ی گوشی نیاز دارند.
+
+<a name="audit"></a>
+
+### ثبت تصمیم‌ها
+
+هر تصمیم در دیتابیس شما می‌ماند: `decided_by`، `decided_at` و `reason` در واریز، و `decided_by` در پرداخت. تصمیمی که در برنامه‌ی گوشی گرفته شود گوشی را دارد، مثل `phone:3`. اگر گزارش خودتان را دارید، `PaymentConfirmed` هم `by`، `byHand` و واریز را دارد، که اگر پیامکی در کار نبوده `null` است.
 
 <a name="match"></a>
 
@@ -527,7 +810,7 @@ Event::listen(function (PaymentConfirmed $event) {
 
 | اتفاق | کاری که پکیج می‌کند |
 | --- | --- |
-| مشتری مبلغ دقیق را واریز می‌کند | پرداخت خودش تأیید می‌شود |
+| مشتری مبلغ دقیق را واریز می‌کند | پرداخت خودش تأیید می‌شود، یا اگر خواسته باشید منتظر [برنامه‌ی شما](#decide) می‌ماند |
 | پیامک بعد از ۱۰ دقیقه‌ی مشتری می‌رسد | تا ۱۵ دقیقه از شروع، باز هم تأیید می‌شود |
 | گوشی اینترنت نداشته است | زمان پیامک ملاک است، نه زمان رسیدن آن به سایت. وقتی گوشی وصل شود واریز فرستاده می‌شود |
 | مشتری مبلغ را گرد می‌کند | واریز در برنامه می‌ماند تا سفارشش را انتخاب کنید |
@@ -546,33 +829,65 @@ Event::listen(function (PaymentConfirmed $event) {
 - **تأیید دستی** هر پرداخت منتظر، وقتی پولش را در حساب می‌بینید.
 - **یاد دادن پیامک جدید** با زدن روی مبلغ آن. پیامک‌های بعدی به همین شکل خودکار خوانده می‌شوند.
 - **خاموش کردن تأیید خودکار** هر فروشگاه، اگر می‌خواهید هر واریز را خودتان تأیید کنید.
+- **فروشگاهی که در پنل خودش تأیید می‌کند** اینجا دکمه‌ی تأیید ندارد. گوشی فقط واریزهایش را خبر می‌دهد.
 - **سلامت** هر فروشگاه نشان می‌دهد چه چیزی جلوی تأیید خودکار را گرفته، با دکمه‌ای برای درست کردنش.
 
 <a name="settings"></a>
 
 ## تنظیمات
 
-هر کدام یک متغیر در `.env` دارد:
+تنظیمات را برنامه‌ی شما می‌دهد، مثلاً از جدولی که مدیر ویرایش می‌کند. هیچ چیزی از `.env` خوانده نمی‌شود. پکیج در هر عملیات تابع شما را صدا می‌زند و چیزی از آن را نگه نمی‌دارد، پس هر تغییری همان لحظه اثر دارد، در Octane و queue workerها هم:
 
-| متغیر | مقدار پیش‌فرض | کارش |
-| --- | --- | --- |
-| `CARD_TO_CARD_SHOP` | اسم برنامه‌ی لاراول | اسم فروشگاه در صفحه‌ی پرداخت و برنامه |
-| `CARD_TO_CARD_LOGO` | ندارد | آدرس یک لوگوی مربع |
-| `CARD_TO_CARD_MINUTES` | 10 | مهلت پرداخت مشتری، به دقیقه |
-| `CARD_TO_CARD_RESERVE_MINUTES` | 15 | تا چند دقیقه پرداخت دیگری همان مبلغ را نمی‌گیرد |
-| `CARD_TO_CARD_MAX_EXTRA` | 999 | بیشترین مبلغی که به سفارش اضافه می‌شود، به تومان |
-| `CARD_TO_CARD_REVIEW_ABOVE` | ندارد | پرداخت از این مبلغ به بالا همیشه منتظر شما می‌ماند، به تومان |
-| `CARD_TO_CARD_CHECK_BALANCE` | `true` | واریزی که موجودی‌اش با پیامک قبلی نمی‌خواند منتظر بماند یا نه |
-| `CARD_TO_CARD_PHONE_TIMEOUT` | 60 | بعد از چند دقیقه بی‌خبری از گوشی، درگاه پرداخت تازه نمی‌گیرد |
-| `CARD_TO_CARD_PATH` | `card-to-card` | آدرس صفحه‌ی پرداخت در سایت شما |
+</div>
 
-کارت‌ها اینجا نیستند، چون [در دیتابیس شما](#cards) هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: `SMSPatterns` در Go، و `sms_patterns` در Rust و در `config/card-to-card.php`. این فایل را در PHP دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:
+```go
+// bootstrap/app.go
+cards := cardtocard.New().SettingsUsing(func(ctx context.Context, config *cardtocard.Config) error {
+	shop, err := model.First[models.ShopSettings](ctx)
+	if err != nil {
+		return err
+	}
+	config.PayFor = time.Duration(shop.Minutes) * time.Minute
+	config.Confirm = cardtocard.ConfirmedBy(shop.Confirm)
+
+	return nil
+})
+```
+
+```rust
+// src/app.rs
+providers.add(CardToCardServiceProvider::new().settings_using(|mut config| async move {
+    let shop = ShopSettings::query().first_or_fail().await?;
+    config.pay_for = Duration::from_secs(60 * shop.minutes).into();
+    config.review_above = Some(Money::toman(shop.review_above));
+
+    Ok(config)
+}));
+```
+
+```php
+// app/Providers/AppServiceProvider.php
+use Negahi\CardToCard\Facades\CardToCard;
+
+public function boot(): void
+{
+    CardToCard::settingsUsing(fn () => [
+        'minutes' => ShopSettings::current()->minutes,
+        'confirm' => ShopSettings::current()->confirm,
+    ]);
+}
+```
+
+<div dir="rtl">
+
+هر چه این تابع ندهد از تنظیمات ثابت می‌آید. در PHP این‌ها در `config/card-to-card.php` هستند که دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد، و مقدار خالی یعنی داده نشده است. در Go و Rust در کد هستند:
 
 </div>
 
 ```go
 // bootstrap/app.go
 cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.PayURL = "https://shop.example/pay/{token}"
 	config.SMSPatterns = []string{`variz (?<amount>\d+) (?<unit>rial|toman)`}
 })
 ```
@@ -580,30 +895,100 @@ cards := cardtocard.New(func(config *cardtocard.Config) {
 ```rust
 // src/app.rs
 .with_config(|config, _env| {
-    config.section_mut::<CardToCardConfig>().sms_patterns =
-        vec![r"variz (?<amount>\d+) (?<unit>rial|toman)".to_owned()];
+    let cards = config.section_mut::<CardToCardConfig>();
+    cards.pay_url = "https://shop.example/pay/{token}".into();
+    cards.sms_patterns = vec![r"variz (?<amount>\d+) (?<unit>rial|toman)".into()];
 })
 ```
 
 <div dir="rtl">
+
+اسم‌ها در Rust همان اسم‌های PHP هستند، جز `pay_for` و `reserve_for`.
+
+| PHP | Go | مقدار پیش‌فرض | کارش |
+| --- | --- | --- | --- |
+| `shop` | `Shop` | اسم برنامه‌ی لاراول | اسم فروشگاه در JSON مشتری و برنامه‌ی گوشی |
+| `logo` | `Logo` | ندارد | آدرس یک لوگوی مربع |
+| `pay_url` | `PayURL` | ندارد | صفحه‌ای که مشتری در آن پرداخت می‌کند، با `{token}` |
+| `confirm` | `Confirm` | `phone` | چه کسی واریز را تأیید می‌کند: `phone` یا [`application`](#decide) |
+| `minutes` | `PayFor` | ۱۰ دقیقه | مهلت پرداخت مشتری |
+| `reserve_minutes` | `ReserveFor` | ۱۵ دقیقه | تا کی پرداخت دیگری همان مبلغ را نمی‌گیرد |
+| `max_extra` | `MaxExtra` | 999 | بیشترین مبلغی که به سفارش اضافه می‌شود، به تومان |
+| `review_above` | `ReviewAbove` | ندارد | پرداخت از این مبلغ به بالا همیشه منتظر شما می‌ماند. در PHP به تومان است |
+| `check_balance` | `CheckBalance` | `true` | واریزی که موجودی‌اش با پیامک قبلی نمی‌خواند منتظر بماند یا نه |
+| `phone_timeout` | `PhoneTimeout` | ۶۰ دقیقه | بعد از چه مدت بی‌خبری از گوشی، درگاه پرداخت تازه نمی‌گیرد |
+| `sms_patterns` | `SMSPatterns` | ندارد | عبارت‌های منظم برای پیامک‌های غیرمعمول، با گروه‌های `amount`، `balance`، `account`، `unit`، `payerCard` و `payerName`. فقط اولی لازم است |
+| `connection` | `Connection` | پیش‌فرض برنامه | اتصال دیتابیس جدول‌ها |
+| `tables` | `Tables` | پایین | اسم جدول‌ها |
+
+دو تای آخر فقط در تنظیمات ثابت هستند، چون migrationها هم به آن‌ها نیاز دارند. کارت‌ها اینجا نیستند، چون [در دیتابیس شما](#cards) هستند.
+
+<a name="columns"></a>
+
+### اسم و ساختار جدول‌ها
+
+اسم‌ها را قبل از کپی کردن migrationها عوض کنید. در PostgreSQL اسم می‌تواند schema هم داشته باشد، که باید از قبل ساخته شده باشد:
+
+</div>
+
+```go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.Tables.Payments = "payments.card_payments"
+	config.Tables.Deposits = "payments.card_deposits"
+})
+```
+
+```rust
+let cards = config.section_mut::<CardToCardConfig>();
+cards.tables.payments = "payments.card_payments".into();
+cards.tables.deposits = "payments.card_deposits".into();
+```
+
+```php
+// config/card-to-card.php
+'tables' => [
+    'payments' => 'payments.card_payments',
+    'deposits' => 'payments.card_deposits',
+    'cards' => 'card_to_card_cards',
+    'devices' => 'card_to_card_devices',
+    'amounts' => 'card_to_card_amounts',
+    'options' => 'card_to_card_options',
+],
+```
+
+<div dir="rtl">
+
+در PHP، migrationها همین اسم‌ها را موقع اجرا می‌خوانند. در Go و Rust، دستور کپی آن‌ها را در فایل‌ها می‌نویسد.
+
+جدول‌ها در هر سه زبان یکی هستند. مبلغ‌ها به ریال هستند و زمان‌هایی که به `_at` ختم می‌شوند ثانیه‌ی یونیکس، جز `created_at` و `updated_at`.
+
+| جدول | ستون‌ها |
+| --- | --- |
+| `card_to_card_payments` | `id`، `token`، `payment_id` (همان id شما)، `gateway`، `card`، `cards`، `amount`، `payable`، `callback_url`، `status`، `started_at`، `expires_at`، `reserved_until`، `claimed_at`، `paid_at`، `decided_by`، `created_at`، `updated_at` |
+| `card_to_card_deposits` | `id`، `device_id`، `sms_id`، `card`، `sender`، `amount`، `balance_follows`، `payer_card`، `payer_name`، `status`، `card_to_card_payment_id`، `received_at`، `decided_by`، `decided_at`، `reason`، `created_at`، `updated_at` |
+| `card_to_card_cards` | `id`، `number`، `holder`، `bank`، `account`، `sheba`، `removed_at`، `created_at`، `updated_at` |
+| `card_to_card_devices` | گوشی‌ها: `id`، `name`، `code_hash`، `code_expires_at`، `public_key`، `cards`، `last_seen_at`، `revoked_at`، `created_at`، `updated_at` |
+| `card_to_card_amounts` | `id`، `card`، `payable`، `reserved_until`. اندیس یکتای آن نمی‌گذارد دو پرداخت یک مبلغ داشته باشند |
+| `card_to_card_options` | `name`، `value`: چیزی که فروشنده در برنامه‌ی گوشی عوض می‌کند |
+
+می‌توانید در migrationهای خودتان ستون و اندیس اضافه کنید. این ستون‌ها و اندیس‌های یکتا را نگه دارید، چون پکیج به آن‌ها نیاز دارد.
 
 <a name="safety"></a>
 
 ## امنیت
 
 - کلید امضای هر گوشی از آن بیرون نمی‌آید. سایت فقط کلید عمومی را دارد.
-- از پیامک واریز فقط مبلغ، زمان، فرستنده و درست بودن موجودی به سایت شما می‌رود. پیامک‌های دیگر از گوشی بیرون نمی‌روند.
+- از پیامک واریز فقط مبلغ، زمان، فرستنده و درست بودن موجودی به سایت شما می‌رود، و اگر پیامک بگوید چهار رقم آخر کارت و اسم واریزکننده. پیامک‌های دیگر از گوشی بیرون نمی‌روند.
 - برنامه با الگو، یا اثر انگشت و چهره‌ی گوشی، باز می‌شود و یک دقیقه بعد از خروج قفل می‌شود. این قفل فقط برنامه را می‌بندد. پیامک‌های بانک در برنامه‌ی پیامک گوشی هم هستند، پس خود گوشی را هم قفل کنید.
-- شماره‌ی فرستنده‌ی پیامک را می‌شود جعل کرد. برای همین اگر موجودی پیامک با پیامک قبلی نخواند، پرداخت منتظر فروشنده می‌ماند. برای اینکه مبلغ‌های زیاد همیشه دستی تأیید شوند، `CARD_TO_CARD_REVIEW_ABOVE` را تنظیم کنید.
+- شماره‌ی فرستنده‌ی پیامک را می‌شود جعل کرد. برای همین اگر موجودی پیامک با پیامک قبلی نخواند، پرداخت منتظر فروشنده می‌ماند. برای اینکه مبلغ‌های زیاد همیشه دستی تأیید شوند، `review_above` را تنظیم کنید، یا [در برنامه‌ی خودتان تأیید کنید](#decide).
 - گوشی گم‌شده را با دستور `card-to-card:phones --revoke=1` یا در پنل مدیریت قطع کنید.
 
 <a name="notes"></a>
 
 ## خوب است بدانید
 
-- تست‌ها با پیامک‌هایی انجام شده‌اند که از روی شکل معمول پیامک بانک‌های ایران نوشته شده‌اند. هنوز پیامک واقعی هیچ بانکی امتحان نشده است.
 - برنامه برای اندروید است. برنامه‌ی آیفون در برنامه‌ی کار است. عکس رسید مشتری، فهرست پرداخت‌ها با فیلتر و گزارش ماهانه هم همین‌طور.
-- هر سه زبان جدول‌ها و صفحه‌ی پرداخت یکسانی دارند و برنامه‌ی گوشی با هر سه کار می‌کند.
+- هر سه زبان جدول‌ها، API و صفحه‌های نمونه‌ی یکسانی دارند و برنامه‌ی گوشی با هر سه کار می‌کند.
 - پکیج متن‌باز است. برنامه‌ی گوشی رایگان است و کد آن عمومی نیست.
 - برای کار روی خود پکیج، [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md) را بخوانید.
 

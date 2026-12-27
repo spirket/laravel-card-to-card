@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/routing"
 	"go.laravel.com/schema"
 
 	cardtocard "github.com/spirket/laravel-card-to-card"
@@ -82,6 +83,14 @@ func TestTheFilesArePublished(t *testing.T) {
 	want(t, read("public", "vendor", "card-to-card", "pay.js"), "mine")
 	app.Command("card-to-card:publish views --force").AssertSuccessful()
 	has(t, read("public", "vendor", "card-to-card", "pay.js"), "payable")
+
+	shop := laraveltest.New(t, laravel.Options{
+		Drivers: []db.Driver{sqlite.Driver},
+		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
+		}},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite://:memory:", "APP_URL": "http://localhost", "APP_BASE_PATH": dir}))
+	shop.Get("/pay/abc").AssertOK().AssertSee("پرداخت کارت به کارت")
 }
 
 func TestTheTablesHaveTheNamesAndTheConnectionOfTheSettings(t *testing.T) {

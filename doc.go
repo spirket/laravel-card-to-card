@@ -11,8 +11,14 @@
 //		Packages: []laravel.Package{pardakht.New(cards), cards},
 //	}
 //
+// The package adds no route, page, or table by itself. [PhoneRoutes],
+// [PaymentRoutes], and [Routes] are the JSON API for the app, the customer, and
+// the shop's manager, and the command card-to-card:publish copies the
+// migrations and sample pages into the application. The settings come from
+// [New], and from [CardToCard.SettingsUsing] in each operation.
+//
 // A payment starts and is verified as with every other gateway. Listen for
 // [PaymentConfirmed] to deliver the order of a customer who closed the page.
-// [AddCard] adds a card, [Pair] connects a phone, and [Routes] adds both to a
-// manager's panel as a JSON API.
+// [AddCard] adds a card, and [Pair] connects a phone. With [ByApplication] the
+// phone only reports, and the application calls [Confirm] or [Reject].
 package cardtocard

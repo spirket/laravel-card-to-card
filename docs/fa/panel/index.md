@@ -74,7 +74,7 @@ route
     .prefix("/admin/card-to-card")
     .middleware(Authenticate)
     .middleware(ManageShop)
-    .group(laravel_card_to_card::routes);
+    .group(laravel_card_to_card::routes::<User>); // کاربر برنامه‌ی شما، که id او با هر تصمیم می‌ماند
 ```
 
 ```php
@@ -91,12 +91,19 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | --- | --- |
 | `GET /cards` | فهرست `cards`، به شکلی که پایین آمده |
 | `POST /cards` | کارتی با `number`، `holder`، `bank`، `account` و `sheba` اضافه می‌کند و همان را برمی‌گرداند. فقط دو تای اول لازم هستند |
-| `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و `done` برمی‌گرداند |
-| `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد و `done` برمی‌گرداند |
+| `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و کارت را برمی‌گرداند |
+| `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد |
 | `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at` و `online` |
 | `POST /phones` | برای گوشی‌ای با این `name` لینک می‌سازد: `phone`، `qr`، `url`، `address`، `code` و `expires_at` |
 | `GET /phones/1` | با `connected` می‌گوید گوشی وصل شده است یا نه |
-| `DELETE /phones/1` | گوشی را قطع می‌کند و `done` برمی‌گرداند |
+| `DELETE /phones/1` | گوشی را قطع می‌کند |
+| `GET /payments` | فهرست `payments` که منتظر پول هستند، هر کدام با `payment` (همان id شما)، `gateway`، `amount`، `payable`، `cards`، `started_at`، `expires_at` و `claimed` |
+| `POST /payments/A-7/confirm` | پرداختی را بدون پیامک تأیید می‌کند، مثلاً انتقال با شبا |
+| `GET /deposits` | فهرست `deposits` که منتظر تصمیم هستند. با `?status=rejected` یا [وضعیت](../decide/#facts) دیگر، ۱۰۰ واریز آخر همان وضعیت |
+| `POST /deposits/3/confirm` | پرداخت این واریز را تأیید می‌کند، یا پرداختی را که در `payment` آمده وقتی واریز سفارشی ندارد |
+| `POST /deposits/3/reject` | واریز را رد می‌کند، و اگر بخواهید با `reason` |
+
+تغییری که جوابی ندارد وضعیت 204 می‌دهد. چیزی که وجود ندارد 404 است، و واریز یا پرداختی که قبلاً درباره‌اش تصمیم گرفته شده 409.
 
 هر کارت به این شکل است:
 
@@ -118,7 +125,48 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 
 ## صفحه‌های نمونه
 
-دو صفحه که با همین API کار می‌کنند در [examples/admin](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin) هستند، به فارسی و بدون هیچ کتابخانه‌ای. آن‌ها را در مرورگر باز کنید تا ببینید چطور کار می‌کنند، بعد کپی کنید یا فقط ایده بگیرید.
+چهار صفحه‌ی فارسی که فقط با همین API کار می‌کنند همراه پکیج هستند، بدون هیچ کتابخانه‌ای: صفحه‌ی پرداخت، و صفحه‌های مدیر برای کارت‌ها، گوشی‌ها و واریزها. یک دستور کپی‌شان می‌کند و بعد مال شما هستند:
+
+
+```shell
+laravel card-to-card:publish views
+```
+
+```shell
+php artisan vendor:publish --tag=card-to-card-views
+```
+
+
+صفحه‌ها به `resources/views/vendor/card-to-card` می‌روند، در PHP به شکل Blade، و اسکریپت، استایل و فونت‌ها به `public/vendor/card-to-card`. خود پکیج از هیچ‌کدام استفاده نمی‌کند. پس برای هر کدام که می‌خواهید یک مسیر بنویسید و صفحه‌های مدیر را پشت همان دسترسی API بگذارید:
+
+
+```go
+// routes/web.go
+route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
+route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "vendor.card-to-card.deposits", nil)
+```
+
+```rust
+// src/routes/web.rs
+route.view("/pay/{token}", "vendor.card-to-card.pay");
+route
+    .middleware(Authenticate)
+    .middleware(ManageShop)
+    .group(|route| {
+        route.view("/admin/deposits", "vendor.card-to-card.deposits");
+    });
+```
+
+```php
+// routes/web.php
+Route::view('pay/{token}', 'vendor.card-to-card.pay');
+Route::view('admin/deposits', 'vendor.card-to-card.deposits')->middleware(['auth', 'can:manage-shop']);
+```
+
+
+اگر به مسیرها آدرس دیگری داده‌اید، `base` را در خط‌های اول `pay.js` و `api.js` عوض کنید.
+
+<p><img src="https://spirket.github.io/laravel-card-to-card/images/deposits-page.webp" alt="صفحه‌ی نمونه‌ی واریزهای منتظر تصمیم، با اسم واریزکننده" width="560"></p>
 
 <p><img src="https://spirket.github.io/laravel-card-to-card/images/cards-page.webp" alt="صفحه‌ی نمونه‌ی کارت‌ها، با فهرست و فرم کارت تازه" width="560"></p>
 
@@ -164,12 +212,4 @@ return response()->json($link)->header('Cache-Control', 'no-store'); // همه�
 
 
 لینک یک بار و تا ۱۰ دقیقه کار می‌کند. تابع `Connected` در Go، `connected` در Rust و `CardToCard::connected($link->phone)` در PHP می‌گویند که گوشی وصل شده است یا نه.
-
-## تغییر ظاهر
-
-نسخه‌ی خودتان از صفحه‌ی پرداخت را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید.
-
-- **Go:** دستور `laravel vendor:publish card-to-card pay` فایل `pay.html` را کپی می‌کند.
-- **Rust:** فایل `pay.html` را از [صفحه‌های کریت](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views) کپی کنید.
-- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل `pay.blade.php` را کپی می‌کند.
 

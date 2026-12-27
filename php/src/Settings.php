@@ -34,7 +34,8 @@ final class Settings
         if ($unknown !== []) {
             throw new InvalidArgumentException('card-to-card: settingsUsing() gave '.implode(', ', $unknown).', which is no setting that it can change.');
         }
-        $config = $given + $config;
+        // A setting that the shop left empty is the config's.
+        $config = array_filter($given, static fn (mixed $value): bool => $value !== null && $value !== '') + $config;
         $minutes = (int) $config['minutes'];
         $reserve = (int) $config['reserve_minutes'];
         if ($minutes < 1 || $reserve < $minutes) {
@@ -48,7 +49,7 @@ final class Settings
             throw new InvalidArgumentException('card-to-card: pay_url must have {token} in it.');
         }
         $confirm = $config['confirm'];
-        $review = $config['review_above'];
+        $review = (int) $config['review_above'];
 
         return new self(
             (string) ($config['shop'] ?? config('app.name')),
@@ -59,7 +60,7 @@ final class Settings
             $minutes * 60,
             $reserve * 60,
             (int) $config['max_extra'],
-            $review === null || $review === '' ? null : (int) $review * 10,
+            $review < 1 ? null : $review * 10,
             (bool) $config['check_balance'],
             (int) $config['phone_timeout'] * 60,
             array_values($config['sms_patterns'] ?? []),

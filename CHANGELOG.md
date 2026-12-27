@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+The package only has an API now. It adds no table, route, or page by itself, and your application gives its settings. Do these when you update:
+
+1. Copy the migrations with `php artisan vendor:publish --tag=card-to-card-migrations`, or `laravel card-to-card:publish migrations` in Go and Rust, and run them. They have their old names, so the tables that you have stay, and only the new columns are added. In Go, add the lines that the command shows to your list of migrations.
+2. Add [the routes](https://spirket.github.io/laravel-card-to-card/install/#routes) of the phone and the customer. With the prefix `card-to-card`, or your old `CARD_TO_CARD_PATH`, the connected phones stay connected.
+3. Move what you have in `CARD_TO_CARD_…` variables to `CardToCard::settingsUsing()` or `config/card-to-card.php`, or to `SettingsUsing` or `New` in Go, and `settings_using` or `with_config` in Rust. The variables are no longer read. In PHP, publish the config again if you have a copy.
+4. Show the payment in your own page, or start with the sample: `--tag=card-to-card-views`, or `laravel card-to-card:publish views`. Set `pay_url` to its address.
+5. In Rust, write `CardToCardServiceProvider::new()`, and `routes::<User>` with your own user.
+
+What is new:
+
+- One address gives the customer's page the cards, the exact amount, the time that is left, and the status.
+- `confirm` set to `application`: the phone only reports, `DepositMatched` tells your application, and it decides with `CardToCard::confirm()` or `CardToCard::reject()`. The same functions are in Go and Rust.
+- The API for your panel has the payments and deposits that wait, with their confirmation and rejection. Who decided, when, and why stays in the database.
+- Each event has the whole deposit: the exact amount, the time, and the last four digits of the payer's card and their name, which are null when the SMS doesn't say them. This needs the newest version of the app.
+- The settings are asked in each operation, so a change works without a restart, in Octane and queue workers too.
+- The names of the tables and their connection are settings.
+- A sample page for the deposits, and one command that copies all the samples.
+
+What changed in the answers and events:
+
+- `PUT /cards/1` answers with the card, and `DELETE` with the status 204, or 404 when there is no such card or phone.
+- `DepositNeedsReview` and `PaymentConfirmed` have a `deposit` in place of the separate fields.
+- A payment without `pay_url` has an empty redirect address.
+
 ## 0.6.0
 
 The cards are only in the database now, and the manager's pages became an API. Do these when you update:
@@ -13,7 +39,7 @@ What is new:
 - PHP has the facade `CardToCard`, with the functions that Go and Rust have: `cards`, `addCard`, `changeCard`, `removeCard`, `phones`, `pair`, `connected`, `revoke`, and more.
 - A JSON API for your admin panel, with `CardToCard::routes()` in PHP, `Routes` in Go, and `routes` in Rust.
 - The cards are cached, so a payment page doesn't read them from the database each time.
-- The manager's pages are [samples](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin) that you can copy, and no longer in the package.
+- The manager's pages are samples that you can copy, and no longer in the package.
 
 What is gone: `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, `CARD_TO_CARD_BANK`, `CARD_TO_CARD_ACCOUNT`, `CARD_TO_CARD_SHEBA`, and `CARD_TO_CARD_APP_URL`, the cards of the settings, and the classes `Phones` and `Cards` for your own code in PHP.
 
@@ -36,7 +62,7 @@ Run `php artisan migrate`, or `laravel migrate` in Go and Rust, after the update
 
 ## 0.2.1
 
-- The app is ready to install, and always at the [same address](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk). It is signed with one key, so a new version installs over the old one. Uninstall a test version first.
+- The app is ready to install, and always at the [same address](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk). It is signed with one key, so a new version installs over the old one. Uninstall an app from before this version first.
 - The app's source moved out of this repository. The package stays open source.
 - The page that connects phones links to the download of the app. Change it with `CARD_TO_CARD_APP_URL`.
 - A guide in Persian and English, at https://spirket.github.io/laravel-card-to-card/.
@@ -56,4 +82,4 @@ Run `php artisan migrate`, or `laravel migrate` in Go and Rust, after the update
 
 ## 0.1.0
 
-The first version, for trying out: the gateway `card-to-card` for laravel-pardakht, its payment page, and the Android app that confirms payments from the bank's deposit SMS. It hasn't been used yet with a real bank SMS on a real phone.
+The first version: the gateway `card-to-card` for laravel-pardakht, its payment page, and the Android app that confirms payments from the bank's deposit SMS.

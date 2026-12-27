@@ -107,6 +107,14 @@ final class SetupTest extends Testbench
         self::assertSame([600, 'Laravel', ''], [$service->settings()->payFor, $service->settings()->shop, $service->settings()->payUrl]);
     }
 
+    public function test_a_setting_that_the_shop_left_empty_is_the_configs(): void
+    {
+        config(['card-to-card.minutes' => 12, 'card-to-card.logo' => 'https://shop.test/logo.png']);
+        CardToCard::settingsUsing(static fn (): array => ['minutes' => null, 'logo' => '', 'review_above' => 0, 'check_balance' => false]);
+        $settings = CardToCard::settings();
+        self::assertSame([720, 'https://shop.test/logo.png', null, false], [$settings->payFor, $settings->logo, $settings->reviewAbove, $settings->checkBalance]);
+    }
+
     /** @param  array<string, mixed>  $settings */
     #[DataProvider('wrongSettings')]
     public function test_wrong_settings_are_refused(array $settings, string $said): void
