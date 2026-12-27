@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card</title>
+  <meta name="description" content="پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان و متن‌باز.">
+  <meta name="author" content="مرتضی نگهی">
+  <link rel="canonical" href="https://spirket.github.io/laravel-card-to-card/fa/">
+  <link rel="alternate" hreflang="en" href="https://spirket.github.io/laravel-card-to-card/">
+  <link rel="alternate" hreflang="fa" href="https://spirket.github.io/laravel-card-to-card/fa/">
+  <link rel="alternate" hreflang="x-default" href="https://spirket.github.io/laravel-card-to-card/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="laravel-card-to-card">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card">
+  <meta property="og:description" content="پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان و متن‌باز.">
+  <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/fa/">
+  <meta name="twitter:card" content="summary">
+  <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/fa/index.md">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spirket.github.io/laravel-card-to-card/fa/#site","name":"laravel-card-to-card","alternateName":"کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card","url":"https://spirket.github.io/laravel-card-to-card/fa/","inLanguage":"fa"},{"@type":"SoftwareSourceCode","@id":"https://spirket.github.io/laravel-card-to-card/#package","name":"laravel-card-to-card","alternateName":["Laravel Card to Card","کارت به کارت لاراول"],"description":"Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free and open source.","url":"https://spirket.github.io/laravel-card-to-card/","codeRepository":"https://github.com/spirket/laravel-card-to-card","programmingLanguage":["PHP","Dart","Kotlin"],"license":"https://opensource.org/license/mit","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"}}]}</script>
+  <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css?v=b7fb02ea">
+  <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; } catch {}</script>
+  <script src="../site.js?v=b7fb02ea" defer></script>
+</head>
+<body class="home" data-home="./">
+  <a class="skip" href="#content">رفتن به محتوا</a>
+  <header class="bar">
+    <div class="inner">
+      <div class="names"><a class="brand" href="https://spirket.github.io/fa/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3v10c0 8 3 13 8 15M27 3v10c0 8-3 13-8 15"/><path class="day" d="M13.75 7h4.5v13h-4.5z"/></svg><span>اسپرکت</span></a><i aria-hidden="true">/</i><a class="name" href="./" dir="ltr">laravel-card-to-card</a></div>
+      <nav>
+        <a href="./install/">راهنما</a>
+        <a href="./app/">برنامه</a>
+        <a href="https://github.com/spirket/laravel-card-to-card">گیت‌هاب</a>
+        <spirket-packages lang="fa" current="laravel-card-to-card"><a href="https://spirket.github.io/fa/packages/">پکیج‌ها</a></spirket-packages>
+      </nav>
+      <div class="tools">
+        <button type="button" class="search" aria-label="جست‌وجو"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>جست‌وجو</span></button>
+        <button type="button" class="theme" aria-label="تغییر حالت روشن و تیره"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
+        <a class="other" href=".././" lang="en" hreflang="en"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#c8102e" stroke-width="1.3" d="m0 0 24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5.4" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3.2" d="M12 0v16M0 8h24"/></svg>English</a>
+        
+      </div>
+    </div>
+  </header>
+  <main id="content">
+    <section class="hero">
+      <div class="promise">
+        <h1>کارت به کارتی که خودش تأیید می‌شود</h1>
+        <p>بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.</p>
+        <p class="calls"><a class="button" href="https://github.com/spirket/laravel-card-to-card/releases"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M4 17h12"/></svg>دانلود برنامه</a><a class="button plain" href="install/">نصب در لاراول</a></p>
+        <p class="needs">نسخه‌ی ۰.۲.۱، برای اندروید ۸ به بالا</p>
+        <p class="early">نسخه‌ی اول، برای امتحان. هنوز پیامک واقعی هیچ بانکی امتحان نشده است، پس با واریزهای کم به کارت خودتان شروع کنید. <a href="notes/">قبل از استفاده بدانید</a></p>
+      </div>
+      <form class="sim">
+        <h2>یک پرداخت را امتحان کنید</h2>
+        <p class="about">مبلغ سفارش ۲٬۵۰۰٬۰۰۰ ریال است. مشتری ساعت ۱۲:۳۰ این صفحه را باز کرده.</p>
+        <fieldset><legend>چه اتفاقی می‌افتد؟</legend><div class="choices"><label><input type="radio" name="case" value="exact" checked><span>دقیق واریز می‌کند</span></label><label><input type="radio" name="case" value="round"><span>مبلغ را گرد می‌کند</span></label><label><input type="radio" name="case" value="late"><span>پیامک دیر می‌رسد</span></label><label><input type="radio" name="case" value="offline"><span>گوشی آفلاین بوده</span></label><label><input type="radio" name="case" value="forged"><span>پیامک جعلی است</span></label></div></fieldset>
+        <div class="sides">
+          <div class="customer">
+            <div class="slot"></div>
+            <div class="slip">
+              <p>دقیقاً این مبلغ را کارت به کارت کنید</p>
+              <p class="amount"><b dir="ltr">۲٬۵۰<mark>۱٬۳۷۰</mark></b> ریال</p>
+              <p class="soft">برابر با ۲۵۰٬۱۳۷ تومان</p>
+              <p class="keep">رقم‌های آخر، پرداخت را نشان می‌دهند.</p>
+              <hr>
+              <p class="soft">به کارت سارا احمدی، بانک ملی</p>
+              <p class="card" dir="ltr">۶۰۳۷ ۹۹۱۲ ۳۴۵۶ ۷۸۹۳</p>
+            </div>
+          </div>
+          <div class="shop" aria-live="polite">
+          <p class="soft">پیامک روی گوشی فروشگاه</p>
+          <div class="result" data-case="exact">
+            <p class="sms" dir="rtl" lang="fa"><span>بانک ملی</span><span>واریز <b dir="ltr">2,501,370</b></span><span>مانده <b dir="ltr">48,210,400</b></span><time dir="ltr">12:33</time></p>
+            <p class="outcome paid"><strong>خودکار تأیید شد</strong><span>این مبلغ فقط برای همین سفارش است.</span></p>
+          </div>
+          <div class="result" data-case="round">
+            <p class="sms" dir="rtl" lang="fa"><span>بانک ملی</span><span>واریز <b dir="ltr">2,500,000</b></span><span>مانده <b dir="ltr">48,209,030</b></span><time dir="ltr">12:33</time></p>
+            <p class="outcome waits"><strong>منتظر شماست</strong><span>هیچ سفارشی این مبلغ را ندارد. سفارشش را در برنامه انتخاب می‌کنید.</span></p>
+          </div>
+          <div class="result" data-case="late">
+            <p class="sms" dir="rtl" lang="fa"><span>بانک ملی</span><span>واریز <b dir="ltr">2,501,370</b></span><span>مانده <b dir="ltr">48,210,400</b></span><time dir="ltr">12:43</time></p>
+            <p class="outcome paid"><strong>خودکار تأیید شد</strong><span>۱۰ دقیقه‌ی مشتری تمام شده، ولی این مبلغ تا ۱۵ دقیقه برای اوست.</span></p>
+          </div>
+          <div class="result" data-case="offline">
+            <p class="sms" dir="rtl" lang="fa"><span>بانک ملی</span><span>واریز <b dir="ltr">2,501,370</b></span><span>مانده <b dir="ltr">48,210,400</b></span><time dir="ltr">12:33</time></p>
+            <p class="outcome paid"><strong>خودکار تأیید شد</strong><span>سایت ساعت ۱۴:۱۰ خبردار می‌شود. زمان پیامک ملاک است.</span></p>
+          </div>
+          <div class="result" data-case="forged">
+            <p class="sms" dir="rtl" lang="fa"><span>بانک ملی</span><span>واریز <b dir="ltr">2,501,370</b></span><span>مانده <b dir="ltr">9,000,000</b></span><time dir="ltr">12:33</time></p>
+            <p class="outcome waits"><strong>منتظر شماست</strong><span>موجودی با پیامک قبلی نمی‌خواند.</span></p>
+          </div>
+          </div>
+        </div>
+        <p class="more"><a href="match/">هر واریز چطور سفارشش را پیدا می‌کند<svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a></p>
+      </form>
+    </section>
+    <section class="begin">
+      <h2>در سه قدم آماده است</h2>
+      <ol>
+        <li><a href="install/"><span class="shot pay-page"><img src="../images/pay-page.webp" alt="صفحه‌ی پرداختی که مشتری می‌بیند" loading="lazy"></span><strong>پکیج را اضافه کنید</strong><span>یک درگاه برای laravel-pardakht است. کارت خود را در <bdi dir="ltr">.env</bdi> بنویسید.</span></a></li>
+        <li><a href="app/"><span class="shot connect-page"><img src="../images/connect-page.webp" alt="صفحه‌ی کد QR" loading="lazy"></span><strong>برنامه را نصب کنید</strong><span>روی گوشی‌ای که پیامک بانک به آن می‌آید دانلودش کنید و کد QR سایت را اسکن کنید.</span></a></li>
+        <li><a href="connect/"><span class="shot app-reading"><img src="../images/app-reading.webp" alt="برنامه مبلغی را که خوانده نشان می‌دهد" loading="lazy"></span><strong>یک پیامک نشانش دهید</strong><span>یک پیامک واریز بانک خود را انتخاب کنید. بعدی‌ها خودکار خوانده می‌شوند.</span></a></li>
+      </ol>
+    </section>
+    <section class="phones">
+      <h2>فروشگاه در جیب شما</h2>
+      <p class="lead">برنامه با الگو، اثر انگشت یا چهره باز می‌شود.</p>
+      <ul tabindex="0" aria-label="فروشگاه در جیب شما">
+        <li><img src="../images/app-home.webp" alt="" width="720" height="1800" loading="lazy"><p>اول کارهای شما، بعد پرداخت‌های منتظر.</p></li>
+        <li><img src="../images/app-deposit.webp" alt="" width="720" height="1800" loading="lazy"><p>واریز بدون سفارش: سفارشش را انتخاب کنید.</p></li>
+        <li><img src="../images/app-unread.webp" alt="" width="720" height="1800" loading="lazy"><p>پیامک ناآشنا: روی مبلغ بزنید تا برنامه یاد بگیرد.</p></li>
+        <li><img src="../images/app-health.webp" alt="" width="720" height="1800" loading="lazy"><p>هر فروشگاه نشان می‌دهد چه چیزی جلوی تأیید را گرفته و چطور درست می‌شود.</p></li>
+      </ul>
+      <p class="calls"><a class="button" href="https://github.com/spirket/laravel-card-to-card/releases"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M4 17h12"/></svg>دانلود برنامه</a><a class="button plain" href="app/">نصب برنامه روی گوشی</a></p>
+    </section>
+    <section class="add">
+      <div>
+        <h2>همان کد درگاه‌های دیگر</h2>
+        <p>فقط اسم درگاه جدید است. سفارش مثل زرین‌پال یا درگاه بانک به شما برمی‌گردد.</p>
+        <p class="more"><a href="pay/">گرفتن پرداخت<svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a></p>
+      </div>
+      <div class="try">
+        <div class="command" dir="ltr"><pre><code>composer require spirket/laravel-card-to-card</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></div>
+        <figure class="code" dir="ltr"><pre tabindex="0"><code><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Pardakht</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Money</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Order</span> <span class="hljs-keyword">as</span> <span class="hljs-title">PaymentOrder</span>;
+
+<span class="hljs-variable">$payment</span> = <span class="hljs-title class_">Pardakht</span>::<span class="hljs-title function_ invoke__">start</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">PaymentOrder</span>(
+    <span class="hljs-attr">id</span>: (<span class="hljs-keyword">string</span>) <span class="hljs-title class_">Str</span>::<span class="hljs-title function_ invoke__">ulid</span>(), <span class="hljs-comment">// <bdi dir="rtl">برای هر تلاش یک id جدید</bdi></span>
+    amount: <span class="hljs-title class_">Money</span>::<span class="hljs-title function_ invoke__">toman</span>(<span class="hljs-number">250_000</span>),
+    callbackUrl: <span class="hljs-title function_ invoke__">route</span>(<span class="hljs-string">&#x27;payments.callback&#x27;</span>, <span class="hljs-variable">$order</span>),
+    gateway: <span class="hljs-string">&#x27;card-to-card&#x27;</span>,
+));
+<span class="hljs-variable">$order</span>-&gt;<span class="hljs-title function_ invoke__">update</span>([<span class="hljs-string">&#x27;payment&#x27;</span> =&gt; <span class="hljs-variable">$payment</span>-&gt;<span class="hljs-title function_ invoke__">toArray</span>()]);
+
+<span class="hljs-keyword">return</span> <span class="hljs-title class_">Pardakht</span>::<span class="hljs-title function_ invoke__">redirect</span>(<span class="hljs-variable">$payment</span>);</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+      </div>
+    </section>
+    <section class="does">
+      <h2>چه چیزی به دست می‌آورید</h2>
+      <ul>
+        <li><a href="match/"><strong>بدون واسطه</strong><span>پول مستقیم به کارت شما می‌رود. نه سرور دیگری هست و نه کارمزدی برای ما.</span></a></li>
+        <li><a href="pay/"><strong>چند کارت</strong><span>مشتری یکی را انتخاب می‌کند و شماره‌ی کارت و مبلغ را با یک لمس کپی می‌کند.</span></a></li>
+        <li><a href="connect/"><strong>چند فروشگاه</strong><span>یک گوشی برای همه کافی است، حتی اگر کارتشان یکی باشد.</span></a></li>
+        <li><a href="safety/"><strong>پیامک‌ها پیش خودتان</strong><span>فقط مبلغ، زمان و فرستنده‌ی واریز به سایت شما می‌رود.</span></a></li>
+        <li><a href="panel/"><strong>صفحه‌های خودتان</strong><span>هر دو صفحه را تغییر دهید، یا لینک و کد QR را خودتان بسازید.</span></a></li>
+        <li><a href="daily/"><strong>تصمیم با شما</strong><span>دستی تأیید کنید، یا تأیید خودکار را خاموش کنید.</span></a></li>
+      </ul>
+    </section>
+    <section class="index" id="guide">
+      <h2>راهنما</h2>
+      <div>
+        <div><h3>شروع</h3><ul><li><a href="install/">نصب</a></li><li><a href="app/">برنامه‌ی گوشی</a></li><li><a href="connect/">اتصال گوشی</a></li></ul></div>
+        <div><h3>پرداخت</h3><ul><li><a href="pay/">گرفتن پرداخت</a></li><li><a href="match/">تشخیص واریز</a></li><li><a href="panel/">پنل مدیریت شما</a></li></ul></div>
+        <div><h3>استفاده</h3><ul><li><a href="daily/">کار هر روز با برنامه</a></li><li><a href="settings/">تنظیمات</a></li><li><a href="safety/">امنیت</a></li><li><a href="notes/">خوب است بدانید</a></li></ul></div>
+      </div>
+    </section>
+    <footer><a class="family" href="https://spirket.github.io/fa/">از پکیج‌های اسپرکت</a><span>ساختهٔ <a href="https://github.com/m-negahi" rel="author">مرتضی نگهی</a></span><a href="https://spirket.github.io/fa/packages/">همهٔ پکیج‌ها</a><a href="https://github.com/spirket/laravel-card-to-card">گیت‌هاب</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
+  </main>
+  <p class="unseen" role="status" data-copied="کپی شد"></p>
+  <dialog class="finder" aria-label="جست‌وجو در راهنما" data-nothing="چیزی پیدا نشد.">
+    <form method="dialog"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><input type="search" placeholder="جست‌وجو در راهنما" aria-label="جست‌وجو در راهنما" autocomplete="off"><button aria-label="Esc">Esc</button></form>
+    <ol></ol>
+  </dialog>
+</body>
+</html>

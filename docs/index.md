@@ -1,0 +1,17 @@
+# Laravel Card to Card: payments that confirm themselves
+
+Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free and open source.
+
+The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.
+
+- [Download the app](https://github.com/spirket/laravel-card-to-card/releases)
+- [Install the package in Laravel](https://spirket.github.io/laravel-card-to-card/install/index.md): Add the gateway to your application, and write your card.
+- [Install the app on the phone](https://spirket.github.io/laravel-card-to-card/app/index.md): Download the APK, open it, and draw a lock pattern.
+- [Connect the phone to your site](https://spirket.github.io/laravel-card-to-card/connect/index.md): Scan a QR code, and show the app the bank's SMS of each card.
+- [Take a card to card payment in Laravel](https://spirket.github.io/laravel-card-to-card/pay/index.md): Start and verify as with any other gateway, and deliver the order once.
+- [How a deposit finds its order](https://spirket.github.io/laravel-card-to-card/match/index.md): The amount says whose deposit it is, and a person decides what the amount can't.
+- [Connect phones from your admin panel](https://spirket.github.io/laravel-card-to-card/panel/index.md): A ready page for the manager, or a link and a QR code for a page of your own.
+- [Every day in the app](https://spirket.github.io/laravel-card-to-card/daily/index.md): What needs you is at the top. The rest confirms itself.
+- [Settings of Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/settings/index.md): Every variable of the package, and what it is unless you set it.
+- [What keeps the payments safe](https://spirket.github.io/laravel-card-to-card/safety/index.md): What leaves the phone, what doesn't, and what happens with a forged SMS or a lost phone.
+- [Good to know before you use it](https://spirket.github.io/laravel-card-to-card/notes/index.md): What was tested, what wasn't yet, and what comes next.

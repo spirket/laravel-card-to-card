@@ -1,0 +1,759 @@
+// Writes the pages of docs/ from README.md and README.fa.md, so the guide is written once. Each "##" heading is a page.
+const fs = require("fs");
+const path = require("path");
+const hljs = require("highlight.js");
+const { marked } = require("marked");
+
+const docs = path.join(__dirname, "../../docs");
+const name = "laravel-card-to-card";
+const repo = path.join(__dirname, "../..");
+const site = `https://spirket.github.io/${name}/`;
+const person = "https://github.com/m-negahi";
+const repository = `https://github.com/spirket/${name}`;
+
+// A browser keeps style.css and site.js for a while. Their address changes with them, so a new page never gets an old one.
+const version = require("crypto")
+  .createHash("sha1")
+  .update(["style.css", "site.js"].map((file) => fs.readFileSync(path.join(docs, file))).join(""))
+  .digest("hex")
+  .slice(0, 8);
+
+// The download of the app is the one of the newest version in the changelog, and both guides link to it.
+const release = fs.readFileSync(path.join(repo, "CHANGELOG.md"), "utf8").match(/^## (\S+)$/m)[1];
+const download = `${repository}/releases`;
+
+// The pages, in the order of the "##" headings of both guides, without "License".
+const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
+// The parts of a page that "On this page" lists, in the order of its "###" headings.
+const parts = { panel: ["own-page", "look"], pay: ["deliver"] };
+const guides = { en: "README.md", fa: "README.fa.md" };
+const command = "composer require spirket/laravel-card-to-card";
+
+const languages = {
+  en: {
+    dir: "ltr",
+    url: site,
+    other: { lang: "fa", label: "فارسی" },
+    title: "Laravel Card to Card: payments that confirm themselves",
+    description:
+      "Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free and open source.",
+    titles: {
+      install: "Install the package in Laravel",
+      app: "Install the app on the phone",
+      connect: "Connect the phone to your site",
+      panel: "Connect phones from your admin panel",
+      pay: "Take a card to card payment in Laravel",
+      match: "How a deposit finds its order",
+      daily: "Every day in the app",
+      settings: "Settings of Laravel Card to Card",
+      safety: "What keeps the payments safe",
+      notes: "Good to know before you use it",
+    },
+    summaries: {
+      install: "Add the gateway to your application, and write your card.",
+      app: "Download the APK, open it, and draw a lock pattern.",
+      connect: "Scan a QR code, and show the app the bank's SMS of each card.",
+      panel: "A ready page for the manager, or a link and a QR code for a page of your own.",
+      pay: "Start and verify as with any other gateway, and deliver the order once.",
+      match: "The amount says whose deposit it is, and a person decides what the amount can't.",
+      daily: "What needs you is at the top. The rest confirms itself.",
+      settings: "Every variable of the package, and what it is unless you set it.",
+      safety: "What leaves the phone, what doesn't, and what happens with a forged SMS or a lost phone.",
+      notes: "What was tested, what wasn't yet, and what comes next.",
+    },
+    groups: {
+      "Get started": ["install", "app", "connect"],
+      Payments: ["pay", "match", "panel"],
+      "Use it": ["daily", "settings", "safety", "notes"],
+    },
+    headline: "Card to card that confirms itself",
+    lead: "The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.",
+    get: "Download the app",
+    needs: `Version ${release}, for Android 8 or later`,
+    start: "Install in Laravel",
+    early: "A first version for trying out. No real bank SMS has been tried yet, so begin with small payments to your own card.",
+    sim: {
+      title: "Try a payment",
+      about: "The order is 2,500,000 rials. The customer opened this page at 12:30.",
+      ask: "What happens?",
+      pay: "Pay exactly this amount",
+      unit: "rials",
+      equal: "equal to 250,137 tomans",
+      keep: "The last digits make the payment known.",
+      card: "To Sara Ahmadi, Bank Melli",
+      sms: "The SMS on the shop's phone",
+      cases: {
+        exact: ["Pays exactly", "Confirmed by itself", "The amount belongs to this order alone."],
+        round: ["Rounds it", "Waits for you", "No order has this amount. You pick the order in the app."],
+        late: ["SMS is late", "Confirmed by itself", "The customer's 10 minutes are over, but the amount stays theirs for 15."],
+        offline: ["Phone was offline", "Confirmed by itself", "The site hears of it at 14:10. The time of the SMS decides."],
+        forged: ["SMS is forged", "Waits for you", "The balance doesn't follow from the SMS before it."],
+      },
+      more: "How a deposit finds its order",
+    },
+    ways: {
+      title: "Ready in three steps",
+      steps: [
+        ["install", "Add the package", "It is a gateway for laravel-pardakht. Write your card in .env.", "pay-page", "The payment page that your customers get"],
+        ["app", "Install the app", "Download it on the phone that gets the bank's SMS, and scan the QR code of your site.", "connect-page", "The page with the QR code"],
+        ["connect", "Show it one SMS", "Pick a deposit of your bank. The next ones are read by themselves.", "app-reading", "The app shows the amount that it read"],
+      ],
+    },
+    app: "The app",
+    phones: {
+      title: "The app in your pocket",
+      lead: "It opens with a pattern, a fingerprint, or a face. Its screens are in Persian.",
+      list: [
+        ["home", "What needs you is first, then the payments that wait."],
+        ["deposit", "A deposit without an order: pick the order that it is for."],
+        ["unread", "A new kind of SMS: tap the amount, and the app learns it."],
+        ["health", "Each shop shows what stops its confirmation, and how to put it right."],
+      ],
+    },
+    add: "The code of any other gateway",
+    addLead: "Only the name of the gateway is new. The order comes back to you as from Zarinpal or a bank.",
+    second: "Take a payment",
+    does: "What you get",
+    features: [
+      ["match", "No middleman", "The money goes straight to your card. No other server and no fee of ours."],
+      ["pay", "Several cards", "The customer picks one, and copies its number and the amount with a tap."],
+      ["connect", "Several shops", "One phone serves them all, also when they share a card."],
+      ["safety", "Your SMS stay yours", "Only the amount, time, and sender of a deposit go to your site."],
+      ["panel", "Your own pages", "Change both pages, or make the link and the QR code yourself."],
+      ["daily", "Your say", "Confirm by hand, or turn the automatic confirmation off."],
+    ],
+    index: "The guide",
+    guide: "Guide",
+    source: "GitHub",
+    menuOfPackages: "Packages",
+    packages: "All packages",
+    family: "A Spirket package",
+    brand: "Spirket",
+    spirket: "https://spirket.github.io/",
+    made: "Made by",
+    author: "Morteza Negahi",
+    skip: "Skip to content",
+    search: "Search",
+    searchFor: "Search the guide",
+    nothing: "Nothing found.",
+    theme: "Switch between light and dark",
+    menu: "Menu",
+    copy: "Copy",
+    copied: "Copied",
+    markdown: "Copy as Markdown",
+    onPage: "On this page",
+    previousPage: "Previous",
+    nextPage: "Next",
+  },
+  fa: {
+    dir: "rtl",
+    url: `${site}fa/`,
+    other: { lang: "en", label: "English" },
+    title: "کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card",
+    description:
+      "پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان و متن‌باز.",
+    titles: {
+      install: "نصب پکیج در لاراول",
+      app: "نصب برنامه روی گوشی",
+      connect: "اتصال گوشی به سایت",
+      panel: "اتصال گوشی از پنل مدیریت",
+      pay: "گرفتن پرداخت کارت به کارت در لاراول",
+      match: "هر واریز چطور سفارشش را پیدا می‌کند",
+      daily: "کار هر روز با برنامه",
+      settings: "تنظیمات Laravel Card to Card",
+      safety: "امنیت پرداخت‌ها",
+      notes: "قبل از استفاده بدانید",
+    },
+    summaries: {
+      install: "درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.",
+      app: "فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.",
+      connect: "یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.",
+      panel: "یک صفحه‌ی آماده برای مدیر، یا لینک و کد QR برای صفحه‌ی خودتان.",
+      pay: "شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.",
+      match: "مبلغ نشان می‌دهد واریز برای کیست. هر جا مبلغ کافی نباشد، شما تصمیم می‌گیرید.",
+      daily: "کارهایی که به شما نیاز دارند بالای صفحه هستند. بقیه خودشان تأیید می‌شوند.",
+      settings: "همه‌ی متغیرهای پکیج و مقدار پیش‌فرض هر کدام.",
+      safety: "چه چیزی از گوشی بیرون می‌رود و چه چیزی نه، و با پیامک جعلی یا گوشی گم‌شده چه می‌شود.",
+      notes: "چه چیزی آزمایش شده، چه چیزی هنوز نه، و قدم بعدی چیست.",
+    },
+    groups: {
+      شروع: ["install", "app", "connect"],
+      پرداخت: ["pay", "match", "panel"],
+      استفاده: ["daily", "settings", "safety", "notes"],
+    },
+    headline: "کارت به کارتی که خودش تأیید می‌شود",
+    lead: "بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.",
+    get: "دانلود برنامه",
+    needs: `نسخه‌ی ${release.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit])}، برای اندروید ۸ به بالا`,
+    start: "نصب در لاراول",
+    early: "نسخه‌ی اول، برای امتحان. هنوز پیامک واقعی هیچ بانکی امتحان نشده است، پس با واریزهای کم به کارت خودتان شروع کنید.",
+    sim: {
+      title: "یک پرداخت را امتحان کنید",
+      about: "مبلغ سفارش ۲٬۵۰۰٬۰۰۰ ریال است. مشتری ساعت ۱۲:۳۰ این صفحه را باز کرده.",
+      ask: "چه اتفاقی می‌افتد؟",
+      pay: "دقیقاً این مبلغ را کارت به کارت کنید",
+      unit: "ریال",
+      equal: "برابر با ۲۵۰٬۱۳۷ تومان",
+      keep: "رقم‌های آخر، پرداخت را نشان می‌دهند.",
+      card: "به کارت سارا احمدی، بانک ملی",
+      sms: "پیامک روی گوشی فروشگاه",
+      cases: {
+        exact: ["دقیق واریز می‌کند", "خودکار تأیید شد", "این مبلغ فقط برای همین سفارش است."],
+        round: ["مبلغ را گرد می‌کند", "منتظر شماست", "هیچ سفارشی این مبلغ را ندارد. سفارشش را در برنامه انتخاب می‌کنید."],
+        late: ["پیامک دیر می‌رسد", "خودکار تأیید شد", "۱۰ دقیقه‌ی مشتری تمام شده، ولی این مبلغ تا ۱۵ دقیقه برای اوست."],
+        offline: ["گوشی آفلاین بوده", "خودکار تأیید شد", "سایت ساعت ۱۴:۱۰ خبردار می‌شود. زمان پیامک ملاک است."],
+        forged: ["پیامک جعلی است", "منتظر شماست", "موجودی با پیامک قبلی نمی‌خواند."],
+      },
+      more: "هر واریز چطور سفارشش را پیدا می‌کند",
+    },
+    ways: {
+      title: "در سه قدم آماده است",
+      steps: [
+        ["install", "پکیج را اضافه کنید", "یک درگاه برای laravel-pardakht است. کارت خود را در ‎.env‎ بنویسید.", "pay-page", "صفحه‌ی پرداختی که مشتری می‌بیند"],
+        ["app", "برنامه را نصب کنید", "روی گوشی‌ای که پیامک بانک به آن می‌آید دانلودش کنید و کد QR سایت را اسکن کنید.", "connect-page", "صفحه‌ی کد QR"],
+        ["connect", "یک پیامک نشانش دهید", "یک پیامک واریز بانک خود را انتخاب کنید. بعدی‌ها خودکار خوانده می‌شوند.", "app-reading", "برنامه مبلغی را که خوانده نشان می‌دهد"],
+      ],
+    },
+    app: "برنامه",
+    phones: {
+      title: "فروشگاه در جیب شما",
+      lead: "برنامه با الگو، اثر انگشت یا چهره باز می‌شود.",
+      list: [
+        ["home", "اول کارهای شما، بعد پرداخت‌های منتظر."],
+        ["deposit", "واریز بدون سفارش: سفارشش را انتخاب کنید."],
+        ["unread", "پیامک ناآشنا: روی مبلغ بزنید تا برنامه یاد بگیرد."],
+        ["health", "هر فروشگاه نشان می‌دهد چه چیزی جلوی تأیید را گرفته و چطور درست می‌شود."],
+      ],
+    },
+    add: "همان کد درگاه‌های دیگر",
+    addLead: "فقط اسم درگاه جدید است. سفارش مثل زرین‌پال یا درگاه بانک به شما برمی‌گردد.",
+    second: "گرفتن پرداخت",
+    does: "چه چیزی به دست می‌آورید",
+    features: [
+      ["match", "بدون واسطه", "پول مستقیم به کارت شما می‌رود. نه سرور دیگری هست و نه کارمزدی برای ما."],
+      ["pay", "چند کارت", "مشتری یکی را انتخاب می‌کند و شماره‌ی کارت و مبلغ را با یک لمس کپی می‌کند."],
+      ["connect", "چند فروشگاه", "یک گوشی برای همه کافی است، حتی اگر کارتشان یکی باشد."],
+      ["safety", "پیامک‌ها پیش خودتان", "فقط مبلغ، زمان و فرستنده‌ی واریز به سایت شما می‌رود."],
+      ["panel", "صفحه‌های خودتان", "هر دو صفحه را تغییر دهید، یا لینک و کد QR را خودتان بسازید."],
+      ["daily", "تصمیم با شما", "دستی تأیید کنید، یا تأیید خودکار را خاموش کنید."],
+    ],
+    index: "راهنما",
+    guide: "راهنما",
+    source: "گیت‌هاب",
+    menuOfPackages: "پکیج‌ها",
+    packages: "همهٔ پکیج‌ها",
+    family: "از پکیج‌های اسپرکت",
+    brand: "اسپرکت",
+    spirket: "https://spirket.github.io/fa/",
+    made: "ساختهٔ",
+    author: "مرتضی نگهی",
+    skip: "رفتن به محتوا",
+    search: "جست‌وجو",
+    searchFor: "جست‌وجو در راهنما",
+    nothing: "چیزی پیدا نشد.",
+    theme: "تغییر حالت روشن و تیره",
+    menu: "فهرست",
+    copy: "کپی",
+    copied: "کپی شد",
+    markdown: "کپی به‌صورت Markdown",
+    onPage: "در این صفحه",
+    previousPage: "قبلی",
+    nextPage: "بعدی",
+  },
+};
+
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Persian text reads from right to left inside code that doesn't, so each piece of it keeps to itself.
+const highlight = (source, language) =>
+  hljs
+    .highlight(source, { language: { sh: "bash" }[language] ?? language })
+    .value.replace(/(\/\/ )([^<\n]*[\u0600-\u06ff][^<\n]*)/g, '$1<bdi dir="rtl">$2</bdi>')
+    .replace(/(<span class="hljs-string">)([^<]*[\u0600-\u06ff][^<]*)(<\/span>)/g, "$1<bdi>$2</bdi>$3");
+
+const icon = (shape, kind = "") => `<svg class="icon ${kind}" viewBox="0 0 20 20" aria-hidden="true"><path d="${shape}"/></svg>`;
+const icons = {
+  search: icon("M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"),
+  theme: icon("M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"),
+  menu: icon("M3 6h14M3 10h14M3 14h14"),
+  copy: icon("M7 7V3h10v10h-4M3 7h10v10H3z"),
+  download: icon("M10 3v10m-4-4 4 4 4-4M4 17h12"),
+  forward: icon("M4 10h12m-5-5 5 5-5 5", "arrow"),
+  back: icon("m12 5-5 5 5 5", "arrow"),
+};
+// The mark of Spirket, and the flags beside the name of the other language, as on spirket.github.io.
+const mark = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3v10c0 8 3 13 8 15M27 3v10c0 8-3 13-8 15"/><path class="day" d="M13.75 7h4.5v13h-4.5z"/></svg>`;
+const flags = {
+  fa: `<svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>`,
+  en: `<svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#c8102e" stroke-width="1.3" d="m0 0 24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5.4" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3.2" d="M12 0v16M0 8h24"/></svg>`,
+};
+
+const copyButton = (text) => `<button type="button" class="copy" aria-label="${text.copy}" title="${text.copy}">${icons.copy}</button>`;
+
+// Code blocks are kept apart while the text around them becomes HTML.
+function blocks(source) {
+  const found = [];
+  const body = source.replace(/```([a-z]+)\n([^]*?)\n```/g, (_, language, code) => `{{code ${found.push({ language, code }) - 1}}}`);
+
+  return { body, found };
+}
+
+const figure = ({ language, code }, text) =>
+  `<figure class="code" dir="ltr"><pre tabindex="0"><code>${highlight(code, language)}</code></pre>${copyButton(text)}</figure>`;
+
+// anchor is the name that GitHub gives a heading, which the links of the English guide use.
+const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-");
+
+// pagesOf splits a guide at its "##" headings. The Persian guide names each heading in the line before it.
+function pagesOf(id) {
+  const text = languages[id];
+  const source = fs
+    .readFileSync(path.join(repo, guides[id]), "utf8")
+    .replace(/^<\/?div[^>]*>\n/gm, "")
+    .replace(/^> \[!CAUTION\]\n/gm, "")
+    .replace(/^<a name="([^"]+)"><\/a>\n\n(#+ .*)$/gm, "$2 {#$1}");
+  const found = source
+    .split(/^(?=## )/m)
+    .slice(1, -1)
+    .map((part) => {
+      const [, title, name = anchor(title), body] = part.match(/^## (.*?)(?: \{#([^}]+)\})?\n([^]*)$/);
+      return { title, name, body };
+    });
+  if (!source.includes(download)) throw new Error(`${guides[id]} doesn't link to the app of ${release}`);
+  if (found.length !== order.length) throw new Error(`${guides[id]} has ${found.length} pages, and the site has ${order.length}`);
+  // A link to a heading of the guide becomes a link to its page.
+  const pageOf = Object.fromEntries(found.map(({ name }, at) => [name, order[at]]));
+  // A link to a "###" heading goes to that heading on its page.
+  const partOf = Object.fromEntries(
+    found.flatMap(({ body }, at) =>
+      [...body.matchAll(/^### (.*?)(?: \{#([^}]+)\})?$/gm)].map(([, heading, name = anchor(heading)], part) => [name, `../${order[at]}/#${(parts[order[at]] ?? [])[part]}`]),
+    ),
+  );
+  const pages = found.map(({ title, body }, at) => {
+    const names = [...(parts[order[at]] ?? [])];
+    return {
+      id: order[at],
+      title,
+      summary: text.summaries[order[at]],
+      body: body
+        .replace(/\]\(#([^)]+)\)/g, (_, name) => {
+          if (partOf[name]) return `](${partOf[name]})`;
+          if (!pageOf[name]) throw new Error(`${guides[id]} links to #${name}, which is no page`);
+          return `](../${pageOf[name]}/)`;
+        })
+        .replace(/^### (.*?)(?: \{#[^}]+\})?$/gm, (_, heading) => {
+          if (!names.length) throw new Error(`"${heading}" in ${guides[id]} needs a name in parts`);
+          return `### ${heading} {#${names.shift()}}`;
+        }),
+    };
+  });
+
+  return Object.entries(text.groups).flatMap(([group, members]) => members.map((member) => ({ group, ...pages.find((page) => page.id === member) })));
+}
+
+function article(page, text) {
+  const contents = [];
+  const { body: source, found } = blocks(page.body);
+  const body = marked
+    .parse(source)
+    .replace(/<h3>(.*?) \{#([a-z-]+)\}<\/h3>/g, (_, title, anchor) => {
+      contents.push({ title, anchor });
+      return `<h2 id="${anchor}"><a href="#${anchor}">${title}</a></h2>`;
+    })
+    .replace(/<p>\{\{code (\d+)\}\}<\/p>/g, (_, at) => figure(found[at], text))
+    .replace(/<table>[^]*?<\/table>/g, (table) => `<div class="table" tabindex="0">${table}</div>`)
+    .replace(/src="docs\//g, `loading="lazy" src="${text.dir === "rtl" ? "../../" : "../"}`)
+    // The download is the button of its page.
+    .replace(`<a href="${download}">card-to-card.apk</a>`, `<a class="button" href="${download}">${icons.download}card-to-card.apk</a>`);
+  if (/\{\{|\{#/.test(body)) throw new Error(`${page.id} has a mark that wasn't replaced`);
+
+  return {
+    contents,
+    // A slug in Persian letters reads from right to left, and everything else in code from left to right.
+    body: body.replace(/<code>([^<]*)/g, (_, code) => `<code dir="${/[\u0600-\u06ff]/.test(code) && !/[A-Za-z]/.test(code) ? "rtl" : "ltr"}">${code}`),
+  };
+}
+
+// markdown is the page for a reader that isn't a browser.
+const markdown = (page, text) =>
+  `# ${text.titles[page.id]}\n\n${page.summary}\n${page.body.replace(/\]\(\.\.\/([a-z]+)\/\)/g, "](../$1/index.md)").replace(/^### (.*?) \{#[a-z-]+\}$/gm, "## $1").replace(/src="docs\//g, `src="${site}`)}`;
+
+// sections are what the search looks through: each part of a page, without its marks.
+function sections(page, body) {
+  return body
+    .split(/(?=<h2 id=")/)
+    .map((part) => {
+      const heading = part.match(/^<h2 id="([a-z-]+)"><a[^>]*>(.*?)<\/a><\/h2>/);
+      const plain = part
+        .slice(heading?.[0].length ?? 0)
+        .replace(/<\/(p|td|th|li|pre|h2)>|<\/code>(?=<code)/g, " ")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#(?:39|x27);/g, "'")
+        .replace(/&amp;/g, "&")
+        .replace(/\s+/g, " ")
+        .trim();
+      return {
+        page: page.title,
+        title: heading?.[2].replace(/<[^>]+>/g, "") ?? "",
+        url: `${page.id}/${heading ? `#${heading[1]}` : ""}`,
+        text: heading ? plain : `${page.summary} ${plain}`,
+      };
+    })
+    .filter(({ text }) => text);
+}
+
+// linked is what search engines read about a page: https://schema.org in JSON-LD.
+function linked(id, at, title, description) {
+  const text = languages[id];
+  const author = { "@type": "Person", "@id": `${person}#person`, name: languages.en.author, alternateName: languages.fa.author, url: person };
+  const source = {
+    "@type": "SoftwareSourceCode",
+    "@id": `${site}#package`,
+    name,
+    alternateName: ["Laravel Card to Card", "کارت به کارت لاراول"],
+    description: languages.en.description,
+    url: site,
+    codeRepository: repository,
+    programmingLanguage: ["PHP", "Dart", "Kotlin"],
+    license: "https://opensource.org/license/mit",
+    author,
+  };
+  const graph = at
+    ? [
+        { "@type": "TechArticle", headline: title, description, inLanguage: id, url: `${text.url}${at}`, author, about: { "@id": source["@id"] }, isPartOf: { "@id": `${text.url}#site` } },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name, item: text.url },
+            { "@type": "ListItem", position: 2, name: title, item: `${text.url}${at}` },
+          ],
+        },
+      ]
+    : [{ "@type": "WebSite", "@id": `${text.url}#site`, name, alternateName: text.title, url: text.url, inLanguage: id }, source];
+
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+}
+
+// footer has the author, and the ways into the project.
+function footer(id) {
+  const text = languages[id];
+
+  return `<footer><a class="family" href="${text.spirket}">${text.family}</a><span>${text.made} <a href="${person}" rel="author">${text.author}</a></span><a href="${text.spirket}packages/">${text.packages}</a><a href="${repository}">${text.source}</a><a href="${repository}/blob/main/LICENSE">MIT</a></footer>`;
+}
+
+function layout(id, { at = "", title, headline = title, description, kind, main }) {
+  const text = languages[id];
+  const up = "../".repeat((id === "fa") + (at !== ""));
+  const home = at ? "../" : "./";
+  // The way to the other language is in the bar, and in the menu of a narrow screen.
+  const other = `<a class="other" href="${up}${text.other.lang === "fa" ? "fa/" : ""}${at || (text.other.lang === "fa" ? "" : "./")}" lang="${text.other.lang}" hreflang="${text.other.lang}">${flags[text.other.lang]}${text.other.label}</a>`;
+
+  return `<!doctype html>
+<html lang="${id}" dir="${text.dir}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <meta name="description" content="${escape(description)}">
+  <meta name="author" content="${text.author}">
+  <link rel="canonical" href="${text.url}${at}">
+  <link rel="alternate" hreflang="en" href="${languages.en.url}${at}">
+  <link rel="alternate" hreflang="fa" href="${languages.fa.url}${at}">
+  <link rel="alternate" hreflang="x-default" href="${languages.en.url}${at}">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="${at ? "article" : "website"}">
+  <meta property="og:site_name" content="${name}">
+  <meta property="og:locale" content="${id === "fa" ? "fa_IR" : "en_US"}">
+  <meta property="og:locale:alternate" content="${id === "fa" ? "en_US" : "fa_IR"}">
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${text.url}${at}">
+  <meta name="twitter:card" content="summary">
+  <link rel="alternate" type="text/markdown" href="${text.url}${at}index.md">
+  <script type="application/ld+json">${linked(id, at, headline, description)}</script>
+  <link rel="icon" href="${up}images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="${up}fonts/${id === "fa" ? "vazirmatn-arabic" : "schibsted-grotesk"}.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="${up}style.css?v=${version}">
+  <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; } catch {}</script>
+  <script src="${up}site.js?v=${version}" defer></script>
+</head>
+<body class="${kind}" data-home="${home}">
+  <a class="skip" href="#content">${text.skip}</a>
+  <header class="bar">
+    <div class="inner">
+      <div class="names"><a class="brand" href="${text.spirket}">${mark}<span>${text.brand}</span></a><i aria-hidden="true">/</i><a class="name" href="${home}" dir="ltr">${name}</a></div>
+      <nav>
+        <a href="${home}install/"${kind === "docs" ? ' aria-current="true"' : ""}>${text.guide}</a>
+        <a href="${home}app/">${text.app}</a>
+        <a href="${repository}">${text.source}</a>
+        <spirket-packages lang="${id}" current="${name}"><a href="${text.spirket}packages/">${text.menuOfPackages}</a></spirket-packages>
+      </nav>
+      <div class="tools">
+        <button type="button" class="search" aria-label="${text.search}">${icons.search}<span>${text.search}</span></button>
+        <button type="button" class="theme" aria-label="${text.theme}">${icons.theme}</button>
+        ${other}
+        ${kind === "docs" ? `<button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="${text.menu}">${icons.menu}</button>` : ""}
+      </div>
+    </div>
+  </header>
+${main.replace("<!--other-->", other)}
+  <p class="unseen" role="status" data-copied="${text.copied}"></p>
+  <dialog class="finder" aria-label="${text.searchFor}" data-nothing="${text.nothing}">
+    <form method="dialog">${icons.search}<input type="search" placeholder="${text.searchFor}" aria-label="${text.searchFor}" autocomplete="off"><button aria-label="Esc">Esc</button></form>
+    <ol></ol>
+  </dialog>
+</body>
+</html>
+`;
+}
+
+// What the bank writes in each case of the box on the first page: the amount, the balance, and the time.
+const texts = {
+  exact: ["2,501,370", "48,210,400", "12:33"],
+  round: ["2,500,000", "48,209,030", "12:33"],
+  late: ["2,501,370", "48,210,400", "12:43"],
+  offline: ["2,501,370", "48,210,400", "12:33"],
+  forged: ["2,501,370", "9,000,000", "12:33"],
+};
+
+function homePage(id, pages) {
+  const text = languages[id];
+  const { sim, ways, phones } = text;
+  const images = `${id === "fa" ? "../" : ""}images/`;
+  const digits = (number) => (id === "fa" ? number.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]).replace(/,/g, "٬") : number);
+  const code = blocks(pages.find((page) => page.id === "pay").body).found[0];
+  const guide = Object.keys(text.groups)
+    .map((group) => {
+      const items = pages.filter((page) => page.group === group).map((page) => `<li><a href="${page.id}/">${page.title}</a></li>`);
+      return `<div><h3>${group}</h3><ul>${items.join("")}</ul></div>`;
+    })
+    .join("\n        ");
+  // Every case is in the page, and the buttons are radios, so the box works without a script.
+  const choices = Object.entries(sim.cases)
+    .map(([name, [label]], at) => `<label><input type="radio" name="case" value="${name}"${at ? "" : " checked"}><span>${label}</span></label>`)
+    .join("");
+  const results = Object.entries(sim.cases)
+    .map(([name, [, result, why]]) => {
+      const [amount, balance, time] = texts[name];
+      return `<div class="result" data-case="${name}">
+            <p class="sms" dir="rtl" lang="fa"><span>بانک ملی</span><span>واریز <b dir="ltr">${amount}</b></span><span>مانده <b dir="ltr">${balance}</b></span><time dir="ltr">${time}</time></p>
+            <p class="outcome ${name === "round" || name === "forged" ? "waits" : "paid"}"><strong>${result}</strong><span>${why}</span></p>
+          </div>`;
+    })
+    .join("\n          ");
+  const steps = ways.steps
+    .map(([page, title, line, picture, alt]) => `<li><a href="${page}/"><span class="shot ${picture}"><img src="${images}${picture}.webp" alt="${alt}" loading="lazy"></span><strong>${title}</strong><span>${line}</span></a></li>`)
+    .join("\n        ");
+  const screens = phones.list
+    .map(([picture, line]) => `<li><img src="${images}app-${picture}.webp" alt="" width="720" height="1800" loading="lazy"><p>${line}</p></li>`)
+    .join("\n        ");
+  const features = text.features
+    .map(([page, title, line]) => `<li><a href="${page}/"><strong>${title}</strong><span>${line}</span></a></li>`)
+    .join("\n        ");
+
+  return layout(id, {
+    title: text.title,
+    description: text.description,
+    kind: "home",
+    main: `  <main id="content">
+    <section class="hero">
+      <div class="promise">
+        <h1>${text.headline}</h1>
+        <p>${text.lead}</p>
+        <p class="calls"><a class="button" href="${download}">${icons.download}${text.get}</a><a class="button plain" href="install/">${text.start}</a></p>
+        <p class="needs">${text.needs}</p>
+        <p class="early">${text.early} <a href="notes/">${text.titles.notes}</a></p>
+      </div>
+      <form class="sim">
+        <h2>${sim.title}</h2>
+        <p class="about">${sim.about}</p>
+        <fieldset><legend>${sim.ask}</legend><div class="choices">${choices}</div></fieldset>
+        <div class="sides">
+          <div class="customer">
+            <div class="slot"></div>
+            <div class="slip">
+              <p>${sim.pay}</p>
+              <p class="amount"><b dir="ltr">${digits("2,50")}<mark>${digits("1,370")}</mark></b> ${sim.unit}</p>
+              <p class="soft">${sim.equal}</p>
+              <p class="keep">${sim.keep}</p>
+              <hr>
+              <p class="soft">${sim.card}</p>
+              <p class="card" dir="ltr">${digits("6037 9912 3456 7893")}</p>
+            </div>
+          </div>
+          <div class="shop" aria-live="polite">
+          <p class="soft">${sim.sms}</p>
+          ${results}
+          </div>
+        </div>
+        <p class="more"><a href="match/">${sim.more}${icons.forward}</a></p>
+      </form>
+    </section>
+    <section class="begin">
+      <h2>${ways.title}</h2>
+      <ol>
+        ${steps}
+      </ol>
+    </section>
+    <section class="phones">
+      <h2>${phones.title}</h2>
+      <p class="lead">${phones.lead}</p>
+      <ul tabindex="0" aria-label="${phones.title}">
+        ${screens}
+      </ul>
+      <p class="calls"><a class="button" href="${download}">${icons.download}${text.get}</a><a class="button plain" href="app/">${text.titles.app}</a></p>
+    </section>
+    <section class="add">
+      <div>
+        <h2>${text.add}</h2>
+        <p>${text.addLead}</p>
+        <p class="more"><a href="pay/">${text.second}${icons.forward}</a></p>
+      </div>
+      <div class="try">
+        <div class="command" dir="ltr"><pre><code>${command}</code></pre>${copyButton(text)}</div>
+        ${figure(code, text)}
+      </div>
+    </section>
+    <section class="does">
+      <h2>${text.does}</h2>
+      <ul>
+        ${features}
+      </ul>
+    </section>
+    <section class="index" id="guide">
+      <h2>${text.index}</h2>
+      <div>
+        ${guide}
+      </div>
+    </section>
+    ${footer(id)}
+  </main>`,
+  });
+}
+
+function docsPage(id, pages, index) {
+  const text = languages[id];
+  const page = pages[index];
+  const { contents, body } = article(page, text);
+  const menu = Object.keys(text.groups)
+    .map((group) => {
+      const items = pages
+        .filter((one) => one.group === group)
+        .map((one) => `<li><a href="../${one.id}/"${one === page ? ' aria-current="page"' : ""}>${one.title}</a></li>`);
+      return `<strong>${group}</strong><ul>${items.join("")}</ul>`;
+    })
+    .join("\n        ");
+  const toc = contents.map(({ title, anchor }) => `<li><a href="#${anchor}">${title}</a></li>`).join("");
+  const step = (one, label, kind) =>
+    one ? `<a class="${kind}" href="../${one.id}/"><span>${label}</span><strong>${one.title}</strong></a>` : "<span></span>";
+
+  return layout(id, {
+    at: `${page.id}/`,
+    title: `${text.titles[page.id]} | Laravel Card to Card`,
+    headline: text.titles[page.id],
+    description: page.summary,
+    kind: "docs",
+    main: `  <div class="columns">
+    <aside id="menu">
+      <p class="ways"><a class="all" href="${text.spirket}packages/">${icons.back}${text.packages}</a><!--other--></p>
+      <nav aria-label="${text.guide}">
+        ${menu}
+      </nav>
+    </aside>
+    <main id="content">
+      <p class="crumb"><a href="../" dir="ltr">${name}</a><i aria-hidden="true">/</i><span>${page.group}</span></p>
+      <h1>${text.titles[page.id]}</h1>
+      <p class="lead">${page.summary}</p>
+      ${contents.length > 1 ? `<details class="jump"><summary>${text.onPage}</summary><ul>${toc}</ul></details>` : ""}
+      <div class="text">
+${body}
+      </div>
+      <nav class="steps" aria-label="${text.previousPage} / ${text.nextPage}">${step(pages[index - 1], text.previousPage, "previous")}${step(pages[index + 1], text.nextPage, "next")}</nav>
+      ${footer(id)}
+    </main>
+    <div class="side">
+      <button type="button" class="markdown">${icons.copy}<span>${text.markdown}</span></button>
+      ${contents.length > 1 ? `<nav class="toc" aria-label="${text.onPage}"><strong>${text.onPage}</strong><ul>${toc}</ul></nav>` : ""}
+    </div>
+  </div>`,
+  });
+}
+
+const addresses = [""];
+const index = [];
+for (const id of Object.keys(languages)) {
+  const text = languages[id];
+  const root = id === "en" ? docs : path.join(docs, id);
+  const pages = pagesOf(id);
+  // A Latin word in a Persian line is written between two left-to-right marks. Beside a dot or a dash a browser
+  // doesn't obey them, so in a page they become an element that keeps the word's own order.
+  const isolate = (html) => html.replace(/(<(script|style|title)\b[\s\S]*?<\/\2>)|(<[^>]*>)|\u200e([^\u200e<>]{1,40})\u200e/g, (all, block, name, tag, word) => block ?? tag ?? `<bdi dir="ltr">${word}</bdi>`);
+  const write = (file, content) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), file.endsWith(".html") ? isolate(content) : content);
+  };
+  const list = pages.map((page) => `- [${text.titles[page.id]}](${text.url}${page.id}/index.md): ${page.summary}`).join("\n");
+
+  write("index.html", homePage(id, pages));
+  write("index.md", `# ${text.title}\n\n${text.description}\n\n${text.lead}\n\n- [${text.get}](${download})\n${list}\n`);
+  pages.forEach((page, at) => {
+    write(`${page.id}/index.html`, docsPage(id, pages, at));
+    write(`${page.id}/index.md`, markdown(page, text));
+    if (id === "en") addresses.push(`${page.id}/`);
+  });
+  index.push(`## ${text.index}\n\n${list}`);
+  write("search.json", JSON.stringify(pages.flatMap((page) => sections(page, article(page, text).body))));
+}
+
+// llms.txt lists the pages for language models, as https://llmstxt.org describes.
+fs.writeFileSync(
+  path.join(docs, "llms.txt"),
+  `# ${name}\n\n> ${languages.en.description}\n\n${index.join("\n\n")}\n\n## Source\n\n- [Repository](${repository})\n- [The app](${download})\n- Author: ${languages.en.author}\n`,
+);
+
+const alternates = (at) =>
+  [
+    ["en", languages.en.url],
+    ["fa", languages.fa.url],
+    ["x-default", languages.en.url],
+  ]
+    .map(([language, url]) => `    <xhtml:link rel="alternate" hreflang="${language}" href="${url}${at}"/>`)
+    .join("\n");
+fs.writeFileSync(
+  path.join(docs, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${Object.values(languages)
+  .flatMap(({ url }) => addresses.map((at) => `  <url>\n    <loc>${url}${at}</loc>\n${alternates(at)}\n  </url>`))
+  .join("\n")}
+</urlset>
+`,
+);
+
+// GitHub Pages shows 404.html at any depth, so its links are whole addresses.
+fs.writeFileSync(
+  path.join(docs, "404.html"),
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Page not found | Laravel Card to Card</title>
+  <link rel="icon" href="${site}images/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="${site}style.css?v=${version}">
+</head>
+<body class="lost">
+  <main>
+    <h1>This page is not here</h1>
+    <p><a class="button" href="${site}">Go to the first page${icons.forward}</a></p>
+    <p lang="fa" dir="rtl"><a href="${languages.fa.url}">این صفحه وجود ندارد. رفتن به صفحهٔ اول</a></p>
+  </main>
+</body>
+</html>
+`,
+);

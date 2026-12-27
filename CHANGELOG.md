@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Each release has the app ready to install, signed with one key so that a new version installs over the old one. Uninstall a test version first.
+- The page that connects phones links to the download of the app. Change it with `CARD_TO_CARD_APP_URL`.
+- A guide in Persian and English, at https://spirket.github.io/laravel-card-to-card/.
+
 ## 0.2.0
 
 - The payment page shows every card whose phone is connected, each with a copy button. An amount is now for one payment on all the cards. Run `php artisan migrate` after the update.
