@@ -17,6 +17,8 @@ const DAY: i64 = 86400;
 
 /// How long a payment that the customer says they paid waits for a person.
 const CLAIM_LIFE: i64 = DAY;
+/// For how long an amount isn't used again, while there are others.
+const LATE_LIFE: i64 = 3 * DAY;
 
 /// The event of a payment whose money arrived. The customer may have closed the page, so verify the payment and deliver
 /// the order in its listener too.
@@ -199,6 +201,13 @@ async fn unique_amount(amount: i64, at: i64) -> laravel::Result<Option<i64>> {
         .filter(col("payable").between(amount, most) & col("reserved_until").ge(at))
         .pluck("payable")
         .await?;
+    // The amounts of the last days come after the others, because a transfer to a Sheba can take hours, and it must not
+    // pay for somebody else's order.
+    let late: Vec<i64> = amounts
+        .clone()
+        .filter(col("payable").between(amount, most) & col("reserved_until").ge(at - LATE_LIFE))
+        .pluck("payable")
+        .await?;
     // People round to hundreds of tomans, so such an amount could be another person's transfer.
     let round = |payable: i64| payable % 1000 == 0 && config.max_extra >= 100;
     let mut free: Vec<i64> = (1..=config.max_extra)
@@ -206,6 +215,7 @@ async fn unique_amount(amount: i64, at: i64) -> laravel::Result<Option<i64>> {
         .filter(|payable| !taken.contains(payable) && !round(*payable))
         .collect();
     free.shuffle(&mut rand::rng());
+    free.sort_by_key(|payable| late.contains(payable));
     for payable in free {
         let until = at + seconds(config.reserve_for);
         let mut took = amounts

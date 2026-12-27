@@ -1,15 +1,25 @@
 <?php
 
+// The cards in .env: CARD_TO_CARD_CARD and the others for the first, and the same names with _2 for the second, up to _20.
+$cards = [];
+foreach (range(1, 20) as $i) {
+    $end = $i === 1 ? '' : "_$i";
+    if ($i === 1 || env("CARD_TO_CARD_CARD$end")) {
+        $cards[$i === 1 ? 'main' : "card-$i"] = [
+            'number' => env("CARD_TO_CARD_CARD$end"),
+            'holder' => env("CARD_TO_CARD_HOLDER$end"),
+            'bank' => env("CARD_TO_CARD_BANK$end", ''),
+            // The number and the Sheba (IBAN) of the card's account, for customers who would rather transfer to it.
+            'account' => env("CARD_TO_CARD_ACCOUNT$end", ''),
+            'sheba' => env("CARD_TO_CARD_SHEBA$end", ''),
+        ];
+    }
+}
+
 return [
     // The cards that customers pay to, by a short name that never changes. A card without a number is off.
     // With several cards, the customer chooses among those whose phone is connected.
-    'cards' => [
-        'main' => [
-            'number' => env('CARD_TO_CARD_CARD'),
-            'holder' => env('CARD_TO_CARD_HOLDER'),
-            'bank' => env('CARD_TO_CARD_BANK', ''),
-        ],
-    ],
+    'cards' => $cards,
 
     // The name that the app shows for this site.
     'shop' => env('CARD_TO_CARD_SHOP', env('APP_NAME', 'Laravel')),

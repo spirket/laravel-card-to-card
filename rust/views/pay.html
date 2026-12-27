@@ -45,6 +45,26 @@
 <span class="digits card">{{ card.written }}</span></div>
 <button type="button" class="copy" data-copy="{{ card.number }}" aria-label="کپی شماره کارت{% if several %} {{ card.bank }}{% endif %}">{{ copy_icon() }}</button>
 </div>
+{% if card.account or card.sheba %}
+<details>
+<summary class="small">{% if card.account %}شماره حساب{% if card.sheba %} و {% endif %}{% endif %}{% if card.sheba %}شبا{% endif %}</summary>
+{% if card.account %}
+<div class="row way">
+<div><p class="small soft">شماره حساب</p>
+<span class="digits number">{{ card.written_account }}</span></div>
+<button type="button" class="copy" data-copy="{{ card.account }}" aria-label="کپی شماره حساب">{{ copy_icon() }}</button>
+</div>
+{% endif %}
+{% if card.sheba %}
+<div class="row way">
+<div><p class="small soft">شبا</p>
+<span class="digits number">{{ card.written_sheba }}</span></div>
+<button type="button" class="copy" data-copy="{{ card.sheba }}" aria-label="کپی شبا">{{ copy_icon() }}</button>
+</div>
+<p class="small soft">انتقال با شبا گاهی چند ساعت طول می‌کشد. بعد از آن، دکمه «واریز کردم، ولی تأیید نشد» را بزنید تا فروشنده بررسی کند.</p>
+{% endif %}
+</details>
+{% endif %}
 {% endfor %}
 </div>
 <div class="slip done" id="paid" hidden>

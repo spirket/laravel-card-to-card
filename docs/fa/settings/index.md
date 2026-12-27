@@ -17,5 +17,22 @@
 | `CARD_TO_CARD_APP_URL` | صفحه‌ی برنامه در همین راهنما | لینک دانلود برنامه در صفحه‌ی مدیر |
 | `CARD_TO_CARD_PATH` | `card-to-card` | آدرس صفحه‌ی پرداخت در سایت شما |
 
-کارت‌های دیگر و الگوی پیامک‌های غیرمعمول، مثل [بیش از یک کارت](../install/#cards)، در کد تنظیم می‌شوند: `Cards` و `SMSPatterns` در Go، و `cards` و `sms_patterns` در Rust و در `config/card-to-card.php`.
+متغیرهای کارت‌ها در صفحه‌ی [نصب](../install/index.md) هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: `SMSPatterns` در Go، و `sms_patterns` در Rust و در `config/card-to-card.php`. این فایل را در PHP دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:
+
+
+```go
+// bootstrap/app.go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.SMSPatterns = []string{`variz (?<amount>\d+) (?<unit>rial|toman)`}
+})
+```
+
+```rust
+// src/app.rs
+.with_config(|config, _env| {
+    config.section_mut::<CardToCardConfig>().sms_patterns =
+        vec![r"variz (?<amount>\d+) (?<unit>rial|toman)".to_owned()];
+})
+```
+
 

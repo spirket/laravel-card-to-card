@@ -3,6 +3,7 @@ use laravel::view::{Html, View};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::card;
 use crate::config::settings;
 use crate::payments::{self, StoredPayment, by_token};
 use crate::{NAME, now};
@@ -69,7 +70,11 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<View> {
                 "number": card.number,
                 "holder": card.holder,
                 "bank": card.bank,
-                "written": persian(&card.grouped()),
+                "written": persian(&card::grouped(&card.number)),
+                "account": card.account,
+                "written_account": persian(&card.account),
+                "sheba": card.sheba,
+                "written_sheba": persian(&card::grouped(&card.sheba)),
             })
         })
         .collect();

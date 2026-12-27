@@ -339,4 +339,16 @@ final class PaymentTest extends TestCase
 
         return null;
     }
+
+    public function test_an_amount_of_the_last_days_is_used_last(): void
+    {
+        config(['card-to-card.max_extra' => 3]);
+        $this->phone();
+        $first = $this->start()->meta['payable'];
+        $this->travel(1)->hours();
+        $this->phone();
+        $others = [$this->start()->meta['payable'], $this->start()->meta['payable']];
+        self::assertNotContains($first, $others);
+        self::assertSame($first, $this->start()->meta['payable']);
+    }
 }

@@ -19,7 +19,13 @@ h1 { font-size: 18px; line-height: 1.5; margin: 0; overflow-wrap: anywhere }
 .track i { display: block; height: 100%; border-radius: 2px; background: var(--cream) }
 #clock.last { color: var(--lamp) }
 .track.last i { background: var(--lamp) }
-.to + .to { margin-top: 14px }
+.to + .to, details + .to { margin-top: 14px }
+summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; cursor: pointer }
+summary::after { content: ""; width: 7px; height: 7px; margin-bottom: 4px; border: solid; border-width: 0 2px 2px 0; rotate: 45deg }
+details[open] summary::after { rotate: 225deg; margin: 4px 0 0 }
+summary::-webkit-details-marker { display: none }
+.way + .way, .way + p { margin-top: 10px }
+.number { display: block; font-weight: 700; font-size: 15px; line-height: 1.6; white-space: normal; text-align: end }
 
 /* The receipt comes out of a slot. */
 .slot { height: 14px; margin: 16px -6px 0; border-radius: 8px; background: #000; box-shadow: inset 0 0 0 1.5px var(--line) }

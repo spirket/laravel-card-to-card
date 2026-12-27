@@ -6,7 +6,7 @@ use std::sync::Arc;
 use app::{NOON, begin, order, page, payable, phone, sha256, site, site_with, verified, verified_with};
 use laravel::event::{self, Event};
 use laravel::testing::prelude::*;
-use laravel_card_to_card::{DepositNeedsReview, PaymentConfirmed};
+use laravel_card_to_card::{CardToCardConfig, CardToCardServiceProvider, DepositNeedsReview, PaymentConfirmed};
 use laravel_pardakht::{Callback, Code, Money, Status, available, verify};
 
 fn extra(tomans: i64) -> Application {
@@ -365,4 +365,73 @@ async fn an_id_is_used_once(app: Application) {
     phone(&Arc::new(app), &["main"]).await;
     order(1000, "a").await.unwrap();
     assert_eq!(order(1000, "a").await.unwrap_err().code, Code::DuplicateOrder);
+}
+
+const SHEBA: &str = "IR110620000000123456789012";
+
+#[test]
+fn the_environment_has_several_cards() {
+    Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([
+            ("DATABASE_URL", "sqlite::memory:"),
+            ("CARD_TO_CARD_CARD", "6037991234567893"),
+            ("CARD_TO_CARD_HOLDER", "سارا"),
+            ("CARD_TO_CARD_ACCOUNT", "0101234567001"),
+            ("CARD_TO_CARD_CARD_3", "6104331234567890"),
+            ("CARD_TO_CARD_HOLDER_3", "سارا"),
+            ("CARD_TO_CARD_SHEBA_3", SHEBA),
+        ])
+        .with_providers(|providers| {
+            providers.add(CardToCardServiceProvider);
+        })
+        .with_config(|config, _| {
+            let cards = &config.section_mut::<CardToCardConfig>().cards;
+            assert_eq!(
+                cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
+                ["main", "card-3"]
+            );
+            assert_eq!(
+                (cards[0].account.as_str(), cards[1].sheba.as_str()),
+                ("0101234567001", SHEBA)
+            );
+        })
+        .create();
+}
+
+fn with_account() -> Application {
+    site_with(|config| {
+        config.cards[0].account = "0101-234567.001".into();
+        config.cards[0].sheba = "11 0620 0000 0012 3456 7890 12".into();
+    })
+}
+
+#[laravel::test(app = with_account)]
+async fn the_page_shows_the_account_and_the_sheba(app: Application) {
+    let app = Arc::new(app);
+    phone(&app, &["main", "second"]).await;
+    app.get(page(&begin(250_000).await))
+        .await
+        .assert_ok()
+        .assert_see_html(r#"data-copy="0101-234567.001""#)
+        .assert_see_html(&format!(r#"data-copy="{SHEBA}""#))
+        .assert_see_html("شماره حساب و شبا</summary>")
+        .assert_see("IR۱۱ ۰۶۲۰");
+}
+
+fn extra_of_3() -> Application {
+    site_with(|config| config.max_extra = 3)
+}
+
+#[laravel::test(app = extra_of_3)]
+async fn an_amount_of_the_last_days_is_used_last(app: Application) {
+    let app = Arc::new(app);
+    let phone = phone(&app, &["main"]).await;
+    let first = payable(&begin(250_000).await);
+    app.travel(1.hour());
+    phone.sync(&["main"]).await;
+    for _ in 0..2 {
+        assert_ne!(payable(&begin(250_000).await), first);
+    }
+    assert_eq!(payable(&begin(250_000).await), first);
 }

@@ -4,14 +4,16 @@ use laravel::config::Section;
 use laravel::time::ExactDuration;
 use laravel_pardakht::Money;
 
-use crate::card::{Card, is_valid};
+use crate::card::{Card, clean_sheba, is_valid, is_valid_account, is_valid_sheba};
 
 /// The package's settings, which [`CardToCardServiceProvider`](crate::CardToCardServiceProvider) reads from the
 /// environment. To set them in code, change the section in the application's `with_config`.
 #[derive(Clone, Debug, PartialEq, Section)]
 pub struct CardToCardConfig {
     /// The cards that customers pay to. With several, the customer chooses among those whose phone is connected.
-    /// `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, and `CARD_TO_CARD_BANK` set the first, whose id is `main`.
+    /// `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, `CARD_TO_CARD_BANK`, `CARD_TO_CARD_ACCOUNT`, and `CARD_TO_CARD_SHEBA`
+    /// set the first, whose id is `main`. The same names with `_2` at the end set the second, whose id is `card-2`, and
+    /// so on up to `_20`.
     #[section(default = Vec::new())]
     pub cards: Vec<Card>,
     /// The name that the payment page and the app show. Without it, `APP_NAME`.
@@ -62,6 +64,8 @@ impl CardToCardConfig {
         for card in &mut self.cards {
             card.number.retain(|digit| digit.is_ascii_digit());
             card.holder = card.holder.trim().to_owned();
+            card.account = card.account.trim().to_owned();
+            card.sheba = clean_sheba(&card.sheba);
         }
         if self.shop.is_empty() {
             app_name.clone_into(&mut self.shop);
@@ -75,7 +79,15 @@ impl CardToCardConfig {
         if self.cards.is_empty() {
             return Err("set CARD_TO_CARD_CARD and CARD_TO_CARD_HOLDER in .env".into());
         }
-        for (place, Card { id, number, holder, .. }) in self.cards.iter().enumerate() {
+        for (place, card) in self.cards.iter().enumerate() {
+            let Card {
+                id,
+                number,
+                holder,
+                account,
+                sheba,
+                ..
+            } = card;
             if id.is_empty() || self.cards[..place].iter().any(|card| card.id == *id) {
                 return Err(format!("each card needs an id of its own, and `{id}` isn't one"));
             }
@@ -87,6 +99,16 @@ impl CardToCardConfig {
             if holder.is_empty() {
                 return Err(format!(
                     "the card `{id}` has no holder. The customers compare it with what their bank shows"
+                ));
+            }
+            if !account.is_empty() && !is_valid_account(account) {
+                return Err(format!(
+                    "the account number of the card `{id}` must have only digits, with dots or dashes between them"
+                ));
+            }
+            if !sheba.is_empty() && !is_valid_sheba(sheba) {
+                return Err(format!(
+                    "the Sheba of the card `{id}` is wrong. Check each digit, because the customers pay to it"
                 ));
             }
         }

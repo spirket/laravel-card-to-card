@@ -13,6 +13,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class PhoneTest extends TestCase
 {
+    private const SHEBA = 'IR110620000000123456789012';
+
     public function test_a_code_pairs_one_phone(): void
     {
         $code = $this->app->make(Phones::class)->link('test')->code;
@@ -214,5 +216,49 @@ final class PhoneTest extends TestCase
         $config['cards'] = ['main' => ['number' => '6037991234567890', 'holder' => 'x']];
         $this->expectException(InvalidArgumentException::class);
         Settings::fromConfig($config);
+    }
+
+    public function test_the_environment_has_several_cards(): void
+    {
+        $set = [
+            'CARD_TO_CARD_CARD' => '6037991234567893', 'CARD_TO_CARD_HOLDER' => 'سارا', 'CARD_TO_CARD_ACCOUNT' => '0101234567001',
+            'CARD_TO_CARD_CARD_3' => '6104331234567890', 'CARD_TO_CARD_HOLDER_3' => 'سارا', 'CARD_TO_CARD_SHEBA_3' => self::SHEBA,
+        ];
+        foreach ($set as $name => $value) {
+            $_ENV[$name] = $_SERVER[$name] = $value;
+        }
+        try {
+            $cards = Settings::fromConfig(require __DIR__.'/../config/card-to-card.php')->cards;
+        } finally {
+            foreach (array_keys($set) as $name) {
+                unset($_ENV[$name], $_SERVER[$name]);
+            }
+        }
+        self::assertSame(['main', 'card-3'], array_keys($cards));
+        self::assertSame('0101234567001', $cards['main']->account);
+        self::assertSame(self::SHEBA, $cards['card-3']->sheba);
+    }
+
+    public function test_the_page_shows_the_account_and_the_sheba(): void
+    {
+        $this->phone();
+        $this->get($this->start()->redirectUrl)->assertDontSee('<details>', false);
+        config(['card-to-card.cards.main.account' => '0101-234567.001', 'card-to-card.cards.main.sheba' => '11 0620 0000 0012 3456 7890 12']);
+        $this->get($this->start()->redirectUrl)->assertSee('data-copy="0101-234567.001"', false)->assertSee('data-copy="'.self::SHEBA.'"', false)
+            ->assertSee('شماره حساب و شبا</summary>', false)->assertSee('IR۱۱ ۰۶۲۰');
+    }
+
+    #[DataProvider('wrongAccounts')]
+    public function test_a_wrong_sheba_or_account_is_an_error(string $what, string $number): void
+    {
+        config(["card-to-card.cards.main.$what" => $number]);
+        $this->expectException(InvalidArgumentException::class);
+        Settings::fromConfig(config('card-to-card'));
+    }
+
+    /** @return list<array{string, string}> */
+    public static function wrongAccounts(): array
+    {
+        return [['sheba', 'IR120620000000123456789012'], ['sheba', 'IR1106'], ['account', '12-a']];
     }
 }

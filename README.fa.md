@@ -85,45 +85,36 @@ CARD_TO_CARD_LOGO=https://shop.example/logo.png
 
 ### بیش از یک کارت
 
-کارت‌های دیگر را در کد اضافه کنید. مشتری از بین کارت‌هایی که گوشی‌شان وصل است یکی را انتخاب می‌کند. در PHP اول `php artisan vendor:publish --tag=card-to-card-config` فایل تنظیمات را می‌سازد.
+کارت‌های دیگر را با همان نام‌ها و یک شماره در آخر، از `_2` تا `_20`، اضافه کنید:
 
 </div>
 
-```go
-// bootstrap/app.go
-cards := cardtocard.New(func(config *cardtocard.Config) {
-	config.Cards = append(config.Cards, cardtocard.Card{
-		ID: "mellat", Number: "6104337812345678", Holder: "سارا احمدی", Bank: "بانک ملت",
-	})
-})
-```
-
-```rust
-// src/app.rs
-.with_config(|config, _env| {
-    config.section_mut::<CardToCardConfig>().cards.push(Card {
-        id: "mellat".to_owned(),
-        number: "6104337812345678".to_owned(),
-        holder: "سارا احمدی".to_owned(),
-        bank: "بانک ملت".to_owned(),
-    });
-})
-```
-
-```php
-// config/card-to-card.php
-'cards' => [
-    // کارت اول را نگه دارید.
-    [
-        'id' => 'mellat',
-        'number' => '6104337812345678',
-        'holder' => 'سارا احمدی',
-        'bank' => 'بانک ملت',
-    ],
-],
+```ini
+CARD_TO_CARD_CARD_2=6104337812345678
+CARD_TO_CARD_HOLDER_2="سارا احمدی"
+CARD_TO_CARD_BANK_2="بانک ملت"
 ```
 
 <div dir="rtl">
+
+مشتری از بین کارت‌هایی که گوشی‌شان وصل است یکی را انتخاب می‌کند. اگر می‌خواهید کارت‌ها در کد باشند، `Cards` را در Go، `cards` را در Rust، یا `cards` را در `config/card-to-card.php` تنظیم کنید.
+
+<a name="account"></a>
+
+### شماره حساب و شبا
+
+بعضی مشتری‌ها ترجیح می‌دهند به حساب واریز کنند. هر دو اختیاری هستند و هر کارت می‌تواند حساب خودش را داشته باشد:
+
+</div>
+
+```ini
+CARD_TO_CARD_ACCOUNT=0101234567001
+CARD_TO_CARD_SHEBA=IR110620000000123456789012
+```
+
+<div dir="rtl">
+
+صفحه‌ی پرداخت آن‌ها را زیر کارت، با دکمه‌ی کپی نشان می‌دهد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد در برنامه می‌ماند تا سفارشش را دستی تأیید کنید.
 
 <a name="app"></a>
 
@@ -421,7 +412,26 @@ Event::listen(function (PaymentConfirmed $event) {
 | `CARD_TO_CARD_APP_URL` | صفحه‌ی برنامه در همین راهنما | لینک دانلود برنامه در صفحه‌ی مدیر |
 | `CARD_TO_CARD_PATH` | `card-to-card` | آدرس صفحه‌ی پرداخت در سایت شما |
 
-کارت‌های دیگر و الگوی پیامک‌های غیرمعمول، مثل [بیش از یک کارت](#cards)، در کد تنظیم می‌شوند: `Cards` و `SMSPatterns` در Go، و `cards` و `sms_patterns` در Rust و در `config/card-to-card.php`.
+متغیرهای کارت‌ها در صفحه‌ی [نصب](#install) هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: `SMSPatterns` در Go، و `sms_patterns` در Rust و در `config/card-to-card.php`. این فایل را در PHP دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:
+
+</div>
+
+```go
+// bootstrap/app.go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.SMSPatterns = []string{`variz (?<amount>\d+) (?<unit>rial|toman)`}
+})
+```
+
+```rust
+// src/app.rs
+.with_config(|config, _env| {
+    config.section_mut::<CardToCardConfig>().sms_patterns =
+        vec![r"variz (?<amount>\d+) (?<unit>rial|toman)".to_owned()];
+})
+```
+
+<div dir="rtl">
 
 <a name="safety"></a>
 

@@ -24,6 +24,9 @@ const (
 	// claimLife is how long a payment that the customer says they paid waits
 	// for a person.
 	claimLife = 86400
+	// lateLife is for how long an amount isn't used again, while there are
+	// others.
+	lateLife = 3 * 86400
 )
 
 // PaymentConfirmed is the event of a payment whose money arrived. The customer
@@ -180,20 +183,33 @@ func uniqueAmount(ctx context.Context, amount, at int64) (int64, error) {
 	cfg := from(ctx).config
 	most := amount + int64(cfg.MaxExtra)*10
 	amounts := db.Table("card_to_card_amounts")
-	taken, err := amounts.WhereBetween("payable", amount, most).Where("reserved_until", ">=", at).Pluck[int64](ctx, "payable")
+	used := amounts.WhereBetween("payable", amount, most)
+	taken, err := used.Where("reserved_until", ">=", at).Pluck[int64](ctx, "payable")
 	if err != nil {
 		return 0, err
 	}
-	var free []int64
+	// The amounts of the last days come after the others, because a transfer to
+	// a Sheba can take hours, and it must not pay for somebody else's order.
+	late, err := used.Where("reserved_until", ">=", at-lateLife).Pluck[int64](ctx, "payable")
+	if err != nil {
+		return 0, err
+	}
+	var free, again []int64
 	for payable := amount + 10; payable <= most; payable += 10 {
 		// People round to hundreds of tomans, so such an amount could be
 		// another person's transfer.
 		if !slices.Contains(taken, payable) && (payable%1000 != 0 || cfg.MaxExtra < 100) {
-			free = append(free, payable)
+			if slices.Contains(late, payable) {
+				again = append(again, payable)
+			} else {
+				free = append(free, payable)
+			}
 		}
 	}
-	mathrand.Shuffle(len(free), func(i, j int) { free[i], free[j] = free[j], free[i] })
-	for _, payable := range free {
+	for _, amounts := range [][]int64{free, again} {
+		mathrand.Shuffle(len(amounts), func(i, j int) { amounts[i], amounts[j] = amounts[j], amounts[i] })
+	}
+	for _, payable := range slices.Concat(free, again) {
 		until := at + seconds(cfg.ReserveFor)
 		took, err := amounts.InsertOrIgnore(ctx, db.Values{"payable": payable, "reserved_until": until})
 		if err == nil && took == 0 {

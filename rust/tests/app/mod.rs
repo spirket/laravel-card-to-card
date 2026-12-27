@@ -101,6 +101,7 @@ pub fn configure(change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static)
                 number: number.into(),
                 holder: "سارا احمدی".into(),
                 bank: bank.into(),
+                ..Card::default()
             })
             .into();
             change(config);

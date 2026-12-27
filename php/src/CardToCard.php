@@ -26,6 +26,9 @@ final class CardToCard
     /** How long a payment that the customer says they paid waits for a person. */
     private const CLAIM = 86400;
 
+    /** For how many seconds an amount isn't used again, while there are others. */
+    private const LATE = 3 * 86400;
+
     /** What the amounts are kept under, because one amount is for one payment on all the cards. */
     private const ANY = '*';
 
@@ -403,6 +406,11 @@ final class CardToCard
         $taken = $table()->whereBetween('payable', [$amount, $most])->where('reserved_until', '>=', $now)->pluck('payable')
             ->mapWithKeys(static fn (mixed $payable): array => [(int) $payable => true])->all();
 
+        // The amounts of the last days come after the others, because a transfer to a Sheba can take hours, and it must
+        // not pay for somebody else's order.
+        $late = $table()->whereBetween('payable', [$amount, $most])->where('reserved_until', '>=', $now - self::LATE)->pluck('payable')
+            ->mapWithKeys(static fn (mixed $payable): array => [(int) $payable => true])->all();
+
         $free = [];
         for ($payable = $amount + 10; $payable <= $most; $payable += 10) {
             // People round to hundreds of tomans, so such an amount could be another person's transfer.
@@ -411,6 +419,7 @@ final class CardToCard
             }
         }
         shuffle($free);
+        usort($free, static fn (int $a, int $b): int => isset($late[$a]) <=> isset($late[$b]));
         foreach ($free as $payable) {
             $until = $now + $this->settings->reserveFor;
             if ($this->db->table('card_to_card_amounts')->insertOrIgnore(['card' => self::ANY, 'payable' => $payable, 'reserved_until' => $until]) === 1

@@ -45,6 +45,26 @@
 <span class="digits card">{{.Written}}</span></div>
 <button type="button" class="copy" data-copy="{{.Number}}" aria-label="کپی شماره کارت{{if $.Several}} {{.Bank}}{{end}}">{{template "card-to-card-copy"}}</button>
 </div>
+{{if or .Account .Sheba}}
+<details>
+<summary class="small">{{if .Account}}شماره حساب{{if .Sheba}} و {{end}}{{end}}{{if .Sheba}}شبا{{end}}</summary>
+{{if .Account}}
+<div class="row way">
+<div><p class="small soft">شماره حساب</p>
+<span class="digits number">{{.WrittenAccount}}</span></div>
+<button type="button" class="copy" data-copy="{{.Account}}" aria-label="کپی شماره حساب">{{template "card-to-card-copy"}}</button>
+</div>
+{{end}}
+{{if .Sheba}}
+<div class="row way">
+<div><p class="small soft">شبا</p>
+<span class="digits number">{{.WrittenSheba}}</span></div>
+<button type="button" class="copy" data-copy="{{.Sheba}}" aria-label="کپی شبا">{{template "card-to-card-copy"}}</button>
+</div>
+<p class="small soft">انتقال با شبا گاهی چند ساعت طول می‌کشد. بعد از آن، دکمه «واریز کردم، ولی تأیید نشد» را بزنید تا فروشنده بررسی کند.</p>
+{{end}}
+</details>
+{{end}}
 {{end}}
 </div>
 <div class="slip done" id="paid" hidden>

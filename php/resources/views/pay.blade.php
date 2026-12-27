@@ -46,9 +46,29 @@
 @foreach ($cards as $card)
 <div class="row to">
 <div><p class="small soft">{{ count($cards) > 1 ? '' : 'به کارت ' }}{{ $card->holder }}@if ($card->bank !== '')، {{ $card->bank }}@endif</p>
-<span class="digits card">{{ $persian($card->grouped()) }}</span></div>
+<span class="digits card">{{ $persian(\Negahi\CardToCard\Card::grouped($card->number)) }}</span></div>
 <button type="button" class="copy" data-copy="{{ $card->number }}" aria-label="کپی شماره کارت{{ count($cards) > 1 ? ' '.$card->bank : '' }}">{!! $copy !!}</button>
 </div>
+@if ($card->account.$card->sheba !== '')
+<details>
+<summary class="small">{{ $card->account !== '' ? 'شماره حساب' : '' }}{{ $card->account !== '' && $card->sheba !== '' ? ' و ' : '' }}{{ $card->sheba !== '' ? 'شبا' : '' }}</summary>
+@if ($card->account !== '')
+<div class="row way">
+<div><p class="small soft">شماره حساب</p>
+<span class="digits number">{{ $persian($card->account) }}</span></div>
+<button type="button" class="copy" data-copy="{{ $card->account }}" aria-label="کپی شماره حساب">{!! $copy !!}</button>
+</div>
+@endif
+@if ($card->sheba !== '')
+<div class="row way">
+<div><p class="small soft">شبا</p>
+<span class="digits number">{{ $persian(\Negahi\CardToCard\Card::grouped($card->sheba)) }}</span></div>
+<button type="button" class="copy" data-copy="{{ $card->sheba }}" aria-label="کپی شبا">{!! $copy !!}</button>
+</div>
+<p class="small soft">انتقال با شبا گاهی چند ساعت طول می‌کشد. بعد از آن، دکمه «واریز کردم، ولی تأیید نشد» را بزنید تا فروشنده بررسی کند.</p>
+@endif
+</details>
+@endif
 @endforeach
 </div>
 <div class="slip done" id="paid" hidden>

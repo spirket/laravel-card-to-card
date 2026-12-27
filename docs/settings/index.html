@@ -123,7 +123,13 @@
 <td>Where the payment page is on your site</td>
 </tr>
 </tbody></table></div>
-<p>The other cards and the patterns for an unusual SMS are set in code, as in <a href="../install/#cards">more than one card</a>: <code dir="ltr">Cards</code> and <code dir="ltr">SMSPatterns</code> in Go, <code dir="ltr">cards</code> and <code dir="ltr">sms_patterns</code> in Rust, and <code dir="ltr">cards</code> and <code dir="ltr">sms_patterns</code> in <code dir="ltr">config/card-to-card.php</code>.</p>
+<p>The variables of the cards are in <a href="../install/">install</a>. Patterns for an unusual SMS are set in code: <code dir="ltr">SMSPatterns</code> in Go, and <code dir="ltr">sms_patterns</code> in Rust and in PHP&#39;s <code dir="ltr">config/card-to-card.php</code>. That file comes from <code dir="ltr">php artisan vendor:publish --tag=card-to-card-config</code>. In Go and Rust, change the settings like this:</p>
+<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
+    config.section_mut::&lt;CardToCardConfig&gt;().sms_patterns =
+        <span class="hljs-built_in">vec!</span>[<span class="hljs-string">r&quot;variz (?&lt;amount&gt;\d+) (?&lt;unit&gt;rial|toman)&quot;</span>.<span class="hljs-title function_ invoke__">to_owned</span>()];
+})</code></pre><pre class="go" tabindex="0" data-file="bootstrap/app.go"><code dir="ltr">cards := cardtocard.New(<span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(config *cardtocard.Config)</span></span> {
+	config.SMSPatterns = []<span class="hljs-type">string</span>{<span class="hljs-string">`variz (?&lt;amount&gt;\d+) (?&lt;unit&gt;rial|toman)`</span>}
+})</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 
       </div>
       <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../daily/"><span>Previous</span><strong>Every day in the app</strong></a><a class="next" href="../safety/"><span>Next</span><strong>Safety</strong></a></nav>

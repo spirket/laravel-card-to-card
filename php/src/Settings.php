@@ -43,7 +43,15 @@ final class Settings
             if (trim((string) ($card['holder'] ?? '')) === '') {
                 throw new InvalidArgumentException("card-to-card: the card [$id] has no holder. The customers compare it with what their bank shows.");
             }
-            $cards[(string) $id] = new Card((string) $id, (string) $number, trim((string) $card['holder']), (string) ($card['bank'] ?? ''));
+            $account = trim((string) ($card['account'] ?? ''));
+            if ($account !== '' && preg_match('/^\d([-.\/ ]?\d)*$/D', $account) !== 1) {
+                throw new InvalidArgumentException("card-to-card: the account number of the card [$id] must have only digits, with dots or dashes between them.");
+            }
+            $sheba = Card::cleanSheba((string) ($card['sheba'] ?? ''));
+            if ($sheba !== '' && ! Card::validSheba($sheba)) {
+                throw new InvalidArgumentException("card-to-card: the Sheba of the card [$id] is wrong. Check each digit, because the customers pay to it.");
+            }
+            $cards[(string) $id] = new Card((string) $id, (string) $number, trim((string) $card['holder']), (string) ($card['bank'] ?? ''), $account, $sheba);
         }
         $minutes = (int) $config['minutes'];
         $reserve = (int) $config['reserve_minutes'];

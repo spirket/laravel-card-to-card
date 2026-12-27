@@ -59,39 +59,24 @@ The logo is optional. Then [install the app](../app/index.md) on the phone that 
 
 ## More than one card
 
-Add the others in code. The customer chooses among the cards whose phone is connected. In PHP, `php artisan vendor:publish --tag=card-to-card-config` makes the file first.
+Add the others with a number at the end of the same names, from `_2` to `_20`:
 
-```go
-// bootstrap/app.go
-cards := cardtocard.New(func(config *cardtocard.Config) {
-	config.Cards = append(config.Cards, cardtocard.Card{
-		ID: "mellat", Number: "6104337812345678", Holder: "سارا احمدی", Bank: "بانک ملت",
-	})
-})
+```ini
+CARD_TO_CARD_CARD_2=6104337812345678
+CARD_TO_CARD_HOLDER_2="سارا احمدی"
+CARD_TO_CARD_BANK_2="بانک ملت"
 ```
 
-```rust
-// src/app.rs
-.with_config(|config, _env| {
-    config.section_mut::<CardToCardConfig>().cards.push(Card {
-        id: "mellat".to_owned(),
-        number: "6104337812345678".to_owned(),
-        holder: "سارا احمدی".to_owned(),
-        bank: "بانک ملت".to_owned(),
-    });
-})
+The customer chooses among the cards whose phone is connected. To have the cards in code, set `Cards` in Go, `cards` in Rust, or `cards` in PHP's `config/card-to-card.php`.
+
+## Account number and Sheba
+
+Some customers would rather transfer to an account. Both are optional, and each card can have its own:
+
+```ini
+CARD_TO_CARD_ACCOUNT=0101234567001
+CARD_TO_CARD_SHEBA=IR110620000000123456789012
 ```
 
-```php
-// config/card-to-card.php
-'cards' => [
-    // Keep the first one.
-    [
-        'id' => 'mellat',
-        'number' => '6104337812345678',
-        'holder' => 'سارا احمدی',
-        'bank' => 'بانک ملت',
-    ],
-],
-```
+The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
 

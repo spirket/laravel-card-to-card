@@ -17,5 +17,20 @@ Each one has a variable in `.env`:
 | `CARD_TO_CARD_APP_URL` | The guide's page about the app | Where your admin page sends a manager to download the app |
 | `CARD_TO_CARD_PATH` | `card-to-card` | Where the payment page is on your site |
 
-The other cards and the patterns for an unusual SMS are set in code, as in [more than one card](../install/#cards): `Cards` and `SMSPatterns` in Go, `cards` and `sms_patterns` in Rust, and `cards` and `sms_patterns` in `config/card-to-card.php`.
+The variables of the cards are in [install](../install/index.md). Patterns for an unusual SMS are set in code: `SMSPatterns` in Go, and `sms_patterns` in Rust and in PHP's `config/card-to-card.php`. That file comes from `php artisan vendor:publish --tag=card-to-card-config`. In Go and Rust, change the settings like this:
+
+```go
+// bootstrap/app.go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.SMSPatterns = []string{`variz (?<amount>\d+) (?<unit>rial|toman)`}
+})
+```
+
+```rust
+// src/app.rs
+.with_config(|config, _env| {
+    config.section_mut::<CardToCardConfig>().sms_patterns =
+        vec![r"variz (?<amount>\d+) (?<unit>rial|toman)".to_owned()];
+})
+```
 

@@ -35,7 +35,8 @@ func (p payment) state(at int64) state {
 // pageCard is a card as the view card-to-card::pay gets it.
 type pageCard struct {
 	Card
-	Written string // the number in groups, in Persian digits
+	// The numbers in Persian digits, and the long ones in groups.
+	Written, WrittenAccount, WrittenSheba string
 }
 
 // showPayment is the page where the customer sees the cards and the amount,
@@ -53,7 +54,7 @@ func showPayment(r *web.Request) *web.Response {
 	for _, card := range cfg.Cards {
 		// A card that left the settings after the payment started isn't shown.
 		if slices.Contains(row.cards(), card.ID) {
-			cards = append(cards, pageCard{card, persian(card.grouped())})
+			cards = append(cards, pageCard{card, persian(grouped(card.Number)), persian(card.Account), persian(grouped(card.Sheba))})
 		}
 	}
 	if len(cards) == 0 {

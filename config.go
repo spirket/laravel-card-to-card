@@ -17,8 +17,9 @@ import (
 type Config struct {
 	// Cards are the cards that customers pay to. With several, the customer
 	// chooses among those whose phone is connected. CARD_TO_CARD_CARD,
-	// CARD_TO_CARD_HOLDER, and CARD_TO_CARD_BANK set the first, whose ID is
-	// main.
+	// CARD_TO_CARD_HOLDER, CARD_TO_CARD_BANK, CARD_TO_CARD_ACCOUNT, and
+	// CARD_TO_CARD_SHEBA set the first, whose ID is main. The same names with
+	// _2 at the end set the second, whose ID is card-2, and so on up to _20.
 	Cards []Card
 	// Shop is the name that the payment page and the app show.
 	// CARD_TO_CARD_SHOP sets it, and it is APP_NAME otherwise.
@@ -79,8 +80,17 @@ func readConfig(env *config.Env, change []func(*Config)) (Config, error) {
 		AppURL:       env.String("CARD_TO_CARD_APP_URL", "https://spirket.github.io/laravel-card-to-card/fa/app/"),
 		Path:         env.String("CARD_TO_CARD_PATH", "card-to-card"),
 	}
-	if number := env.String("CARD_TO_CARD_CARD"); number != "" {
-		cfg.Cards = []Card{{ID: "main", Number: number, Holder: env.String("CARD_TO_CARD_HOLDER"), Bank: env.String("CARD_TO_CARD_BANK")}}
+	for i := 1; i <= 20; i++ {
+		id, end := "main", ""
+		if i > 1 {
+			id, end = fmt.Sprintf("card-%d", i), fmt.Sprintf("_%d", i)
+		}
+		if number := env.String("CARD_TO_CARD_CARD" + end); number != "" {
+			cfg.Cards = append(cfg.Cards, Card{
+				ID: id, Number: number, Holder: env.String("CARD_TO_CARD_HOLDER" + end), Bank: env.String("CARD_TO_CARD_BANK" + end),
+				Account: env.String("CARD_TO_CARD_ACCOUNT" + end), Sheba: env.String("CARD_TO_CARD_SHEBA" + end),
+			})
+		}
 	}
 	for _, change := range change {
 		change(&cfg)
@@ -107,6 +117,8 @@ func (c *Config) check() error {
 			return r
 		}, card.Number)
 		card.Holder = strings.TrimSpace(card.Holder)
+		card.Account = strings.TrimSpace(card.Account)
+		card.Sheba = cleanSheba(card.Sheba)
 		switch {
 		case card.ID == "" || slices.Contains(ids, card.ID):
 			return fmt.Errorf("card-to-card: each card needs an ID of its own, and %q isn't one", card.ID)
@@ -114,6 +126,10 @@ func (c *Config) check() error {
 			return fmt.Errorf("card-to-card: the number of the card %q is wrong. Check each digit, because the customers pay to it", card.ID)
 		case card.Holder == "":
 			return fmt.Errorf("card-to-card: the card %q has no holder. The customers compare it with what their bank shows", card.ID)
+		case card.Account != "" && !account.MatchString(card.Account):
+			return fmt.Errorf("card-to-card: the account number of the card %q must have only digits, with dots or dashes between them", card.ID)
+		case card.Sheba != "" && !validSheba(card.Sheba):
+			return fmt.Errorf("card-to-card: the Sheba of the card %q is wrong. Check each digit, because the customers pay to it", card.ID)
 		}
 		ids = append(ids, card.ID)
 	}
