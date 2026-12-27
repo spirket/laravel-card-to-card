@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Settings of Laravel Card to Card","description":"Every setting, how your application gives it, and the tables.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/settings/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Settings of Laravel Card to Card","item":"https://spirket.github.io/laravel-card-to-card/settings/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=a3bc72f9">
+  <link rel="stylesheet" href="../style.css?v=0a35b15f">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
-  <script src="../site.js?v=a3bc72f9" defer></script>
+  <script src="../site.js?v=0a35b15f" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">Skip to content</a>
@@ -40,7 +40,7 @@
         <spirket-packages lang="en" current="laravel-card-to-card"><a href="https://spirket.github.io/packages/">Packages</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span></button>
+        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="Switch between light and dark"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
         <a class="other" href="../fa/settings/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a>
         <button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
@@ -64,7 +64,7 @@
       
       <div class="text">
 <p>Your application gives the settings, for example from the table that an admin edits. Nothing is read from <code dir="ltr">.env</code>. The package calls your function in every operation and keeps nothing of it, so a change works at once, also in Octane and queue workers:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">providers.<span class="hljs-title function_ invoke__">add</span>(CardToCardServiceProvider::<span class="hljs-title function_ invoke__">new</span>().<span class="hljs-title function_ invoke__">settings_using</span>(|<span class="hljs-keyword">mut</span> config| <span class="hljs-keyword">async</span> <span class="hljs-keyword">move</span> {
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">providers.<span class="hljs-title function_ invoke__">add</span>(CardToCardServiceProvider::<span class="hljs-title function_ invoke__">new</span>().<span class="hljs-title function_ invoke__">settings_using</span>(|<span class="hljs-keyword">mut</span> config| <span class="hljs-keyword">async</span> <span class="hljs-keyword">move</span> {
     <span class="hljs-keyword">let</span> <span class="hljs-variable">shop</span> = ShopSettings::<span class="hljs-title function_ invoke__">query</span>().<span class="hljs-title function_ invoke__">first_or_fail</span>().<span class="hljs-keyword">await</span>?;
     config.pay_for = Duration::<span class="hljs-title function_ invoke__">from_secs</span>(<span class="hljs-number">60</span> * shop.minutes).<span class="hljs-title function_ invoke__">into</span>();
     config.review_above = <span class="hljs-title function_ invoke__">Some</span>(Money::<span class="hljs-title function_ invoke__">toman</span>(shop.review_above));
@@ -89,7 +89,7 @@
     ]);
 }</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>What it doesn&#39;t give comes from the fixed settings. In PHP they are in <code dir="ltr">config/card-to-card.php</code>, which <code dir="ltr">php artisan vendor:publish --tag=card-to-card-config</code> makes, and an empty value counts as not given. In Go and Rust they are in code:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button></div><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
     <span class="hljs-keyword">let</span> <span class="hljs-variable">cards</span> = config.section_mut::&lt;CardToCardConfig&gt;();
     cards.pay_url = <span class="hljs-string">&quot;https://shop.example/pay/{token}&quot;</span>.<span class="hljs-title function_ invoke__">into</span>();
     cards.sms_patterns = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">r&quot;variz (?&lt;amount&gt;\d+) (?&lt;unit&gt;rial|toman)&quot;</span>.<span class="hljs-title function_ invoke__">into</span>()];
@@ -189,7 +189,7 @@
 <p>The last two are only fixed settings, because the migrations need them too. The cards aren&#39;t here, because they are <a href="../install/#cards">in your database</a>.</p>
 <h2 id="columns"><a href="#columns">Names and schema of the tables</a></h2>
 <p>Change the names before you copy the migrations. On PostgreSQL a name can have a schema, which must exist:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">cards</span> = config.section_mut::&lt;CardToCardConfig&gt;();
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">cards</span> = config.section_mut::&lt;CardToCardConfig&gt;();
 cards.tables.payments = <span class="hljs-string">&quot;payments.card_payments&quot;</span>.<span class="hljs-title function_ invoke__">into</span>();
 cards.tables.deposits = <span class="hljs-string">&quot;payments.card_deposits&quot;</span>.<span class="hljs-title function_ invoke__">into</span>();</code></pre><pre class="go" tabindex="0"><code dir="ltr">cards := cardtocard.New(<span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(config *cardtocard.Config)</span></span> {
 	config.Tables.Payments = <span class="hljs-string">&quot;payments.card_payments&quot;</span>
@@ -239,6 +239,7 @@ cards.tables.deposits = <span class="hljs-string">&quot;payments.card_deposits&q
 <p>You can add columns and indexes of your own in your migrations. Keep these columns and the unique indexes, which the package needs.</p>
 
       </div>
+      <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.md">Edit this page</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20settings">Report a problem</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">Changelog</a></p>
       <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../daily/"><span>Previous</span><strong>Every day in the app</strong></a><a class="next" href="../safety/"><span>Next</span><strong>Safety</strong></a></nav>
       <footer><a class="family" href="https://spirket.github.io/">A Spirket package</a><span>Made by <a href="https://github.com/m-negahi" rel="author">Morteza Negahi</a></span><a href="https://spirket.github.io/packages/">All packages</a><a href="https://github.com/spirket/laravel-card-to-card">GitHub</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
     </main>

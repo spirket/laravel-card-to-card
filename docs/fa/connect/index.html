@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"اتصال گوشی به سایت","description":"یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.","inLanguage":"fa","url":"https://spirket.github.io/laravel-card-to-card/fa/connect/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/fa/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/fa/"},{"@type":"ListItem","position":2,"name":"اتصال گوشی به سایت","item":"https://spirket.github.io/laravel-card-to-card/fa/connect/"}]}]}</script>
   <link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../../fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../style.css?v=a3bc72f9">
+  <link rel="stylesheet" href="../../style.css?v=0a35b15f">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
-  <script src="../../site.js?v=a3bc72f9" defer></script>
+  <script src="../../site.js?v=0a35b15f" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">رفتن به محتوا</a>
@@ -40,7 +40,7 @@
         <spirket-packages lang="fa" current="laravel-card-to-card"><a href="https://spirket.github.io/fa/packages/">پکیج‌ها</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="جست‌وجو"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>جست‌وجو</span></button>
+        <button type="button" class="search" aria-label="جست‌وجو"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>جست‌وجو</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="تغییر حالت روشن و تیره"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
         <a class="other" href="../../connect/" lang="en" hreflang="en"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#c8102e" stroke-width="1.3" d="m0 0 24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5.4" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3.2" d="M12 0v16M0 8h24"/></svg>English</a>
         <button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="فهرست"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
@@ -64,7 +64,7 @@
       
       <div class="text">
 <p>این دستور را روی سایت اجرا کنید و کد QR آن را تا ۱۰ دقیقه بعد با برنامه اسکن کنید. سایت باید HTTPS داشته باشد.</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:pair &quot;گوشی فروشگاه&quot;</code></pre><pre class="go" tabindex="0"><code dir="ltr">laravel card-to-card:pair &quot;گوشی فروشگاه&quot;</code></pre><pre class="php" tabindex="0"><code dir="ltr">php artisan card-to-card:pair &quot;گوشی فروشگاه&quot;</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="زبان کد"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:pair &quot;گوشی فروشگاه&quot;</code></pre><pre class="go" tabindex="0"><code dir="ltr">laravel card-to-card:pair &quot;گوشی فروشگاه&quot;</code></pre><pre class="php" tabindex="0"><code dir="ltr">php artisan card-to-card:pair &quot;گوشی فروشگاه&quot;</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>بعد پیامک بانک هر کارت را در برنامه نشان دهید. فهرست پیامک‌ها از گوشی بیرون نمی‌رود.</p>
 <p><img loading="lazy" src="../../images/app-choose-sms.webp" alt="برنامه می‌پرسد کدام پیامک واریز به کارت است" width="240"> <img loading="lazy" src="../../images/app-reading.webp" alt="برنامه مبلغی را که از پیامک خوانده نشان می‌دهد" width="240"></p>
 
@@ -72,6 +72,7 @@
 <p>دستور <code dir="ltr">card-to-card:phones</code> گوشی‌ها را نشان می‌دهد و با <code dir="ltr">--revoke=1</code> گوشی گم‌شده قطع می‌شود.</p>
 
       </div>
+      <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.fa.md">ویرایش این صفحه</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20connect">گزارش مشکل</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">تغییرات نسخه‌ها</a></p>
       <nav class="steps" aria-label="قبلی / بعدی"><a class="previous" href="../app/"><span>قبلی</span><strong>برنامه‌ی گوشی</strong></a><a class="next" href="../pay/"><span>بعدی</span><strong>گرفتن پرداخت</strong></a></nav>
       <footer><a class="family" href="https://spirket.github.io/fa/">از پکیج‌های اسپرکت</a><span>ساختهٔ <a href="https://github.com/m-negahi" rel="author">مرتضی نگهی</a></span><a href="https://spirket.github.io/fa/packages/">همهٔ پکیج‌ها</a><a href="https://github.com/spirket/laravel-card-to-card">گیت‌هاب</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
     </main>

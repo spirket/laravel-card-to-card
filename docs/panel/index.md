@@ -81,6 +81,7 @@ use Negahi\CardToCard\Facades\CardToCard;
 Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->group(fn () => CardToCard::routes());
 ```
 
+> [!CAUTION]
 > Whoever can use this API decides where your customers' money goes, and can confirm payments. A login alone isn't enough when your customers have accounts too.
 
 | Request | What it does |

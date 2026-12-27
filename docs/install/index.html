@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Install the package in Laravel for PHP, Go, or Rust","description":"Add the gateway, the tables, and the routes to your application, and your card with a seeder.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/install/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Install the package in Laravel for PHP, Go, or Rust","item":"https://spirket.github.io/laravel-card-to-card/install/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=a3bc72f9">
+  <link rel="stylesheet" href="../style.css?v=0a35b15f">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
-  <script src="../site.js?v=a3bc72f9" defer></script>
+  <script src="../site.js?v=0a35b15f" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">Skip to content</a>
@@ -40,7 +40,7 @@
         <spirket-packages lang="en" current="laravel-card-to-card"><a href="https://spirket.github.io/packages/">Packages</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span></button>
+        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="Switch between light and dark"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
         <a class="other" href="../fa/install/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a>
         <button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
@@ -64,9 +64,9 @@
       <details class="jump"><summary>On this page</summary><ul><li><a href="#tables">The tables</a></li><li><a href="#routes">The routes</a></li><li><a href="#cards">Your card</a></li><li><a href="#account">Account number and Sheba</a></li></ul></details>
       <div class="text">
 <p>It is a gateway named <code dir="ltr">card-to-card</code> for <a href="https://github.com/spirket/laravel-pardakht">laravel-pardakht</a>, so your code is the same as for Zarinpal or a bank.</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr">cargo add laravel-pardakht laravel-card-to-card</code></pre><pre class="go" tabindex="0"><code dir="ltr">go get github.com/spirket/laravel-card-to-card</code></pre><pre class="php" tabindex="0"><code dir="ltr">composer require spirket/laravel-card-to-card</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">cargo add laravel-pardakht laravel-card-to-card</code></pre><pre class="go" tabindex="0"><code dir="ltr">go get github.com/spirket/laravel-card-to-card</code></pre><pre class="php" tabindex="0"><code dir="ltr">composer require spirket/laravel-card-to-card</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>In Go and Rust, list the gateway and its package in your application:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr"><span class="hljs-keyword">use</span> laravel_card_to_card::{CardToCard, CardToCardServiceProvider};
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button></div><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr"><span class="hljs-keyword">use</span> laravel_card_to_card::{CardToCard, CardToCardServiceProvider};
 <span class="hljs-keyword">use</span> laravel_pardakht::PardakhtServiceProvider;
 
 Application::<span class="hljs-title function_ invoke__">configure</span>().<span class="hljs-title function_ invoke__">with_providers</span>(|providers| {
@@ -86,7 +86,7 @@ laravel.Options{
 <p>It works with Laravel Go 0.5 or later, Laravel Rust 0.6 or later, and Laravel 10 to 13 with PHP 8.1 or later.</p>
 <h2 id="tables"><a href="#tables">The tables</a></h2>
 <p>Copy the migrations into your application, look at them, and run them with your own:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:publish migrations
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:publish migrations
 laravel migrate</code></pre><pre class="go" tabindex="0"><code dir="ltr">laravel card-to-card:publish migrations
 laravel migrate</code></pre><pre class="php" tabindex="0"><code dir="ltr">php artisan vendor:publish --tag=card-to-card-migrations
 php artisan migrate</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
@@ -94,7 +94,7 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 <p>PHP has three tags for <code dir="ltr">vendor:publish</code>: <code dir="ltr">card-to-card-migrations</code>, <code dir="ltr">card-to-card-views</code> for the <a href="../panel/#samples">sample pages</a>, and <code dir="ltr">card-to-card-config</code> for the <a href="../settings/">settings</a>.</p>
 <h2 id="routes"><a href="#routes">The routes</a></h2>
 <p>Add the routes that the app on the phone and the customer&#39;s page ask. They have no session and no CSRF token: the app signs its requests, and a payment is known by its long token.</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_routing</span>(|routing, _| {
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_routing</span>(|routing, _| {
     routing.<span class="hljs-title function_ invoke__">routes</span>(|route| {
         route.<span class="hljs-title function_ invoke__">prefix</span>(<span class="hljs-string">&quot;/card-to-card&quot;</span>).<span class="hljs-title function_ invoke__">group</span>(laravel_card_to_card::phone_routes);
         route.<span class="hljs-title function_ invoke__">prefix</span>(<span class="hljs-string">&quot;/card-to-card&quot;</span>).<span class="hljs-title function_ invoke__">group</span>(laravel_card_to_card::payment_routes);
@@ -117,7 +117,7 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 <p>The phones are connected to this address, so don&#39;t change <code dir="ltr">card-to-card</code> later. The routes of the <a href="../panel/#api">admin panel</a> are apart from these.</p>
 <h2 id="cards"><a href="#cards">Your card</a></h2>
 <p>The cards are in your database. Write a seeder for the first one:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-comment">// database/seeders/cards.rs, with &quot;mod cards;&quot; in mod.rs</span>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-comment">// database/seeders/cards.rs, with &quot;mod cards;&quot; in mod.rs</span>
 <span class="hljs-keyword">use</span> laravel::db::seeder;
 <span class="hljs-keyword">use</span> laravel_card_to_card::Card;
 
@@ -161,7 +161,7 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 <p>Then <a href="../app/">install the app</a> on the phone that gets the bank&#39;s SMS, and <a href="../connect/">connect it</a>. Until then the gateway takes no payment.</p>
 <h2 id="account"><a href="#account">Account number and Sheba</a></h2>
 <p>Some customers would rather transfer to an account. A card can have both, or neither:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr">Card {
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">Card {
     number: <span class="hljs-string">&quot;6037991234567893&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
     holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
     account: <span class="hljs-string">&quot;0101234567001&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
@@ -171,6 +171,7 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 <p>The customer&#39;s JSON has them with the card. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits for you to confirm its order by hand.</p>
 
       </div>
+      <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.md">Edit this page</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20install">Report a problem</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">Changelog</a></p>
       <nav class="steps" aria-label="Previous / Next"><span></span><a class="next" href="../app/"><span>Next</span><strong>The app</strong></a></nav>
       <footer><a class="family" href="https://spirket.github.io/">A Spirket package</a><span>Made by <a href="https://github.com/m-negahi" rel="author">Morteza Negahi</a></span><a href="https://spirket.github.io/packages/">All packages</a><a href="https://github.com/spirket/laravel-card-to-card">GitHub</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
     </main>

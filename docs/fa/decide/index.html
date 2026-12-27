@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"تأیید واریز در برنامه‌ی خودتان","description":"گوشی فقط خبر می‌دهد و پنل شما تصمیم می‌گیرد، با دسترسی‌های خودتان و ثبت هر تصمیم.","inLanguage":"fa","url":"https://spirket.github.io/laravel-card-to-card/fa/decide/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/fa/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/fa/"},{"@type":"ListItem","position":2,"name":"تأیید واریز در برنامه‌ی خودتان","item":"https://spirket.github.io/laravel-card-to-card/fa/decide/"}]}]}</script>
   <link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../../fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../style.css?v=a3bc72f9">
+  <link rel="stylesheet" href="../../style.css?v=0a35b15f">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
-  <script src="../../site.js?v=a3bc72f9" defer></script>
+  <script src="../../site.js?v=0a35b15f" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">رفتن به محتوا</a>
@@ -40,7 +40,7 @@
         <spirket-packages lang="fa" current="laravel-card-to-card"><a href="https://spirket.github.io/fa/packages/">پکیج‌ها</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="جست‌وجو"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>جست‌وجو</span></button>
+        <button type="button" class="search" aria-label="جست‌وجو"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>جست‌وجو</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="تغییر حالت روشن و تیره"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
         <a class="other" href="../../decide/" lang="en" hreflang="en"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#c8102e" stroke-width="1.3" d="m0 0 24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5.4" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3.2" d="M12 0v16M0 8h24"/></svg>English</a>
         <button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="فهرست"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
@@ -64,7 +64,7 @@
       <details class="jump"><summary>در این صفحه</summary><ul><li><a href="#facts">اطلاعات هر واریز</a></li><li><a href="#audit">ثبت تصمیم‌ها</a></li></ul></details>
       <div class="text">
 <p>به‌طور پیش‌فرض، واریزی که دقیقاً مبلغ یک پرداخت را دارد با خبر گوشی تأیید می‌شود. اگر تصمیم باید در پنل خودتان و با دسترسی‌های خودتان گرفته شود، در <a href="../settings/">تنظیمات</a> مقدار <code dir="ltr">confirm</code> را <code dir="ltr">application</code> بگذارید:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr">config.section_mut::&lt;CardToCardConfig&gt;().confirm = ConfirmedBy::Application;</code></pre><pre class="go" tabindex="0"><code dir="ltr">cards := cardtocard.New(<span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(config *cardtocard.Config)</span></span> {
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="زبان کد"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">config.section_mut::&lt;CardToCardConfig&gt;().confirm = ConfirmedBy::Application;</code></pre><pre class="go" tabindex="0"><code dir="ltr">cards := cardtocard.New(<span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(config *cardtocard.Config)</span></span> {
 	config.Confirm = cardtocard.ByApplication
 })</code></pre><pre class="php" tabindex="0" data-file="config/card-to-card.php"><code dir="ltr"><span class="hljs-string">&#x27;confirm&#x27;</span> =&gt; <span class="hljs-string">&#x27;application&#x27;</span>,</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>از آن به بعد برنامه‌ی گوشی فقط خبر می‌دهد. دکمه‌ی تأیید ندارد و سایت تأیید گوشی را نمی‌پذیرد. تا برنامه‌ی شما تصمیم نگیرد چیزی پرداخت‌شده نیست:</p>
@@ -73,7 +73,7 @@
 <li>برنامه‌ی شما به کسی که اجازه‌ی تصمیم دارد خبر می‌دهد.</li>
 <li>او تأیید یا رد می‌کند. وقتی تأیید شود، پکیج <code dir="ltr">PaymentConfirmed</code> را می‌فرستد.</li>
 </ol>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/listeners/tell_accountant.rs"><code dir="ltr"><span class="hljs-meta">#[listener]</span>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="زبان کد"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0" data-file="src/listeners/tell_accountant.rs"><code dir="ltr"><span class="hljs-meta">#[listener]</span>
 <span class="hljs-keyword">pub</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">tell_accountant</span>(event: Event&lt;DepositMatched&gt;) <span class="hljs-punctuation">-&gt;</span> laravel::<span class="hljs-type">Result</span>&lt;()&gt; {
     <span class="hljs-comment">// <bdi dir="rtl">event.deposit حرف پیامک است و event.payment_id همان id شماست.</bdi></span>
     <span class="hljs-title function_ invoke__">accountant</span>().<span class="hljs-keyword">await</span>?.<span class="hljs-title function_ invoke__">notify</span>(DepositCame::<span class="hljs-title function_ invoke__">new</span>(&amp;event.deposit, &amp;event.payment_id)).<span class="hljs-keyword">await</span>
@@ -160,6 +160,7 @@ done, err := cardtocard.Reject(r, id, cardtocard.Decision{By: user.Email, Reason
 <p>هر تصمیم در دیتابیس شما می‌ماند: <code dir="ltr">decided_by</code>، <code dir="ltr">decided_at</code> و <code dir="ltr">reason</code> در واریز، و <code dir="ltr">decided_by</code> در پرداخت. تصمیمی که در برنامه‌ی گوشی گرفته شود گوشی را دارد، مثل <code dir="ltr">phone:3</code>. اگر گزارش خودتان را دارید، <code dir="ltr">PaymentConfirmed</code> هم <code dir="ltr">by</code>، <code dir="ltr">byHand</code> و واریز را دارد، که اگر پیامکی در کار نبوده <code dir="ltr">null</code> است.</p>
 
       </div>
+      <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.fa.md">ویرایش این صفحه</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20decide">گزارش مشکل</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">تغییرات نسخه‌ها</a></p>
       <nav class="steps" aria-label="قبلی / بعدی"><a class="previous" href="../pay/"><span>قبلی</span><strong>گرفتن پرداخت</strong></a><a class="next" href="../match/"><span>بعدی</span><strong>تشخیص واریز</strong></a></nav>
       <footer><a class="family" href="https://spirket.github.io/fa/">از پکیج‌های اسپرکت</a><span>ساختهٔ <a href="https://github.com/m-negahi" rel="author">مرتضی نگهی</a></span><a href="https://spirket.github.io/fa/packages/">همهٔ پکیج‌ها</a><a href="https://github.com/spirket/laravel-card-to-card">گیت‌هاب</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
     </main>

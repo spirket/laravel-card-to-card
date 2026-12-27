@@ -150,6 +150,11 @@ const languages = {
     copied: "Copied",
     markdown: "Copy as Markdown",
     onPage: "On this page",
+    edit: "Edit this page",
+    problem: "Report a problem",
+    changes: "Changelog",
+    note: "Note",
+    warning: "Warning",
     previousPage: "Previous",
     nextPage: "Next",
   },
@@ -267,6 +272,11 @@ const languages = {
     copied: "کپی شد",
     markdown: "کپی به‌صورت Markdown",
     onPage: "در این صفحه",
+    edit: "ویرایش این صفحه",
+    problem: "گزارش مشکل",
+    changes: "تغییرات نسخه‌ها",
+    note: "نکته",
+    warning: "هشدار",
     previousPage: "قبلی",
     nextPage: "بعدی",
   },
@@ -331,8 +341,12 @@ function panel({ language, tab, code }) {
   return `<pre${tab ? ` class="${tab}"` : ""} tabindex="0"${file ? ` data-file="${file}"` : ""}><code>${highlight(rest, language)}</code></pre>`;
 }
 
+// head is the bar above a block of code, with a tab for each language that the block has.
+const head = (ids, text) =>
+  `<div class="head" role="group" aria-label="${text.language}">${ids.map((id) => `<button type="button" data-code="${id}">${codes[id]}</button>`).join("")}</div>`;
+
 const figure = (members, text) =>
-  `<figure class="code" dir="ltr">${Object.keys(codes)
+  `<figure class="code" dir="ltr">${new Set(members.map(({ code }) => code)).size > 1 ? head(Object.keys(codes).filter((id) => members.some(({ tab }) => tab === id)), text) : ""}${Object.keys(codes)
     .flatMap((id) => members.filter(({ tab }) => tab === id))
     .concat(members.filter(({ tab }) => !tab))
     .map(panel)
@@ -347,7 +361,6 @@ function pagesOf(id) {
   const source = fs
     .readFileSync(path.join(repo, guides[id]), "utf8")
     .replace(/^<\/?div[^>]*>\n/gm, "")
-    .replace(/^> \[!CAUTION\]\n/gm, "")
     .replace(/^<a name="([^"]+)"><\/a>\n\n(#+ .*)$/gm, "$2 {#$1}");
   const found = source
     .split(/^(?=## )/m)
@@ -393,6 +406,11 @@ function article(page, text) {
   const { body: source, found } = blocks(page.body);
   const body = marked
     .parse(source)
+    // "> [!NOTE]" and "> [!WARNING]", as GitHub writes them.
+    .replace(/<blockquote>\s*<p>\[!(NOTE|WARNING|CAUTION)\]\s*([^]*?)<\/blockquote>/g, (_, mark, rest) => {
+      const kind = mark === "NOTE" ? "note" : "warning";
+      return `<div class="callout ${kind}" role="note"><strong>${text[kind]}</strong><p>${rest}</div>`;
+    })
     .replace(/<h3>(.*?) \{#([a-z-]+)\}<\/h3>/g, (_, title, anchor) => {
       contents.push({ title, anchor });
       return `<h2 id="${anchor}"><a href="#${anchor}">${title}</a></h2>`;
@@ -530,7 +548,7 @@ function layout(id, { at = "", title, headline = title, description, kind, main 
         <spirket-packages lang="${id}" current="${name}"><a href="${text.spirket}packages/">${text.menuOfPackages}</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="${text.search}">${icons.search}<span>${text.search}</span></button>
+        <button type="button" class="search" aria-label="${text.search}">${icons.search}<span>${text.search}</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="${text.theme}">${icons.theme}</button>
         ${other}
         ${kind === "docs" ? `<button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="${text.menu}">${icons.menu}</button>` : ""}
@@ -710,6 +728,7 @@ function docsPage(id, pages, index) {
       <div class="text">
 ${body}
       </div>
+      <p class="help"><a href="${repository}/edit/main/${guides[id]}">${text.edit}</a><a href="${repository}/issues/new?title=${encodeURIComponent(`Docs: ${page.id}`)}">${text.problem}</a><a href="${repository}/blob/main/CHANGELOG.md">${text.changes}</a></p>
       <nav class="steps" aria-label="${text.previousPage} / ${text.nextPage}">${step(pages[index - 1], text.previousPage, "previous")}${step(pages[index + 1], text.nextPage, "next")}</nav>
       ${footer(id)}
     </main>
