@@ -7,7 +7,7 @@ use crate::config::{CardToCardConfig, Tables, fixed};
 
 /// The migrations, by the names that they had when the package ran them itself, so that a database that has one doesn't
 /// run it again.
-const MIGRATIONS: [(&str, &str); 3] = [
+const MIGRATIONS: [(&str, &str); 4] = [
     (
         "2026_12_27_000000_create_card_to_card_tables.rs",
         include_str!("../database/migrations/2026_12_27_000000_create_card_to_card_tables.rs"),
@@ -19,6 +19,10 @@ const MIGRATIONS: [(&str, &str); 3] = [
     (
         "2026_12_30_000000_add_decisions_to_card_to_card_tables.rs",
         include_str!("../database/migrations/2026_12_30_000000_add_decisions_to_card_to_card_tables.rs"),
+    ),
+    (
+        "2026_12_31_000000_add_indexes_to_card_to_card_payments.rs",
+        include_str!("../database/migrations/2026_12_31_000000_add_indexes_to_card_to_card_payments.rs"),
     ),
 ];
 

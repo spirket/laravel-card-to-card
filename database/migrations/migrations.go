@@ -20,4 +20,5 @@ var All = []db.Migration{
 	{Name: "2026_12_27_000000_create_card_to_card_tables", Run: createCardToCardTables},
 	{Name: "2026_12_29_000000_create_card_to_card_cards_table", Run: createCardToCardCardsTable},
 	{Name: "2026_12_30_000000_add_decisions_to_card_to_card_tables", Run: addDecisionsToCardToCardTables},
+	{Name: "2026_12_31_000000_add_indexes_to_card_to_card_payments", Run: addIndexesToCardToCardPayments},
 }

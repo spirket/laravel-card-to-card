@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+**Faster with many payments:** a new migration adds two indexes to the table of payments. Without them the app's list of the last payments, and a decision about a payment by your own ID, read the whole table. When you update, copy the migrations again and run them, with `php artisan vendor:publish --tag=card-to-card-migrations`, or `laravel card-to-card:publish migrations` in Go and Rust. In Go, add the line that the command shows. The files that you have stay as they are, and the package works without the indexes too.
+
 ## 0.7.1
 
 Works with laravel-pardakht 0.8 and 0.9 too, in PHP and Rust. In Go it already did. Your code needs no change for this package, but read what [the changelog of laravel-pardakht 0.9.0](https://github.com/spirket/laravel-pardakht/blob/main/CHANGELOG.md) asks when you update it.
