@@ -24,6 +24,7 @@ database-mysql = ["laravel-rust/database-mysql"]
 [dependencies]
 async-trait = "0.1"
 base64 = "0.22"
+fancy-regex = "0.22.0"
 laravel-pardakht = ">=0.7, <0.10"
 laravel-rust = { version = ">=0.6, <0.8", default-features = false, features = ["database"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pem", "std"] }

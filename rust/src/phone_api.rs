@@ -9,11 +9,12 @@ use serde_json::{Value, json};
 use crate::cards::known_cards;
 use crate::config::{CardToCardConfig, ConfirmedBy, settings};
 use crate::deposits::{self, Report};
+use crate::iphone::hear;
 use crate::phones::{PHONE_CLOCK, Refused, authenticate, connect, phones_of, seen};
 use crate::{NAME, automatic, cards, now, revoke, set_automatic};
 
-/// Adds what the app on the phone asks. The address is the one that phones are connected to, so don't change it later. Call
-/// it in the application's routes without a session, because the app signs its requests:
+/// Adds what the app on the phone and the Shortcut of an iPhone ask. The address is the one that phones are connected to,
+/// so don't change it later. Call it in the application's routes without a session, because phones have none:
 ///
 /// ```
 /// use laravel::prelude::*;
@@ -28,6 +29,7 @@ pub fn phone_routes(route: &mut Router) {
         route
             .post("/app/pair", pair)
             .middleware(Throttle::per_minute(10).bucket("card-to-card-pair"));
+        route.post("/iphone", iphone);
         route.post("/app/{action}", answer);
     });
 }
@@ -55,6 +57,35 @@ pub async fn pair(request: Request) -> laravel::Result<Response> {
     about["device"] = id.into();
 
     Ok(respond(200, about))
+}
+
+/// What the Shortcut of an iPhone sends. It may send another type than a text, such as null.
+#[derive(Deserialize)]
+struct Sent {
+    #[serde(default)]
+    key: Value,
+    #[serde(default)]
+    text: Value,
+    #[serde(default)]
+    sender: Value,
+}
+
+/// Takes one SMS of an iPhone. Wrong keys aren't counted, because nobody can guess one, and a refused SMS of the shop
+/// would be lost.
+pub async fn iphone(request: Request) -> laravel::Result<Response> {
+    let Ok(sent) = serde_json::from_slice::<Sent>(&content(&request)) else {
+        return Ok(respond(422, json!({ "error": "invalid" })));
+    };
+    let config = settings().await?;
+    let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+    let (key, message) = (text(&sent.key), text(&sent.text));
+    let sender = text(&sent.sender).trim().replace('\0', "").chars().take(50).collect();
+    let heard = task::spawn(async move { hear(&config, &key, &message, sender).await }).await??;
+
+    Ok(match heard {
+        Some((sms, status)) => respond(200, json!({ "sms": sms, "status": status })),
+        None => respond(401, json!({ "error": "unauthorized" })),
+    })
 }
 
 /// What a phone can ask.

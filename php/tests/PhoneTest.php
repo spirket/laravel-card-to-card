@@ -129,7 +129,7 @@ final class PhoneTest extends TestCase
         $this->getJson("admin/phones/$id")->assertExactJson(['connected' => false]);
         $this->postJson('card-to-card/app/pair', ['code' => $answer->json('code'), 'public_key' => self::key()[1]])->assertOk();
         $this->getJson("admin/phones/$id")->assertExactJson(['connected' => true]);
-        $this->getJson('admin/phones')->assertExactJson(['phones' => [['id' => $id, 'name' => 'گوشی', 'cards' => [], 'last_seen_at' => now()->getTimestamp(), 'online' => true]]]);
+        $this->getJson('admin/phones')->assertExactJson(['phones' => [['id' => $id, 'name' => 'گوشی', 'cards' => [], 'last_seen_at' => now()->getTimestamp(), 'online' => true, 'iphone' => false, 'last_sms' => null]]]);
 
         $this->deleteJson("admin/phones/$id")->assertNoContent();
         $this->deleteJson("admin/phones/$id")->assertNotFound();

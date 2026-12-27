@@ -25,6 +25,7 @@ final class CardToCardServiceProvider extends ServiceProvider
             $app->make(SettingsResolver::class),
             $app->make(Cards::class),
             $app->make(Phones::class),
+            $app->make(IPhones::class),
         ));
     }
 

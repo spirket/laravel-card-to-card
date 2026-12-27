@@ -17,7 +17,7 @@
 //! ```
 //!
 //! A payment starts and is verified as with every other gateway. Listen for [`PaymentConfirmed`] to deliver the order of a
-//! customer who closed the page. [`add_card`] adds a card, and [`pair`] connects a phone.
+//! customer who closed the page. [`add_card`] adds a card, and [`pair`] connects a phone, or [`pair_iphone`] an iPhone.
 //!
 //! The crate adds no route, page, or table by itself. [`phone_routes`], [`payment_routes`], and [`routes`] are the JSON
 //! API for the app, the customer, and the shop's manager, and `card-to-card:publish` copies the migrations and sample
@@ -32,11 +32,13 @@ mod commands;
 mod config;
 mod deposits;
 mod gateway;
+mod iphone;
 mod payments;
 mod phone_api;
 mod phones;
 mod provider;
 mod publish;
+mod sms;
 
 pub use api::{payment_routes, routes};
 pub use card::{Card, CardError};
@@ -47,6 +49,7 @@ pub use deposits::{
     confirm_payment, deposits, reject, set_automatic,
 };
 pub use gateway::CardToCard;
+pub use iphone::{IPhoneKey, SmsKind, pair_iphone};
 pub use payments::{CardPayment, PaymentStatus, WaitingPayment, claim, payment, ready, waiting};
 pub use phone_api::phone_routes;
 pub use phones::{PairingLink, Phone, connected, pair, phones, revoke};

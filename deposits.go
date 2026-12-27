@@ -139,6 +139,7 @@ func (d Deposit) MarshalJSON() ([]byte, error) {
 
 type storedDeposit struct {
 	ID             int64
+	DeviceID       int64
 	SMSID          string `db:"sms_id"`
 	Card           string
 	Sender         string
@@ -169,7 +170,7 @@ func (d storedDeposit) deposit(paymentID *string) Deposit {
 }
 
 func deposits(ctx context.Context) *db.Query {
-	return depositsTable(ctx).Select("id", "sms_id", "card", "sender", "amount", "balance_follows", "status", "card_to_card_payment_id",
+	return depositsTable(ctx).Select("id", "device_id", "sms_id", "card", "sender", "amount", "balance_follows", "status", "card_to_card_payment_id",
 		"received_at", "payer_card", "payer_name", "decided_by", "decided_at", "reason")
 }
 
@@ -235,79 +236,105 @@ type report struct {
 // what became of it. The same SMS changes nothing the second time.
 func (r report) add(ctx context.Context, cfg Config, phone int64) (DepositStatus, error) {
 	var happened any
-	status, err := db.TransactionValueWithAttempts(within(ctx), 3, func(ctx context.Context) (DepositStatus, error) {
-		happened = nil
-		at := date.Now(ctx)
-		added, err := depositsTable(ctx).InsertOrIgnore(ctx, db.Values{
-			"device_id": phone, "sms_id": r.SMSID, "card": r.Card, "sender": r.Sender, "amount": r.Amount,
-			"balance_follows": r.BalanceFollows, "status": DepositUnmatched, "received_at": r.ReceivedAt,
-			"payer_card": r.PayerCard, "payer_name": r.PayerName, "created_at": at, "updated_at": at,
-		})
-		if err != nil {
-			return "", err
-		}
-		row, err := deposits(ctx).Where("sms_id", "=", r.SMSID).First[storedDeposit](ctx)
-		if err != nil || added == 0 {
-			return row.Status, err
-		}
+	status, err := db.TransactionValueWithAttempts(within(ctx), 3, func(ctx context.Context) (status DepositStatus, err error) {
+		status, happened, err = r.store(ctx, cfg, phone)
 
-		found, err := payments(ctx).Where("payable", "=", r.Amount).Where("status", "=", pending).
-			Where("started_at", "<=", r.ReceivedAt+clock).Where("reserved_until", ">=", r.ReceivedAt).Get[payment](ctx)
-		if err != nil {
-			return "", err
-		}
-		found = slices.DeleteFunc(found, func(row payment) bool { return !slices.Contains(row.cards(), r.Card) })
-		if len(found) == 0 {
-			happened = DepositNeedsReview{Deposit: row.deposit(nil)}
-
-			return row.Status, nil
-		}
-		if len(found) > 1 {
-			row.Status = DepositReview
-			happened = DepositNeedsReview{Deposit: row.deposit(nil)}
-
-			return row.Status, mark(ctx, row, nil)
-		}
-
-		match := found[0]
-		reports := cfg.Confirm == ByApplication
-		trusted := reports
-		if !reports && (!cfg.CheckBalance || r.BalanceFollows == nil || *r.BalanceFollows) &&
-			(cfg.ReviewAbove.Rial() == 0 || r.Amount < cfg.ReviewAbove.Rial()) {
-			if trusted, err = Automatic(ctx); err != nil {
-				return "", err
-			}
-		}
-		if trusted && !r.Hold && !reports {
-			confirmed, err := pay(ctx, match, &row, false, "")
-			if err != nil {
-				return "", err
-			}
-			if confirmed != nil {
-				happened = *confirmed
-
-				return DepositPaid, nil
-			}
-		}
-		row.Status = DepositReview
-		if trusted && r.Hold {
-			row.Status = DepositHeld
-		}
-		switch deposit := row.deposit(&match.PaymentID); {
-		case row.Status == DepositHeld:
-		case reports:
-			happened = DepositMatched{deposit, match.PaymentID, match.Gateway}
-		default:
-			happened = DepositNeedsReview{deposit, match.PaymentID}
-		}
-
-		return row.Status, mark(ctx, row, &match.ID)
+		return status, err
 	})
 	if err == nil {
 		tell(ctx, happened)
 	}
 
 	return status, err
+}
+
+// store is add inside a transaction. It returns also the event to tell after
+// the commit.
+func (r report) store(ctx context.Context, cfg Config, phone int64) (status DepositStatus, happened any, err error) {
+	at := date.Now(ctx)
+	added, err := depositsTable(ctx).InsertOrIgnore(ctx, db.Values{
+		"device_id": phone, "sms_id": r.SMSID, "card": r.Card, "sender": r.Sender, "amount": r.Amount,
+		"balance_follows": r.BalanceFollows, "status": DepositUnmatched, "received_at": r.ReceivedAt,
+		"payer_card": r.PayerCard, "payer_name": r.PayerName, "created_at": at, "updated_at": at,
+	})
+	if err != nil {
+		return "", nil, err
+	}
+	row, err := deposits(ctx).Where("sms_id", "=", r.SMSID).First[storedDeposit](ctx)
+	if err != nil || added == 0 {
+		return row.Status, nil, err
+	}
+
+	found, err := payments(ctx).Where("payable", "=", r.Amount).Where("status", "=", pending).
+		Where("started_at", "<=", r.ReceivedAt+clock).Where("reserved_until", ">=", r.ReceivedAt).Get[payment](ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	found = slices.DeleteFunc(found, func(row payment) bool { return !slices.Contains(row.cards(), r.Card) })
+	if len(found) == 0 {
+		return row.Status, DepositNeedsReview{Deposit: row.deposit(nil)}, nil
+	}
+	if len(found) > 1 {
+		row.Status = DepositReview
+
+		return row.Status, DepositNeedsReview{Deposit: row.deposit(nil)}, mark(ctx, row, nil)
+	}
+
+	match := found[0]
+	reports := cfg.Confirm == ByApplication
+	trusted := reports
+	if !reports && (!cfg.CheckBalance || r.BalanceFollows == nil || *r.BalanceFollows) &&
+		(cfg.ReviewAbove.Rial() == 0 || r.Amount < cfg.ReviewAbove.Rial()) {
+		if trusted, err = Automatic(ctx); err != nil {
+			return "", nil, err
+		}
+	}
+	if trusted && !r.Hold && !reports {
+		confirmed, err := pay(ctx, match, &row, false, "")
+		if err != nil {
+			return "", nil, err
+		}
+		if confirmed != nil {
+			return DepositPaid, *confirmed, nil
+		}
+	}
+	row.Status = DepositReview
+	if trusted && r.Hold {
+		row.Status = DepositHeld
+	}
+	switch deposit := row.deposit(&match.PaymentID); {
+	case row.Status == DepositHeld:
+	case reports:
+		happened = DepositMatched{deposit, match.PaymentID, match.Gateway}
+	default:
+		happened = DepositNeedsReview{deposit, match.PaymentID}
+	}
+
+	return row.Status, happened, mark(ctx, row, &match.ID)
+}
+
+// prove notes that the balance of a deposit follows after all, because the
+// message between them came late, and confirms the payment that waited for it.
+func prove(ctx context.Context, cfg Config, smsID string) (happened any, err error) {
+	one := openDeposits(ctx).Where("sms_id", "=", smsID)
+	if _, err := one.Update(ctx, db.Values{"balance_follows": true}); err != nil {
+		return nil, err
+	}
+	row, err := first[storedDeposit](ctx, one)
+	if err != nil || row == nil || row.PaymentRow == nil || cfg.Confirm == ByApplication ||
+		(cfg.ReviewAbove.Rial() != 0 && row.Amount >= cfg.ReviewAbove.Rial()) {
+		return nil, err
+	}
+	automatic, err := Automatic(ctx)
+	if err != nil || !automatic {
+		return nil, err
+	}
+	found, err := first[payment](ctx, payments(ctx).Where("id", "=", *row.PaymentRow))
+	if err != nil || found == nil {
+		return nil, err
+	}
+
+	return paidEvent(pay(ctx, *found, row, false, ""))
 }
 
 // mark stores the status of an open deposit, and the payment that has its
@@ -482,6 +509,11 @@ func pay(ctx context.Context, row payment, deposit *storedDeposit, byHand bool, 
 			return nil, err
 		}
 		confirmed.Deposit = new(deposit.deposit(&row.PaymentID))
+		if byHand {
+			if err := trust(ctx, *deposit); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	return &confirmed, nil

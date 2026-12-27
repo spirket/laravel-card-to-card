@@ -213,12 +213,12 @@ async fn undecided(row: &StoredPayment) -> laravel::Result<bool> {
     if waits_for_a_decision(row).await? {
         return Ok(true);
     }
-    // A phone that was offline may still bring the deposit.
+    // A phone that was offline may still bring the deposit. An iPhone doesn't send again.
     let phones = phones_of(&settings().await?).await?;
     let heard = |card: &String| {
-        phones
-            .iter()
-            .any(|phone| phone.last_seen_at.as_second() > row.reserved_until && phone.cards.contains(card))
+        phones.iter().any(|phone| {
+            (phone.iphone || phone.last_seen_at.as_second() > row.reserved_until) && phone.cards.contains(card)
+        })
     };
 
     Ok(!row.cards().iter().all(heard) && at <= row.reserved_until + CLAIM_LIFE)

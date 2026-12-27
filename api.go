@@ -65,6 +65,7 @@ func Routes(route *routing.Router) {
 	route.Post("/deposits/{deposit}/reject", rejectDeposit).Where("deposit", routing.Number)
 	route.Get("/phones", listPhones)
 	route.Post("/phones", addPhone).Middleware(middleware.ThrottlePerMinute(10).WithBucket("card-to-card-pair"))
+	route.Post("/iphones", addIPhone).Middleware(middleware.ThrottlePerMinute(10).WithBucket("card-to-card-pair"))
 	route.Get("/phones/{phone}", phoneConnected).Where("phone", routing.Number)
 	route.Delete("/phones/{phone}", cutPhone).Where("phone", routing.Number)
 }
@@ -219,6 +220,25 @@ func addPhone(r *web.Request) *web.Response {
 		}
 
 		return Pair(r, cmp.Or(shortened(asked.Name, 50), "Phone"))
+	})
+}
+
+// addIPhone answers with the key, as addPhone does with the code.
+func addIPhone(r *web.Request) *web.Response {
+	return managed(r, http.StatusCreated, func() (any, error) {
+		asked, err := r.Bind[struct {
+			Name string `json:"name"`
+			Card string `json:"card"`
+		}]()
+		if err != nil {
+			return nil, err
+		}
+		key, err := PairIPhone(r, asked.Card, cmp.Or(shortened(asked.Name, 50), "iPhone"))
+		if errors.Is(err, ErrNoCard) {
+			return web.JSON(map[string]string{"message": err.Error(), "field": "card"}).WithStatus(http.StatusUnprocessableEntity), nil
+		}
+
+		return key, err
 	})
 }
 

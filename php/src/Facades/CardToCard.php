@@ -20,6 +20,7 @@ use Negahi\CardToCard\SettingsResolver;
  * @method static bool removeCard(string $id)
  * @method static list<\Negahi\CardToCard\Phone> phones()
  * @method static \Negahi\CardToCard\PairingLink pair(string $name = 'Phone')
+ * @method static \Negahi\CardToCard\IPhoneKey|null pairIPhone(string $card, string $name = 'iPhone')
  * @method static bool connected(int $phone)
  * @method static bool revoke(int $phone)
  * @method static bool ready()
@@ -57,8 +58,8 @@ final class CardToCard extends Facade
     }
 
     /**
-     * Adds what the app on the phone asks. The address is the one that phones are
-     * connected to, so don't change it later:
+     * Adds what the app on the phone and the Shortcut of an iPhone ask. The
+     * address is the one that phones are connected to, so don't change it later:
      *
      *     Route::prefix('card-to-card')->group(fn () => CardToCard::phoneRoutes());
      *
@@ -70,6 +71,7 @@ final class CardToCard extends Facade
         Route::withoutMiddleware('web')->group(static function (): void {
             Route::get('/', [PhoneController::class, 'home'])->name('card-to-card.home');
             Route::post('app/pair', [PhoneController::class, 'pair'])->middleware('throttle:card-to-card-pair');
+            Route::post('iphone', [PhoneController::class, 'iphone'])->name('card-to-card.iphone');
             Route::post('app/{action}', [PhoneController::class, 'handle'])->whereIn('action', ['sync', 'deposits', 'settle', 'inbox', 'confirm', 'dismiss', 'automatic', 'leave']);
         });
     }
@@ -109,6 +111,7 @@ final class CardToCard extends Facade
         Route::post('deposits/{deposit}/reject', [DecisionsController::class, 'reject'])->whereNumber('deposit');
         Route::get('phones', [PhonesController::class, 'index']);
         Route::post('phones', [PhonesController::class, 'store'])->middleware('throttle:card-to-card-pair');
+        Route::post('iphones', [PhonesController::class, 'storeIPhone'])->middleware('throttle:card-to-card-pair');
         Route::get('phones/{phone}', [PhonesController::class, 'show'])->whereNumber('phone');
         Route::delete('phones/{phone}', [PhonesController::class, 'destroy'])->whereNumber('phone');
     }

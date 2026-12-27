@@ -237,6 +237,79 @@ One phone can serve several shops, also when they share a card. Connect each sho
 
 The command `card-to-card:phones` lists the phones, and `--revoke=1` cuts off a lost one.
 
+## Connect an iPhone
+
+An iPhone needs no app. An automation in Apple's Shortcuts app sends each SMS of the bank to your site, and the site reads it there. The iPhone is the seller's: customers install nothing.
+
+Make a key for each card whose SMS comes to the iPhone. The command takes the card's ID, and your panel can do the same:
+
+```shell go rust
+laravel card-to-card:pair "Shop iPhone" --iphone=1
+```
+
+```shell php
+php artisan card-to-card:pair "Shop iPhone" --iphone=1
+```
+
+```go
+key, err := cardtocard.PairIPhone(r, card.ID, "Shop iPhone") // key.Address and key.Key
+```
+
+```rust
+let key = pair_iphone(&card.id, "Shop iPhone").await?; // the address and the key, or None without such a card
+```
+
+```php
+$key = CardToCard::pairIPhone($card->id, 'Shop iPhone'); // $key->address and $key->key, or null without such a card
+```
+
+The JSON API has it as `POST /iphones` with `card` and `name`, which answers with `phone`, `address`, `key`, and `expires_at`. The sample page for the phones shows the steps with a button to copy each value.
+
+<p><img src="docs/images/iphone-page.webp" alt="The sample page with the steps for the iPhone, the address, and the key" width="560"></p>
+
+### The automation
+
+The site needs HTTPS. Do this once for each card:
+
+1. Open Shortcuts, go to **Automation**, tap **+**, and choose **Message**.
+2. In **Sender**, choose who the bank's SMS comes from. Choose **Run Immediately**, or on iOS 27 leave **Confirm Before Run** off and turn **Automation** on.
+3. Add the action **Get Contents of URL**, and write the address in it.
+4. Open the action's details. Set **Method** to **POST** and **Request Body** to **JSON**, and add three fields of the type **Text**:
+
+| Field | Value |
+| --- | --- |
+| `key` | The key |
+| `text` | **Shortcut Input**, and in it **Content** |
+| `sender` | **Shortcut Input**, and in it **Sender** |
+
+5. Run it once with the play button. If the iPhone asks whether it may connect to your site, choose **Always Allow**. This first request connects the iPhone, and must come within 24 hours.
+
+If nothing comes while the iPhone is locked, open the automation's details, and turn on **Allow Running When Locked** under **Privacy**.
+
+### What the site does with an SMS
+
+A deposit is matched as from the Android app, with the same events and the same decisions. The site keeps the amount, the time, the sender, and who paid. It never keeps the text, and it passes over a message with a one-time password.
+
+`last_sms` of a phone says what its last message was:
+
+| `last_sms` | What it means |
+| --- | --- |
+| `test` | The automation reached the site without an SMS |
+| `deposit`, `withdrawal` | The SMS was read |
+| `another_account` | It was for another account of yours at the same bank |
+| `unreadable` | It looks like a deposit, but its amount wasn't read. Add a pattern to [`sms_patterns`](#settings) |
+| `other` | It wasn't about money in the account |
+
+### What is different on an iPhone
+
+- **An SMS isn't sent again.** When the iPhone is offline or your site is down at that moment, the deposit doesn't reach the site. Confirm its payment by hand in your panel, or with `card-to-card.deposits` of the [sample pages](#sample-pages).
+- **An iPhone always counts as online**, because it speaks only when an SMS comes. `phone_timeout` isn't about it. When you take the iPhone away, cut it off.
+- **The balance keeps forged messages out.** A deposit whose balance doesn't follow from the message before it waits for a person, and so do the next ones until you confirm one of them. After an SMS that never came, one confirmation by hand puts it right.
+- **Write the card's account number** when you have several accounts at one bank. Then the SMS of the others are passed over.
+- **One phone for each card.** With an Android phone and an iPhone on one card, each deposit is reported twice, and the second one waits without an order.
+
+Whoever has the key can report deposits to its card, but can't confirm a payment, see your orders, or change anything. The site stores only the key's hash, so for a lost key cut the phone off with `card-to-card:phones --revoke=1` and make another.
+
 ## Your admin panel
 
 The shop's manager can add cards and connect phones in your own panel. Call the package in your code, or add its JSON API and write only the page.
@@ -327,8 +400,9 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | `POST /cards` | Adds a card from `number`, `holder`, `bank`, `account`, and `sheba`, and answers with it. Only the first two are required |
 | `PUT /cards/1` | Writes all of these again except the number, and answers with the card |
 | `DELETE /cards/1` | Takes the card away from new payments |
-| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, and `online` |
+| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, `online`, `iphone`, and [`last_sms`](#what-the-site-does-with-an-sms) |
 | `POST /phones` | Makes a link for a phone with this `name`: `phone`, `qr`, `url`, `address`, `code`, and `expires_at` |
+| `POST /iphones` | Makes a key for [an iPhone](#connect-an-iphone) with this `name` that gets the SMS of `card`: `phone`, `address`, `key`, and `expires_at` |
 | `GET /phones/1` | `connected`, whether the phone has used its link |
 | `DELETE /phones/1` | Cuts the phone off |
 | `GET /payments` | `payments` that wait for their money, each with `payment` (your own id), `gateway`, `amount`, `payable`, `cards`, `started_at`, `expires_at`, and `claimed` |
@@ -836,7 +910,7 @@ The three languages have the same tables. Amounts are rials, and times that end 
 | `card_to_card_payments` | `id`, `token`, `payment_id` (your own id), `gateway`, `card`, `cards`, `amount`, `payable`, `callback_url`, `status`, `started_at`, `expires_at`, `reserved_until`, `claimed_at`, `paid_at`, `decided_by`, `created_at`, `updated_at` |
 | `card_to_card_deposits` | `id`, `device_id`, `sms_id`, `card`, `sender`, `amount`, `balance_follows`, `payer_card`, `payer_name`, `status`, `card_to_card_payment_id`, `received_at`, `decided_by`, `decided_at`, `reason`, `created_at`, `updated_at` |
 | `card_to_card_cards` | `id`, `number`, `holder`, `bank`, `account`, `sheba`, `removed_at`, `created_at`, `updated_at` |
-| `card_to_card_devices` | The phones: `id`, `name`, `code_hash`, `code_expires_at`, `public_key`, `cards`, `last_seen_at`, `revoked_at`, `created_at`, `updated_at` |
+| `card_to_card_devices` | The phones: `id`, `name`, `code_hash`, `code_expires_at`, `public_key`, `key_hash`, `heard`, `cards`, `last_seen_at`, `revoked_at`, `created_at`, `updated_at` |
 | `card_to_card_amounts` | `id`, `card`, `payable`, `reserved_until`. Its unique index keeps two payments from one amount |
 | `card_to_card_options` | `name`, `value`: what the shop changes in the app |
 
@@ -845,14 +919,14 @@ You can add columns and indexes of your own in your migrations. Keep these colum
 ## Safety
 
 - The key that signs a phone's requests never leaves the phone. The site has only its public half.
-- Of a deposit SMS, only the amount, time, and sender go to your site, with whether its balance is right, and the last four digits of the payer's card and their name if the SMS has them. No other SMS leaves the phone.
+- Of a deposit SMS, only the amount, time, and sender go to your site, with whether its balance is right, and the last four digits of the payer's card and their name if the SMS has them. No other SMS leaves an Android phone. [An iPhone](#connect-an-iphone) sends the SMS of the bank that you choose, and the site doesn't keep their text.
 - The app opens with a pattern, or with the fingerprint or face of the phone, and locks after a minute away. It guards only the app: whoever unlocks the phone can read the bank's SMS in the SMS app, so lock the phone too.
 - The sender of an SMS can be forged. So a deposit whose balance doesn't follow from the SMS before it waits for a person. Set `review_above` to have large payments always wait, or [confirm in your application](#confirm-in-your-application).
 - When a phone is lost, cut it off at the site with the command `card-to-card:phones --revoke=1` or in your admin panel.
 
 ## Good to know
 
-- The app is for Android. An app for iPhone is planned. So are the customer's receipt picture, a list of payments with filters, and a monthly report.
+- The app is for Android, and [an iPhone](#connect-an-iphone) works without one. What comes next is the customer's receipt picture, a list of payments with filters, and a monthly report.
 - The three languages have the same tables, the same API, and the same sample pages, and the app works with each of them.
 - The package is open source. The app is free to use, and its source isn't public.
 - To work on the package, read [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md).
