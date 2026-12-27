@@ -46,7 +46,8 @@ func (p *publishCommand) Run(ctx context.Context, c *console.Console) error {
 	app := config.From(ctx).App
 	switch c.Args[0] {
 	case "views":
-		views := filepath.Join(app.BasePath, "resources", "views", "vendor", name)
+		// Not in vendor, where Laravel takes only the views that a package has.
+		views := filepath.Join(app.BasePath, "resources", "views", name)
 		if err := p.copy(c, samples, "resources/samples/views", views, nil); err != nil {
 			return err
 		}

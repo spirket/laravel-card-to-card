@@ -367,12 +367,12 @@ laravel card-to-card:publish views
 php artisan vendor:publish --tag=card-to-card-views
 ```
 
-The pages go to `resources/views/vendor/card-to-card`, as Blade in PHP, and their scripts, style, and fonts to `public/vendor/card-to-card`. The package itself uses none of them, so add a route for each one that you want, and put the manager's pages behind the same check as the API:
+The pages go to `resources/views/vendor/card-to-card`, as Blade in PHP, and to `resources/views/card-to-card` in Go, and their scripts, style, and fonts to `public/vendor/card-to-card`. The package itself uses none of them, so add a route for each one that you want, and put the manager's pages behind the same check as the API:
 
 ```go
 // routes/web.go
-route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
-route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "vendor.card-to-card.deposits", nil)
+route.View("/pay/{token}", "card-to-card.pay", nil)
+route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "card-to-card.deposits", nil)
 ```
 
 ```rust

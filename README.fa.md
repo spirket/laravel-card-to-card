@@ -432,14 +432,14 @@ php artisan vendor:publish --tag=card-to-card-views
 
 <div dir="rtl">
 
-صفحه‌ها به `resources/views/vendor/card-to-card` می‌روند، در PHP به شکل Blade، و اسکریپت، استایل و فونت‌ها به `public/vendor/card-to-card`. خود پکیج از هیچ‌کدام استفاده نمی‌کند. پس برای هر کدام که می‌خواهید یک مسیر بنویسید و صفحه‌های مدیر را پشت همان دسترسی API بگذارید:
+صفحه‌ها به `resources/views/vendor/card-to-card` می‌روند، در PHP به شکل Blade، و در Go به `resources/views/card-to-card`. همچنین اسکریپت، استایل و فونت‌ها به `public/vendor/card-to-card` می‌روند. خود پکیج از هیچ‌کدام استفاده نمی‌کند. پس برای هر کدام که می‌خواهید یک مسیر بنویسید و صفحه‌های مدیر را پشت همان دسترسی API بگذارید:
 
 </div>
 
 ```go
 // routes/web.go
-route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
-route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "vendor.card-to-card.deposits", nil)
+route.View("/pay/{token}", "card-to-card.pay", nil)
+route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View("/admin/deposits", "card-to-card.deposits", nil)
 ```
 
 ```rust

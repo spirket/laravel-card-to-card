@@ -70,7 +70,7 @@ func TestTheFilesArePublished(t *testing.T) {
 	source := read("database", "migrations", "2026_12_30_000000_add_decisions_to_card_to_card_tables.go")
 	has(t, source, "package migrations", `"shop_payments"`, `"card_to_card_deposits"`, `ctx = db.Connection(ctx, "money")`, `"go.laravel.com/db"`)
 	for _, page := range []string{"pay", "cards", "phones", "deposits"} {
-		has(t, read("resources", "views", "vendor", "card-to-card", page+".html"), "</html>")
+		has(t, read("resources", "views", "card-to-card", page+".html"), "</html>")
 	}
 
 	// What the application changed stays, unless it says otherwise.
@@ -86,8 +86,9 @@ func TestTheFilesArePublished(t *testing.T) {
 
 	shop := laraveltest.New(t, laravel.Options{
 		Drivers: []db.Driver{sqlite.Driver},
+		Views:   os.DirFS(filepath.Join(dir, "resources", "views")),
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			route.View("/pay/{token}", "vendor.card-to-card.pay", nil)
+			route.View("/pay/{token}", "card-to-card.pay", nil)
 		}},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite://:memory:", "APP_URL": "http://localhost", "APP_BASE_PATH": dir}))
 	shop.Get("/pay/abc").AssertOK().AssertSee("پرداخت کارت به کارت")
