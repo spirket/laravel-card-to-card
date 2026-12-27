@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 **An iPhone can confirm payments too,** without an app: an automation in Shortcuts sends the bank's SMS of a card to your site, and the package reads it. [The guide](https://spirket.github.io/laravel-card-to-card/iphone/) has the steps. A new migration adds two columns to the table of the phones, and the package needs it, so do these when you update:
 
