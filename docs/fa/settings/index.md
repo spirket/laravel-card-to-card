@@ -17,5 +17,5 @@
 | `CARD_TO_CARD_APP_URL` | صفحه‌ی برنامه در همین راهنما | لینک دانلود برنامه در صفحه‌ی مدیر |
 | `CARD_TO_CARD_PATH` | `card-to-card` | آدرس صفحه‌ی پرداخت در سایت شما |
 
-کارت‌ها و الگوی پیامک‌های غیرمعمول در `config/card-to-card.php` هستند، بعد از `php artisan vendor:publish --tag=card-to-card-config`.
+کارت‌های دیگر و الگوی پیامک‌های غیرمعمول، مثل [بیش از یک کارت](../install/#cards)، در کد تنظیم می‌شوند: `Cards` و `SMSPatterns` در Go، و `cards` و `sms_patterns` در Rust و در `config/card-to-card.php`.
 

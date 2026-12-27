@@ -1,11 +1,11 @@
-# Laravel Card to Card: payments that confirm themselves
+# Laravel Card to Card: payments that confirm themselves, for PHP, Golang, and Rust
 
-Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.
+Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.
 
 The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.
 
 - [Download the app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
-- [Install the package in Laravel](https://spirket.github.io/laravel-card-to-card/install/index.md): Add the gateway to your application, and write your card.
+- [Install the package in Laravel for PHP, Go, or Rust](https://spirket.github.io/laravel-card-to-card/install/index.md): Add the gateway to your application, and write your card.
 - [Install the app on the phone](https://spirket.github.io/laravel-card-to-card/app/index.md): Download the APK, open it, and draw a lock pattern.
 - [Connect the phone to your site](https://spirket.github.io/laravel-card-to-card/connect/index.md): Scan a QR code, and show the app the bank's SMS of each card.
 - [Take a card to card payment in Laravel](https://spirket.github.io/laravel-card-to-card/pay/index.md): Start and verify as with any other gateway, and deliver the order once.

@@ -1,4 +1,5 @@
 // Writes the pages of docs/ from README.md and README.fa.md, so the guide is written once. Each "##" heading is a page.
+// Code blocks for Go, Rust, and PHP that follow each other become one block, and the reader chooses the language.
 const fs = require("fs");
 const path = require("path");
 const hljs = require("highlight.js");
@@ -24,20 +25,20 @@ const download = `${repository}/releases/download/app/card-to-card.apk`;
 // The pages, in the order of the "##" headings of both guides, without "License".
 const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
 // The parts of a page that "On this page" lists, in the order of its "###" headings.
-const parts = { panel: ["own-page", "look"], pay: ["deliver"] };
+const parts = { install: ["cards"], panel: ["own-page", "look"], pay: ["deliver"] };
 const guides = { en: "README.md", fa: "README.fa.md" };
-const command = "composer require spirket/laravel-card-to-card";
+const commands = { go: "go get github.com/spirket/laravel-card-to-card", rust: "cargo add laravel-pardakht laravel-card-to-card", php: "composer require spirket/laravel-card-to-card" };
 
 const languages = {
   en: {
     dir: "ltr",
     url: site,
     other: { lang: "fa", label: "فارسی" },
-    title: "Laravel Card to Card: payments that confirm themselves",
+    title: "Laravel Card to Card: payments that confirm themselves, for PHP, Golang, and Rust",
     description:
-      "Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.",
+      "Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.",
     titles: {
-      install: "Install the package in Laravel",
+      install: "Install the package in Laravel for PHP, Go, or Rust",
       app: "Install the app on the phone",
       connect: "Connect the phone to your site",
       panel: "Connect phones from your admin panel",
@@ -112,6 +113,7 @@ const languages = {
     add: "The code of any other gateway",
     addLead: "Only the name of the gateway is new. The order comes back to you as from Zarinpal or a bank.",
     second: "Take a payment",
+    language: "Code in",
     does: "What you get",
     features: [
       ["match", "No middleman", "The money goes straight to your card. No other server and no fee of ours."],
@@ -148,11 +150,11 @@ const languages = {
     dir: "rtl",
     url: `${site}fa/`,
     other: { lang: "en", label: "English" },
-    title: "کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card",
+    title: "کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card",
     description:
-      "پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.",
+      "پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.",
     titles: {
-      install: "نصب پکیج در لاراول",
+      install: "نصب پکیج در لاراول PHP، Go یا Rust",
       app: "نصب برنامه روی گوشی",
       connect: "اتصال گوشی به سایت",
       panel: "اتصال گوشی از پنل مدیریت",
@@ -227,6 +229,7 @@ const languages = {
     add: "همان کد درگاه‌های دیگر",
     addLead: "فقط اسم درگاه جدید است. سفارش مثل زرین‌پال یا درگاه بانک به شما برمی‌گردد.",
     second: "گرفتن پرداخت",
+    language: "زبان کد",
     does: "چه چیزی به دست می‌آورید",
     features: [
       ["match", "بدون واسطه", "پول مستقیم به کارت شما می‌رود. نه سرور دیگری هست و نه کارمزدی برای ما."],
@@ -261,6 +264,10 @@ const languages = {
   },
 };
 
+// The languages of the code, in the order of every menu. A new visitor sees the first one.
+const codes = { rust: "Rust", go: "Go", php: "PHP" };
+const firstCode = Object.keys(codes)[0];
+
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Persian text reads from right to left inside code that doesn't, so each piece of it keeps to itself.
@@ -289,16 +296,39 @@ const flags = {
 
 const copyButton = (text) => `<button type="button" class="copy" aria-label="${text.copy}" title="${text.copy}">${icons.copy}</button>`;
 
-// Code blocks are kept apart while the text around them becomes HTML.
+function languageSwitch(text, label = "") {
+  return `<div class="switch" role="group" aria-label="${text.language}" dir="ltr">${Object.entries(codes)
+    .map(([id, title]) => `<button type="button" data-code="${id}">${label}${title}</button>`)
+    .join("")}</div>`;
+}
+
+// Code blocks are kept apart while the text around them becomes HTML. Blocks that follow each other are the tabs of one
+// block when each names its language: by its own, as in "```rust", or after it, as in "```shell go rust" for a command.
 function blocks(source) {
   const found = [];
-  const body = source.replace(/```([a-z]+)\n([^]*?)\n```/g, (_, language, code) => `{{code ${found.push({ language, code }) - 1}}}`);
+  const body = source.replace(/(?:```[a-z]+(?: [a-z ]+)?\n[^]*?\n```\n*)+/g, (group) => {
+    const parts = [...group.matchAll(/```([a-z]+)(?: ([a-z ]+))?\n([^]*?)\n```/g)].flatMap(([, language, tabs, code]) =>
+      (tabs?.split(" ") ?? [language in codes ? language : undefined]).map((tab) => ({ language, tab, code })),
+    );
+    const members = parts.every(({ tab }) => tab) ? [parts] : parts.map((part) => [part]);
+    return members.map((one) => `{{code ${found.push(one) - 1}}}\n\n`).join("");
+  });
 
   return { body, found };
 }
 
-const figure = ({ language, code }, text) =>
-  `<figure class="code" dir="ltr"><pre tabindex="0"><code>${highlight(code, language)}</code></pre>${copyButton(text)}</figure>`;
+// A block that starts with its file's name as a comment, such as "// bootstrap/app.go", shows the name above the code.
+function panel({ language, tab, code }) {
+  const [, file, rest = code] = code.match(/^\/\/ ((?:[\w.-]+\/)+[\w-]+\.(?:go|rs|php))\n([^]*)$/) ?? [];
+  return `<pre${tab ? ` class="${tab}"` : ""} tabindex="0"${file ? ` data-file="${file}"` : ""}><code>${highlight(rest, language)}</code></pre>`;
+}
+
+const figure = (members, text) =>
+  `<figure class="code" dir="ltr">${Object.keys(codes)
+    .flatMap((id) => members.filter(({ tab }) => tab === id))
+    .concat(members.filter(({ tab }) => !tab))
+    .map(panel)
+    .join("")}${copyButton(text)}</figure>`;
 
 // anchor is the name that GitHub gives a heading, which the links of the English guide use.
 const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-");
@@ -375,7 +405,7 @@ function article(page, text) {
 
 // markdown is the page for a reader that isn't a browser.
 const markdown = (page, text) =>
-  `# ${text.titles[page.id]}\n\n${page.summary}\n${page.body.replace(/\]\(\.\.\/([a-z]+)\/\)/g, "](../$1/index.md)").replace(/^### (.*?) \{#[a-z-]+\}$/gm, "## $1").replace(/src="docs\//g, `src="${site}`)}`;
+  `# ${text.titles[page.id]}\n\n${page.summary}\n${page.body.replace(/\]\(\.\.\/([a-z]+)\/\)/g, "](../$1/index.md)").replace(/^### (.*?) \{#[a-z-]+\}$/gm, "## $1").replace(/src="docs\//g, `src="${site}`).replace(/^```([a-z]+) [a-z ]+$/gm, "```$1")}`;
 
 // sections are what the search looks through: each part of a page, without its marks.
 function sections(page, body) {
@@ -416,7 +446,7 @@ function linked(id, at, title, description) {
     description: languages.en.description,
     url: site,
     codeRepository: repository,
-    programmingLanguage: "PHP",
+    programmingLanguage: Object.values(codes),
     license: "https://opensource.org/license/mit",
     author,
   };
@@ -451,7 +481,7 @@ function layout(id, { at = "", title, headline = title, description, kind, main 
   const other = `<a class="other" href="${up}${text.other.lang === "fa" ? "fa/" : ""}${at || (text.other.lang === "fa" ? "" : "./")}" lang="${text.other.lang}" hreflang="${text.other.lang}">${flags[text.other.lang]}${text.other.label}</a>`;
 
   return `<!doctype html>
-<html lang="${id}" dir="${text.dir}">
+<html lang="${id}" dir="${text.dir}" data-code="${firstCode}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -477,7 +507,7 @@ function layout(id, { at = "", title, headline = title, description, kind, main 
   <link rel="preload" href="${up}fonts/${id === "fa" ? "vazirmatn-arabic" : "schibsted-grotesk"}.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${up}style.css?v=${version}">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; } catch {}</script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ${JSON.stringify(Object.keys(codes)).replace(/"/g, "'")}.includes(code) ? code : "${firstCode}"; } catch {}</script>
   <script src="${up}site.js?v=${version}" defer></script>
 </head>
 <body class="${kind}" data-home="${home}">
@@ -613,7 +643,8 @@ function homePage(id, pages) {
         <p class="more"><a href="pay/">${text.second}${icons.forward}</a></p>
       </div>
       <div class="try">
-        <div class="command" dir="ltr"><pre><code>${command}</code></pre>${copyButton(text)}</div>
+        ${languageSwitch(text)}
+        <div class="command" dir="ltr">${Object.keys(codes).map((id) => `<pre class="${id}"><code>${commands[id]}</code></pre>`).join("")}${copyButton(text)}</div>
         ${figure(code, text)}
       </div>
     </section>
@@ -658,6 +689,7 @@ function docsPage(id, pages, index) {
     kind: "docs",
     main: `  <div class="columns">
     <aside id="menu">
+      <div class="code-in"><span>${text.language}</span>${languageSwitch(text)}</div>
       <p class="ways"><a class="all" href="${text.spirket}packages/">${icons.back}${text.packages}</a><!--other--></p>
       <nav aria-label="${text.guide}">
         ${menu}

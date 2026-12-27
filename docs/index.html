@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-code="rust">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Laravel Card to Card: payments that confirm themselves</title>
-  <meta name="description" content="Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.">
+  <title>Laravel Card to Card: payments that confirm themselves, for PHP, Golang, and Rust</title>
+  <meta name="description" content="Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.">
   <meta name="author" content="Morteza Negahi">
   <link rel="canonical" href="https://spirket.github.io/laravel-card-to-card/">
   <link rel="alternate" hreflang="en" href="https://spirket.github.io/laravel-card-to-card/">
@@ -15,18 +15,18 @@
   <meta property="og:site_name" content="laravel-card-to-card">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="fa_IR">
-  <meta property="og:title" content="Laravel Card to Card: payments that confirm themselves">
-  <meta property="og:description" content="Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.">
+  <meta property="og:title" content="Laravel Card to Card: payments that confirm themselves, for PHP, Golang, and Rust">
+  <meta property="og:description" content="Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.">
   <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/">
   <meta name="twitter:card" content="summary">
   <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/index.md">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spirket.github.io/laravel-card-to-card/#site","name":"laravel-card-to-card","alternateName":"Laravel Card to Card: payments that confirm themselves","url":"https://spirket.github.io/laravel-card-to-card/","inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://spirket.github.io/laravel-card-to-card/#package","name":"laravel-card-to-card","alternateName":["Laravel Card to Card","کارت به کارت لاراول"],"description":"Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.","url":"https://spirket.github.io/laravel-card-to-card/","codeRepository":"https://github.com/spirket/laravel-card-to-card","programmingLanguage":"PHP","license":"https://opensource.org/license/mit","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spirket.github.io/laravel-card-to-card/#site","name":"laravel-card-to-card","alternateName":"Laravel Card to Card: payments that confirm themselves, for PHP, Golang, and Rust","url":"https://spirket.github.io/laravel-card-to-card/","inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://spirket.github.io/laravel-card-to-card/#package","name":"laravel-card-to-card","alternateName":["Laravel Card to Card","کارت به کارت لاراول"],"description":"Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.","url":"https://spirket.github.io/laravel-card-to-card/","codeRepository":"https://github.com/spirket/laravel-card-to-card","programmingLanguage":["Rust","Go","PHP"],"license":"https://opensource.org/license/mit","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"}}]}</script>
   <link rel="icon" href="images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=b7fb02ea">
+  <link rel="stylesheet" href="style.css?v=d0f98285">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; } catch {}</script>
-  <script src="site.js?v=b7fb02ea" defer></script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
+  <script src="site.js?v=d0f98285" defer></script>
 </head>
 <body class="home" data-home="./">
   <a class="skip" href="#content">Skip to content</a>
@@ -126,8 +126,32 @@
         <p class="more"><a href="pay/">Take a payment<svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a></p>
       </div>
       <div class="try">
-        <div class="command" dir="ltr"><pre><code>composer require spirket/laravel-card-to-card</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></div>
-        <figure class="code" dir="ltr"><pre tabindex="0"><code><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Pardakht</span>;
+        <div class="switch" role="group" aria-label="Code in" dir="ltr"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div>
+        <div class="command" dir="ltr"><pre class="rust"><code>cargo add laravel-pardakht laravel-card-to-card</code></pre><pre class="go"><code>go get github.com/spirket/laravel-card-to-card</code></pre><pre class="php"><code>composer require spirket/laravel-card-to-card</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></div>
+        <figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code><span class="hljs-keyword">let</span> <span class="hljs-variable">payment</span> = laravel_pardakht::<span class="hljs-title function_ invoke__">start</span>(laravel_pardakht::Order {
+    id: Uuid::<span class="hljs-title function_ invoke__">now_v7</span>().<span class="hljs-title function_ invoke__">to_string</span>(), <span class="hljs-comment">// a new one for each try</span>
+    amount: Money::<span class="hljs-title function_ invoke__">toman</span>(<span class="hljs-number">250_000</span>),
+    callback_url: route!(callback, order.id)?,
+    gateway: <span class="hljs-string">&quot;card-to-card&quot;</span>.<span class="hljs-title function_ invoke__">to_owned</span>(),
+    ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
+})
+.<span class="hljs-keyword">await</span>?;
+update!(order { payment: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-title function_ invoke__">Json</span>(payment.<span class="hljs-title function_ invoke__">clone</span>())) }).<span class="hljs-keyword">await</span>?;
+
+<span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-title function_ invoke__">redirect</span>(&amp;payment))</code></pre><pre class="go" tabindex="0"><code>payment, err := pardakht.Start(r, pardakht.Order{
+	ID:          rand.Text(), <span class="hljs-comment">// a new one for each try</span>
+	Amount:      pardakht.Toman(<span class="hljs-number">250_000</span>),
+	CallbackURL: back,
+	Gateway:     <span class="hljs-string">&quot;card-to-card&quot;</span>,
+})
+<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+	<span class="hljs-keyword">return</span> web.Fail(err)
+}
+<span class="hljs-keyword">if</span> err := model.Update(r, &amp;order, db.Values{<span class="hljs-string">&quot;payment&quot;</span>: payment}); err != <span class="hljs-literal">nil</span> {
+	<span class="hljs-keyword">return</span> web.Fail(err)
+}
+
+<span class="hljs-keyword">return</span> pardakht.Redirect(payment)</code></pre><pre class="php" tabindex="0"><code><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Pardakht</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Money</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Order</span> <span class="hljs-keyword">as</span> <span class="hljs-title">PaymentOrder</span>;
 

@@ -1,6 +1,6 @@
 # Card to card payments for Laravel
 
-Card to card (کارت به کارت) payments that confirm themselves, for shops without a payment gateway. An app on the shop's Android phone reads the bank's deposit SMS and tells the site. The money goes straight to the shop's account, and no other server is involved.
+Card to card (کارت به کارت) payments that confirm themselves, for shops without a payment gateway. For Laravel Go, Laravel Rust, and Laravel for PHP. An app on the shop's Android phone reads the bank's deposit SMS and tells the site. The money goes straight to the shop's account, and no other server is involved.
 
 - [Download the app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
 - [Read the guide](https://spirket.github.io/laravel-card-to-card/)
@@ -11,12 +11,49 @@ Card to card (کارت به کارت) payments that confirm themselves, for shop
 
 ## Install
 
-It is a gateway named `card-to-card` for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so your code is the same as for Zarinpal or a bank. It works with PHP 8.1 or later and Laravel 10 to 13.
+It is a gateway named `card-to-card` for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so your code is the same as for Zarinpal or a bank.
 
-```shell
+```shell go
+go get github.com/spirket/laravel-card-to-card
+```
+
+```shell rust
+cargo add laravel-pardakht laravel-card-to-card
+```
+
+```shell php
 composer require spirket/laravel-card-to-card
 php artisan migrate
 ```
+
+In Go and Rust, list the gateway and its package in your application, and then run `laravel migrate`:
+
+```go
+// bootstrap/app.go
+import (
+	cardtocard "github.com/spirket/laravel-card-to-card"
+	pardakht "github.com/spirket/laravel-pardakht"
+)
+
+cards := cardtocard.New()
+
+laravel.Options{
+	Packages: []laravel.Package{pardakht.New(cards), cards},
+}
+```
+
+```rust
+// src/app.rs
+use laravel_card_to_card::{CardToCard, CardToCardServiceProvider};
+use laravel_pardakht::PardakhtServiceProvider;
+
+Application::configure().with_providers(|providers| {
+    providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
+    providers.add(CardToCardServiceProvider);
+})
+```
+
+It works with Laravel Go 0.5 or later, Laravel Rust 0.6 or later, and Laravel 10 to 13 with PHP 8.1 or later.
 
 Write your card in `.env`:
 
@@ -27,9 +64,45 @@ CARD_TO_CARD_BANK="بانک ملی"
 CARD_TO_CARD_LOGO=https://shop.example/logo.png
 ```
 
-The logo is optional. For more than one card, publish the settings with `php artisan vendor:publish --tag=card-to-card-config` and add each card to `cards`. The customer then chooses among those whose phone is connected.
+The logo is optional. Then [install the app](#the-app) on the phone that gets the bank's SMS, and [connect it](#connect-the-phone). Until then the gateway takes no payment.
 
-Then [install the app](#the-app) on the phone that gets the bank's SMS, and [connect it](#connect-the-phone). Until then the gateway takes no payment.
+### More than one card
+
+Add the others in code. The customer chooses among the cards whose phone is connected. In PHP, `php artisan vendor:publish --tag=card-to-card-config` makes the file first.
+
+```go
+// bootstrap/app.go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.Cards = append(config.Cards, cardtocard.Card{
+		ID: "mellat", Number: "6104337812345678", Holder: "سارا احمدی", Bank: "بانک ملت",
+	})
+})
+```
+
+```rust
+// src/app.rs
+.with_config(|config, _env| {
+    config.section_mut::<CardToCardConfig>().cards.push(Card {
+        id: "mellat".to_owned(),
+        number: "6104337812345678".to_owned(),
+        holder: "سارا احمدی".to_owned(),
+        bank: "بانک ملت".to_owned(),
+    });
+})
+```
+
+```php
+// config/card-to-card.php
+'cards' => [
+    // Keep the first one.
+    [
+        'id' => 'mellat',
+        'number' => '6104337812345678',
+        'holder' => 'سارا احمدی',
+        'bank' => 'بانک ملت',
+    ],
+],
+```
 
 ## The app
 
@@ -47,7 +120,11 @@ To update, install the new file over the old one. Your shops stay in the app. If
 
 Run this on your site, and scan its QR code with the app within 10 minutes. The site needs HTTPS.
 
-```shell
+```shell go rust
+laravel card-to-card:pair "Shop phone"
+```
+
+```shell php
 php artisan card-to-card:pair "Shop phone"
 ```
 
@@ -57,26 +134,64 @@ Then show the app the bank's SMS of each card. The list of messages stays on the
 
 One phone can serve several shops, also when they share a card. Connect each shop in the same way.
 
-`php artisan card-to-card:phones` lists the phones, and `--revoke=1` cuts off a lost one.
+The command `card-to-card:phones` lists the phones, and `--revoke=1` cuts off a lost one.
 
 ## Your admin panel
 
-The package has a page where a manager connects phones and cuts them off, without the command line. Add it behind your own check:
+The package has a page where a manager connects phones and cuts them off, without the command line. Add it behind your own check, here `ManageShop`:
+
+```go
+// routes/web.go
+route.Prefix("/admin/phones").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.PhonesPage)
+```
+
+```rust
+// src/routes/web.rs
+route
+    .prefix("/admin/phones")
+    .middleware(Authenticate)
+    .middleware(ManageShop)
+    .group(laravel_card_to_card::phones_page);
+```
 
 ```php
+// routes/web.php
 use Negahi\CardToCard\Phones;
 
 Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('admin/phones'));
 ```
 
 > [!CAUTION]
-> Whoever opens this page can confirm payments. `auth` alone isn't enough when your customers have accounts too.
+> Whoever opens this page can confirm payments. A login alone isn't enough when your customers have accounts too.
 
 <p><img src="docs/images/connect-page.webp" alt="The page with the QR code, the address, and the code" width="560"></p>
 
 ### A page of your own
 
 Make the link yourself, and show what you want of it:
+
+```go
+link, err := cardtocard.Pair(r, "Shop phone")
+if err != nil {
+	return web.Fail(err)
+}
+
+link.QR()  // the QR code, as SVG
+link.URL() // card-to-card://pair?…, which opens the app on the phone itself
+link.Code  // to type in the app, with link.Address
+
+return web.JSON(link).WithHeader("Cache-Control", "no-store") // all of them, and expires_at
+```
+
+```rust
+let link = laravel_card_to_card::pair("Shop phone").await?;
+
+link.qr()?; // the QR code, as SVG
+link.url(); // card-to-card://pair?…, which opens the app on the phone itself
+link.code;  // to type in the app, with link.address
+
+Ok(Json(link).with_header("cache-control", "no-store").into_response()) // all of them, and expires_at
+```
 
 ```php
 $link = app(Phones::class)->link('Shop phone');
@@ -88,15 +203,50 @@ $link->code;   // to type in the app, with $link->address
 return response()->json($link)->header('Cache-Control', 'no-store'); // all of them, and expires_at
 ```
 
-It works once, for 10 minutes. `app(Phones::class)->connected($link->phone)` tells you when the phone has used it.
+It works once, for 10 minutes. `Connected` in Go, `connected` in Rust, and `app(Phones::class)->connected($link->phone)` in PHP tell you when the phone has used it.
 
 ### Change the look
 
-`php artisan vendor:publish --tag=card-to-card-views` copies both pages to `resources/views/vendor/card-to-card`, to change or to take ideas from: `pay.blade.php` for the customer, and `phones.blade.php` for the manager. Their colours are at the top of each file.
+Put your own copy of a page in `resources/views/vendor/card-to-card`, and it takes the place of the package's page: `pay` for the customer, and `phones` for the manager.
+
+- **Go:** `laravel vendor:publish card-to-card pay` copies `pay.html`.
+- **Rust:** copy `pay.html` from the [views of the crate](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views).
+- **PHP:** `php artisan vendor:publish --tag=card-to-card-views` copies `pay.blade.php` and `phones.blade.php`.
 
 ## Take a payment
 
-Start and verify as with [any other gateway](https://github.com/spirket/laravel-pardakht#take-a-payment), with `gateway: 'card-to-card'`:
+Start and verify as with [any other gateway](https://github.com/spirket/laravel-pardakht#take-a-payment), with the gateway `card-to-card`:
+
+```go
+payment, err := pardakht.Start(r, pardakht.Order{
+	ID:          rand.Text(), // a new one for each try
+	Amount:      pardakht.Toman(250_000),
+	CallbackURL: back,
+	Gateway:     "card-to-card",
+})
+if err != nil {
+	return web.Fail(err)
+}
+if err := model.Update(r, &order, db.Values{"payment": payment}); err != nil {
+	return web.Fail(err)
+}
+
+return pardakht.Redirect(payment)
+```
+
+```rust
+let payment = laravel_pardakht::start(laravel_pardakht::Order {
+    id: Uuid::now_v7().to_string(), // a new one for each try
+    amount: Money::toman(250_000),
+    callback_url: route!(callback, order.id)?,
+    gateway: "card-to-card".to_owned(),
+    ..Default::default()
+})
+.await?;
+update!(order { payment: Some(Json(payment.clone())) }).await?;
+
+Ok(redirect(&payment))
+```
 
 ```php
 use Negahi\Pardakht\Facades\Pardakht;
@@ -121,6 +271,37 @@ The customer sees the exact amount and the cards, each with a copy button, and t
 ### Deliver the order
 
 The customer may close the page before the deposit is confirmed, so deliver the order in this event too:
+
+```go
+// listeners/deliver_order.go
+func DeliverOrder(ctx context.Context, event cardtocard.PaymentConfirmed) error {
+	// event.PaymentID is the id that you gave to pardakht.Start.
+	order, err := model.Query[models.Order]().WhereEq("payment->id", event.PaymentID).First(ctx)
+	if err != nil {
+		return err
+	}
+	payment, err := pardakht.Verify(ctx, order.Payment.V, nil)
+	if err != nil {
+		return err
+	}
+	// Save the payment, and deliver the order once.
+}
+```
+
+```rust
+// src/listeners/deliver_order.rs
+#[listener]
+pub async fn deliver_order(event: Event<PaymentConfirmed>) -> laravel::Result<()> {
+    // event.payment_id is the id that you gave to laravel_pardakht::start.
+    let order = Order::query()
+        .filter(Order::payment.path("id").eq(event.payment_id.as_str()))
+        .first_or_fail()
+        .await?;
+    let started = order.payment.as_deref().cloned().unwrap_or_default();
+    let payment = verify(&started, None).await?;
+    // Save the payment, and deliver the order once.
+}
+```
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -180,7 +361,7 @@ Each one has a variable in `.env`:
 | `CARD_TO_CARD_APP_URL` | The guide's page about the app | Where your admin page sends a manager to download the app |
 | `CARD_TO_CARD_PATH` | `card-to-card` | Where the payment page is on your site |
 
-The names of the cards and the patterns for an unusual SMS are in `config/card-to-card.php`, after `php artisan vendor:publish --tag=card-to-card-config`.
+The other cards and the patterns for an unusual SMS are set in code, as in [more than one card](#more-than-one-card): `Cards` and `SMSPatterns` in Go, `cards` and `sms_patterns` in Rust, and `cards` and `sms_patterns` in `config/card-to-card.php`.
 
 ## Safety
 
@@ -188,12 +369,13 @@ The names of the cards and the patterns for an unusual SMS are in `config/card-t
 - Only the amount, time, and sender of a deposit SMS go to your site, with whether its balance is right. No other SMS leaves the phone.
 - The app opens with a pattern, or with the fingerprint or face of the phone, and locks after a minute away. It guards only the app: whoever unlocks the phone can read the bank's SMS in the SMS app, so lock the phone too.
 - The sender of an SMS can be forged. So a deposit whose balance doesn't follow from the SMS before it waits for a person. Set `CARD_TO_CARD_REVIEW_ABOVE` to have large payments always wait.
-- When a phone is lost, cut it off at the site with `php artisan card-to-card:phones --revoke=1` or in your admin page.
+- When a phone is lost, cut it off at the site with the command `card-to-card:phones --revoke=1` or in your admin page.
 
 ## Good to know
 
 - The tests use messages written after the usual forms of Iranian banks. No real bank SMS has been tried yet.
-- The app is for Android. Apps for iPhone and versions for Laravel Go and Laravel Rust are planned. So are the customer's receipt picture, a list of payments with filters, and a monthly report.
+- The app is for Android. An app for iPhone is planned. So are the customer's receipt picture, a list of payments with filters, and a monthly report.
+- The three languages have the same tables and the same payment page, and the app works with each of them.
 - The package is open source. The app is free to use, and its source isn't public.
 - To work on the package, read [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md).
 

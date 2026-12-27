@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- The package is ready for Laravel Go (`go get github.com/spirket/laravel-card-to-card`) and Laravel Rust (`cargo add laravel-card-to-card`), with the same gateway, payment page, and page for the phones as in PHP. The same app works with all three.
+- The PHP package installs with every version of laravel-pardakht from 0.3 to 0.7.
+- The guide has the code of each language, and you choose the one to read.
+
 ## 0.2.1
 
 - The app is ready to install, and always at the [same address](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk). It is signed with one key, so a new version installs over the old one. Uninstall a test version first.

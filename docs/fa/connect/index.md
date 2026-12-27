@@ -6,6 +6,10 @@
 
 
 ```shell
+laravel card-to-card:pair "گوشی فروشگاه"
+```
+
+```shell
 php artisan card-to-card:pair "گوشی فروشگاه"
 ```
 
@@ -16,5 +20,5 @@ php artisan card-to-card:pair "گوشی فروشگاه"
 
 یک گوشی می‌تواند برای چند فروشگاه کار کند، حتی اگر کارتشان یکی باشد. هر فروشگاه را به همین روش وصل کنید.
 
-دستور `php artisan card-to-card:phones` گوشی‌ها را نشان می‌دهد و با `--revoke=1` گوشی گم‌شده قطع می‌شود.
+دستور `card-to-card:phones` گوشی‌ها را نشان می‌دهد و با `--revoke=1` گوشی گم‌شده قطع می‌شود.
 

@@ -2,7 +2,7 @@
 
 # کارت به کارت برای لاراول
 
-پرداخت کارت به کارت که خودش تأیید می‌شود، برای فروشگاهی که درگاه ندارد. برنامه‌ای روی گوشی اندروید فروشنده پیامک واریز بانک را می‌خواند و به سایت خبر می‌دهد. پول مستقیم به حساب فروشنده می‌رود و سرور واسطی در کار نیست.
+پرداخت کارت به کارت که خودش تأیید می‌شود، برای فروشگاهی که درگاه ندارد. برای Laravel Go، Laravel Rust و لاراول PHP. برنامه‌ای روی گوشی اندروید فروشنده پیامک واریز بانک را می‌خواند و به سایت خبر می‌دهد. پول مستقیم به حساب فروشنده می‌رود و سرور واسطی در کار نیست.
 
 - [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
 - [راهنمای کامل](https://spirket.github.io/laravel-card-to-card/fa/)
@@ -14,16 +14,57 @@
 
 ## نصب
 
-این پکیج یک درگاه به نام `card-to-card` به [laravel-pardakht](https://github.com/spirket/laravel-pardakht) اضافه می‌کند. پس کد شما همان کد زرین‌پال یا درگاه بانک است. با PHP 8.1 به بالا و لاراول ۱۰ تا ۱۳ کار می‌کند.
+این پکیج یک درگاه به نام `card-to-card` به [laravel-pardakht](https://github.com/spirket/laravel-pardakht) اضافه می‌کند. پس کد شما همان کد زرین‌پال یا درگاه بانک است.
 
 </div>
 
-```shell
+```shell go
+go get github.com/spirket/laravel-card-to-card
+```
+
+```shell rust
+cargo add laravel-pardakht laravel-card-to-card
+```
+
+```shell php
 composer require spirket/laravel-card-to-card
 php artisan migrate
 ```
 
 <div dir="rtl">
+
+در Go و Rust، درگاه و پکیج آن را در برنامه‌ی خود بنویسید و بعد `laravel migrate` را اجرا کنید:
+
+</div>
+
+```go
+// bootstrap/app.go
+import (
+	cardtocard "github.com/spirket/laravel-card-to-card"
+	pardakht "github.com/spirket/laravel-pardakht"
+)
+
+cards := cardtocard.New()
+
+laravel.Options{
+	Packages: []laravel.Package{pardakht.New(cards), cards},
+}
+```
+
+```rust
+// src/app.rs
+use laravel_card_to_card::{CardToCard, CardToCardServiceProvider};
+use laravel_pardakht::PardakhtServiceProvider;
+
+Application::configure().with_providers(|providers| {
+    providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
+    providers.add(CardToCardServiceProvider);
+})
+```
+
+<div dir="rtl">
+
+با Laravel Go نسخه‌ی 0.5 به بالا، Laravel Rust نسخه‌ی 0.6 به بالا، و لاراول ۱۰ تا ۱۳ با PHP 8.1 به بالا کار می‌کند.
 
 کارت خود را در `.env` بنویسید:
 
@@ -38,9 +79,51 @@ CARD_TO_CARD_LOGO=https://shop.example/logo.png
 
 <div dir="rtl">
 
-لوگو اختیاری است. برای بیش از یک کارت، تنظیمات را با `php artisan vendor:publish --tag=card-to-card-config` منتشر کنید و هر کارت را به `cards` اضافه کنید. مشتری از بین کارت‌هایی که گوشی‌شان وصل است یکی را انتخاب می‌کند.
+لوگو اختیاری است. بعد [برنامه را نصب کنید](#app)، روی گوشی‌ای که پیامک بانک به آن می‌آید، و [آن را وصل کنید](#connect). تا آن موقع این درگاه پرداختی نمی‌گیرد.
 
-بعد [برنامه را نصب کنید](#app)، روی گوشی‌ای که پیامک بانک به آن می‌آید، و [آن را وصل کنید](#connect). تا آن موقع این درگاه پرداختی نمی‌گیرد.
+<a name="cards"></a>
+
+### بیش از یک کارت
+
+کارت‌های دیگر را در کد اضافه کنید. مشتری از بین کارت‌هایی که گوشی‌شان وصل است یکی را انتخاب می‌کند. در PHP اول `php artisan vendor:publish --tag=card-to-card-config` فایل تنظیمات را می‌سازد.
+
+</div>
+
+```go
+// bootstrap/app.go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.Cards = append(config.Cards, cardtocard.Card{
+		ID: "mellat", Number: "6104337812345678", Holder: "سارا احمدی", Bank: "بانک ملت",
+	})
+})
+```
+
+```rust
+// src/app.rs
+.with_config(|config, _env| {
+    config.section_mut::<CardToCardConfig>().cards.push(Card {
+        id: "mellat".to_owned(),
+        number: "6104337812345678".to_owned(),
+        holder: "سارا احمدی".to_owned(),
+        bank: "بانک ملت".to_owned(),
+    });
+})
+```
+
+```php
+// config/card-to-card.php
+'cards' => [
+    // کارت اول را نگه دارید.
+    [
+        'id' => 'mellat',
+        'number' => '6104337812345678',
+        'holder' => 'سارا احمدی',
+        'bank' => 'بانک ملت',
+    ],
+],
+```
+
+<div dir="rtl">
 
 <a name="app"></a>
 
@@ -64,7 +147,11 @@ CARD_TO_CARD_LOGO=https://shop.example/logo.png
 
 </div>
 
-```shell
+```shell go rust
+laravel card-to-card:pair "گوشی فروشگاه"
+```
+
+```shell php
 php artisan card-to-card:pair "گوشی فروشگاه"
 ```
 
@@ -76,17 +163,32 @@ php artisan card-to-card:pair "گوشی فروشگاه"
 
 یک گوشی می‌تواند برای چند فروشگاه کار کند، حتی اگر کارتشان یکی باشد. هر فروشگاه را به همین روش وصل کنید.
 
-دستور `php artisan card-to-card:phones` گوشی‌ها را نشان می‌دهد و با `--revoke=1` گوشی گم‌شده قطع می‌شود.
+دستور `card-to-card:phones` گوشی‌ها را نشان می‌دهد و با `--revoke=1` گوشی گم‌شده قطع می‌شود.
 
 <a name="panel"></a>
 
 ## پنل مدیریت شما
 
-پکیج یک صفحه‌ی آماده دارد که مدیر در آن بدون دستور، گوشی وصل یا قطع می‌کند. آن را پشت دسترسی مدیر بگذارید:
+پکیج یک صفحه‌ی آماده دارد که مدیر در آن بدون دستور، گوشی وصل یا قطع می‌کند. آن را پشت دسترسی مدیر بگذارید که اینجا `ManageShop` است:
 
 </div>
 
+```go
+// routes/web.go
+route.Prefix("/admin/phones").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.PhonesPage)
+```
+
+```rust
+// src/routes/web.rs
+route
+    .prefix("/admin/phones")
+    .middleware(Authenticate)
+    .middleware(ManageShop)
+    .group(laravel_card_to_card::phones_page);
+```
+
 ```php
+// routes/web.php
 use Negahi\CardToCard\Phones;
 
 Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('admin/phones'));
@@ -94,7 +196,7 @@ Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('a
 
 <div dir="rtl">
 
-**هر کس این صفحه را باز کند می‌تواند پرداخت‌ها را تأیید کند.** اگر مشتری‌ها هم در سایت حساب دارند، `auth` به‌تنهایی کافی نیست.
+**هر کس این صفحه را باز کند می‌تواند پرداخت‌ها را تأیید کند.** اگر مشتری‌ها هم در سایت حساب دارند، ورود به حساب به‌تنهایی کافی نیست.
 
 <p><img src="docs/images/connect-page.webp" alt="صفحه‌ی اتصال با کد QR، آدرس و کد" width="560"></p>
 
@@ -105,6 +207,29 @@ Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('a
 لینک را خودتان بسازید و هر بخشش را که خواستید نشان دهید:
 
 </div>
+
+```go
+link, err := cardtocard.Pair(r, "گوشی فروشگاه")
+if err != nil {
+	return web.Fail(err)
+}
+
+link.QR()  // کد QR به شکل SVG
+link.URL() // لینکی که برنامه را روی همان گوشی باز می‌کند
+link.Code  // برای نوشتن در برنامه، همراه link.Address
+
+return web.JSON(link).WithHeader("Cache-Control", "no-store") // همه‌ی این‌ها و expires_at
+```
+
+```rust
+let link = laravel_card_to_card::pair("گوشی فروشگاه").await?;
+
+link.qr()?; // کد QR به شکل SVG
+link.url(); // لینکی که برنامه را روی همان گوشی باز می‌کند
+link.code;  // برای نوشتن در برنامه، همراه link.address
+
+Ok(Json(link).with_header("cache-control", "no-store").into_response()) // همه‌ی این‌ها و expires_at
+```
 
 ```php
 $link = app(Phones::class)->link('گوشی فروشگاه');
@@ -118,21 +243,56 @@ return response()->json($link)->header('Cache-Control', 'no-store'); // همه�
 
 <div dir="rtl">
 
-لینک یک بار و تا ۱۰ دقیقه کار می‌کند. با `app(Phones::class)->connected($link->phone)` می‌فهمید که گوشی وصل شده است.
+لینک یک بار و تا ۱۰ دقیقه کار می‌کند. تابع `Connected` در Go، `connected` در Rust و `app(Phones::class)->connected($link->phone)` در PHP می‌گویند که گوشی وصل شده است یا نه.
 
 <a name="look"></a>
 
 ### تغییر ظاهر
 
-دستور `php artisan vendor:publish --tag=card-to-card-views` هر دو صفحه را در `resources/views/vendor/card-to-card` می‌گذارد تا تغییرشان دهید یا از آن‌ها ایده بگیرید: `pay.blade.php` برای مشتری و `phones.blade.php` برای مدیر. رنگ‌ها بالای هر فایل هستند.
+نسخه‌ی خودتان از هر صفحه را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید: `pay` برای مشتری و `phones` برای مدیر.
+
+- **Go:** دستور `laravel vendor:publish card-to-card pay` فایل `pay.html` را کپی می‌کند.
+- **Rust:** فایل `pay.html` را از [صفحه‌های کریت](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views) کپی کنید.
+- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل‌های `pay.blade.php` و `phones.blade.php` را کپی می‌کند.
 
 <a name="pay"></a>
 
 ## گرفتن پرداخت
 
-شروع و بازگشت مثل [هر درگاه دیگر](https://github.com/spirket/laravel-pardakht#take-a-payment) است، با `gateway: 'card-to-card'`:
+شروع و بازگشت مثل [هر درگاه دیگر](https://github.com/spirket/laravel-pardakht#take-a-payment) است، با درگاه `card-to-card`:
 
 </div>
+
+```go
+payment, err := pardakht.Start(r, pardakht.Order{
+	ID:          rand.Text(), // برای هر تلاش یک id جدید
+	Amount:      pardakht.Toman(250_000),
+	CallbackURL: back,
+	Gateway:     "card-to-card",
+})
+if err != nil {
+	return web.Fail(err)
+}
+if err := model.Update(r, &order, db.Values{"payment": payment}); err != nil {
+	return web.Fail(err)
+}
+
+return pardakht.Redirect(payment)
+```
+
+```rust
+let payment = laravel_pardakht::start(laravel_pardakht::Order {
+    id: Uuid::now_v7().to_string(), // برای هر تلاش یک id جدید
+    amount: Money::toman(250_000),
+    callback_url: route!(callback, order.id)?,
+    gateway: "card-to-card".to_owned(),
+    ..Default::default()
+})
+.await?;
+update!(order { payment: Some(Json(payment.clone())) }).await?;
+
+Ok(redirect(&payment))
+```
 
 ```php
 use Negahi\Pardakht\Facades\Pardakht;
@@ -163,6 +323,37 @@ return Pardakht::redirect($payment);
 مشتری ممکن است قبل از تأیید واریز صفحه را ببندد. پس سفارش را در این رویداد هم تحویل دهید:
 
 </div>
+
+```go
+// listeners/deliver_order.go
+func DeliverOrder(ctx context.Context, event cardtocard.PaymentConfirmed) error {
+	// event.PaymentID همان id است که به pardakht.Start دادید.
+	order, err := model.Query[models.Order]().WhereEq("payment->id", event.PaymentID).First(ctx)
+	if err != nil {
+		return err
+	}
+	payment, err := pardakht.Verify(ctx, order.Payment.V, nil)
+	if err != nil {
+		return err
+	}
+	// پرداخت را ذخیره کنید و سفارش را یک بار تحویل دهید.
+}
+```
+
+```rust
+// src/listeners/deliver_order.rs
+#[listener]
+pub async fn deliver_order(event: Event<PaymentConfirmed>) -> laravel::Result<()> {
+    // event.payment_id همان id است که به laravel_pardakht::start دادید.
+    let order = Order::query()
+        .filter(Order::payment.path("id").eq(event.payment_id.as_str()))
+        .first_or_fail()
+        .await?;
+    let started = order.payment.as_deref().cloned().unwrap_or_default();
+    let payment = verify(&started, None).await?;
+    // پرداخت را ذخیره کنید و سفارش را یک بار تحویل دهید.
+}
+```
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -230,7 +421,7 @@ Event::listen(function (PaymentConfirmed $event) {
 | `CARD_TO_CARD_APP_URL` | صفحه‌ی برنامه در همین راهنما | لینک دانلود برنامه در صفحه‌ی مدیر |
 | `CARD_TO_CARD_PATH` | `card-to-card` | آدرس صفحه‌ی پرداخت در سایت شما |
 
-کارت‌ها و الگوی پیامک‌های غیرمعمول در `config/card-to-card.php` هستند، بعد از `php artisan vendor:publish --tag=card-to-card-config`.
+کارت‌های دیگر و الگوی پیامک‌های غیرمعمول، مثل [بیش از یک کارت](#cards)، در کد تنظیم می‌شوند: `Cards` و `SMSPatterns` در Go، و `cards` و `sms_patterns` در Rust و در `config/card-to-card.php`.
 
 <a name="safety"></a>
 
@@ -240,14 +431,15 @@ Event::listen(function (PaymentConfirmed $event) {
 - از پیامک واریز فقط مبلغ، زمان، فرستنده و درست بودن موجودی به سایت شما می‌رود. پیامک‌های دیگر از گوشی بیرون نمی‌روند.
 - برنامه با الگو، یا اثر انگشت و چهره‌ی گوشی، باز می‌شود و یک دقیقه بعد از خروج قفل می‌شود. این قفل فقط برنامه را می‌بندد. پیامک‌های بانک در برنامه‌ی پیامک گوشی هم هستند، پس خود گوشی را هم قفل کنید.
 - شماره‌ی فرستنده‌ی پیامک را می‌شود جعل کرد. برای همین اگر موجودی پیامک با پیامک قبلی نخواند، پرداخت منتظر فروشنده می‌ماند. برای اینکه مبلغ‌های زیاد همیشه دستی تأیید شوند، `CARD_TO_CARD_REVIEW_ABOVE` را تنظیم کنید.
-- گوشی گم‌شده را با `php artisan card-to-card:phones --revoke=1` یا در صفحه‌ی مدیر قطع کنید.
+- گوشی گم‌شده را با دستور `card-to-card:phones --revoke=1` یا در صفحه‌ی مدیر قطع کنید.
 
 <a name="notes"></a>
 
 ## خوب است بدانید
 
 - تست‌ها با پیامک‌هایی انجام شده‌اند که از روی شکل معمول پیامک بانک‌های ایران نوشته شده‌اند. هنوز پیامک واقعی هیچ بانکی امتحان نشده است.
-- برنامه برای اندروید است. برنامه‌ی آیفون و نسخه‌ی Laravel Go و Laravel Rust در برنامه‌ی کار هستند. عکس رسید مشتری، فهرست پرداخت‌ها با فیلتر و گزارش ماهانه هم همین‌طور.
+- برنامه برای اندروید است. برنامه‌ی آیفون در برنامه‌ی کار است. عکس رسید مشتری، فهرست پرداخت‌ها با فیلتر و گزارش ماهانه هم همین‌طور.
+- هر سه زبان جدول‌ها و صفحه‌ی پرداخت یکسانی دارند و برنامه‌ی گوشی با هر سه کار می‌کند.
 - پکیج متن‌باز است. برنامه‌ی گوشی رایگان است و کد آن عمومی نیست.
 - برای کار روی خود پکیج، [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md) را بخوانید.
 

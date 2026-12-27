@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-code="rust">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"گرفتن پرداخت کارت به کارت در لاراول","description":"شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.","inLanguage":"fa","url":"https://spirket.github.io/laravel-card-to-card/fa/pay/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/fa/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/fa/"},{"@type":"ListItem","position":2,"name":"گرفتن پرداخت کارت به کارت در لاراول","item":"https://spirket.github.io/laravel-card-to-card/fa/pay/"}]}]}</script>
   <link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../../fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../../style.css?v=b7fb02ea">
+  <link rel="stylesheet" href="../../style.css?v=d0f98285">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; } catch {}</script>
-  <script src="../../site.js?v=b7fb02ea" defer></script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
+  <script src="../../site.js?v=d0f98285" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">رفتن به محتوا</a>
@@ -49,6 +49,7 @@
   </header>
   <div class="columns">
     <aside id="menu">
+      <div class="code-in"><span>زبان کد</span><div class="switch" role="group" aria-label="زبان کد" dir="ltr"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div></div>
       <p class="ways"><a class="all" href="https://spirket.github.io/fa/packages/"><svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>همهٔ پکیج‌ها</a><a class="other" href="../../pay/" lang="en" hreflang="en"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#c8102e" stroke-width="1.3" d="m0 0 24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5.4" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3.2" d="M12 0v16M0 8h24"/></svg>English</a></p>
       <nav aria-label="راهنما">
         <strong>شروع</strong><ul><li><a href="../install/">نصب</a></li><li><a href="../app/">برنامه‌ی گوشی</a></li><li><a href="../connect/">اتصال گوشی</a></li></ul>
@@ -62,8 +63,31 @@
       <p class="lead">شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.</p>
       
       <div class="text">
-<p>شروع و بازگشت مثل <a href="https://github.com/spirket/laravel-pardakht#take-a-payment">هر درگاه دیگر</a> است، با <code dir="ltr">gateway: &#39;card-to-card&#39;</code>:</p>
-<figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Pardakht</span>;
+<p>شروع و بازگشت مثل <a href="https://github.com/spirket/laravel-pardakht#take-a-payment">هر درگاه دیگر</a> است، با درگاه <code dir="ltr">card-to-card</code>:</p>
+<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">payment</span> = laravel_pardakht::<span class="hljs-title function_ invoke__">start</span>(laravel_pardakht::Order {
+    id: Uuid::<span class="hljs-title function_ invoke__">now_v7</span>().<span class="hljs-title function_ invoke__">to_string</span>(), <span class="hljs-comment">// <bdi dir="rtl">برای هر تلاش یک id جدید</bdi></span>
+    amount: Money::<span class="hljs-title function_ invoke__">toman</span>(<span class="hljs-number">250_000</span>),
+    callback_url: route!(callback, order.id)?,
+    gateway: <span class="hljs-string">&quot;card-to-card&quot;</span>.<span class="hljs-title function_ invoke__">to_owned</span>(),
+    ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
+})
+.<span class="hljs-keyword">await</span>?;
+update!(order { payment: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-title function_ invoke__">Json</span>(payment.<span class="hljs-title function_ invoke__">clone</span>())) }).<span class="hljs-keyword">await</span>?;
+
+<span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-title function_ invoke__">redirect</span>(&amp;payment))</code></pre><pre class="go" tabindex="0"><code dir="ltr">payment, err := pardakht.Start(r, pardakht.Order{
+	ID:          rand.Text(), <span class="hljs-comment">// <bdi dir="rtl">برای هر تلاش یک id جدید</bdi></span>
+	Amount:      pardakht.Toman(<span class="hljs-number">250_000</span>),
+	CallbackURL: back,
+	Gateway:     <span class="hljs-string">&quot;card-to-card&quot;</span>,
+})
+<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+	<span class="hljs-keyword">return</span> web.Fail(err)
+}
+<span class="hljs-keyword">if</span> err := model.Update(r, &amp;order, db.Values{<span class="hljs-string">&quot;payment&quot;</span>: payment}); err != <span class="hljs-literal">nil</span> {
+	<span class="hljs-keyword">return</span> web.Fail(err)
+}
+
+<span class="hljs-keyword">return</span> pardakht.Redirect(payment)</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Pardakht</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Money</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Order</span> <span class="hljs-keyword">as</span> <span class="hljs-title">PaymentOrder</span>;
 
@@ -81,7 +105,28 @@
 
 <h2 id="deliver"><a href="#deliver">تحویل سفارش</a></h2>
 <p>مشتری ممکن است قبل از تأیید واریز صفحه را ببندد. پس سفارش را در این رویداد هم تحویل دهید:</p>
-<figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Illuminate</span>\<span class="hljs-title">Support</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Event</span>;
+<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/listeners/deliver_order.rs"><code dir="ltr"><span class="hljs-meta">#[listener]</span>
+<span class="hljs-keyword">pub</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">deliver_order</span>(event: Event&lt;PaymentConfirmed&gt;) <span class="hljs-punctuation">-&gt;</span> laravel::<span class="hljs-type">Result</span>&lt;()&gt; {
+    <span class="hljs-comment">// <bdi dir="rtl">event.payment_id همان id است که به laravel_pardakht::start دادید.</bdi></span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">order</span> = Order::<span class="hljs-title function_ invoke__">query</span>()
+        .<span class="hljs-title function_ invoke__">filter</span>(Order::payment.<span class="hljs-title function_ invoke__">path</span>(<span class="hljs-string">&quot;id&quot;</span>).<span class="hljs-title function_ invoke__">eq</span>(event.payment_id.<span class="hljs-title function_ invoke__">as_str</span>()))
+        .<span class="hljs-title function_ invoke__">first_or_fail</span>()
+        .<span class="hljs-keyword">await</span>?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">started</span> = order.payment.<span class="hljs-title function_ invoke__">as_deref</span>().<span class="hljs-title function_ invoke__">cloned</span>().<span class="hljs-title function_ invoke__">unwrap_or_default</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">payment</span> = <span class="hljs-title function_ invoke__">verify</span>(&amp;started, <span class="hljs-literal">None</span>).<span class="hljs-keyword">await</span>?;
+    <span class="hljs-comment">// <bdi dir="rtl">پرداخت را ذخیره کنید و سفارش را یک بار تحویل دهید.</bdi></span>
+}</code></pre><pre class="go" tabindex="0" data-file="listeners/deliver_order.go"><code dir="ltr"><span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">DeliverOrder</span><span class="hljs-params">(ctx context.Context, event cardtocard.PaymentConfirmed)</span></span> <span class="hljs-type">error</span> {
+	<span class="hljs-comment">// <bdi dir="rtl">event.PaymentID همان id است که به pardakht.Start دادید.</bdi></span>
+	order, err := model.Query[models.Order]().WhereEq(<span class="hljs-string">&quot;payment-&gt;id&quot;</span>, event.PaymentID).First(ctx)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		<span class="hljs-keyword">return</span> err
+	}
+	payment, err := pardakht.Verify(ctx, order.Payment.V, <span class="hljs-literal">nil</span>)
+	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+		<span class="hljs-keyword">return</span> err
+	}
+	<span class="hljs-comment">// <bdi dir="rtl">پرداخت را ذخیره کنید و سفارش را یک بار تحویل دهید.</bdi></span>
+}</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Illuminate</span>\<span class="hljs-title">Support</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Event</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">CardToCard</span>\<span class="hljs-title">Events</span>\<span class="hljs-title">PaymentConfirmed</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">Pardakht</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">Pardakht</span>\<span class="hljs-title">Payment</span>;

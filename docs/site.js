@@ -3,9 +3,43 @@
 const root = document.documentElement;
 const persian = root.lang === "fa";
 
+// The language of the code
+
+function show(language) {
+  root.dataset.code = language;
+  for (const button of document.querySelectorAll("button[data-code]")) {
+    button.setAttribute("aria-pressed", button.dataset.code === language);
+  }
+}
+
+function remember(language) {
+  try {
+    localStorage.setItem("code", language);
+  } catch {}
+}
+
+show(root.dataset.code);
+
+// A link that ends in ?code=php opens the page in that language.
+if (new URLSearchParams(location.search).has("code")) {
+  remember(root.dataset.code);
+  history.replaceState(null, "", location.pathname + location.hash);
+}
+
+document.addEventListener("click", ({ target }) => {
+  if (!target.matches("button[data-code]")) return;
+  // What is being read stays where it is while the code above it changes.
+  const read = [...document.querySelectorAll(".text > *, main > section, footer")].find((part) => part.getBoundingClientRect().bottom > 80);
+  const { top } = read.getBoundingClientRect();
+  show(target.dataset.code);
+  if (scrollY) scrollBy({ top: read.getBoundingClientRect().top - top, behavior: "instant" });
+  remember(target.dataset.code);
+});
+
 document.addEventListener("click", ({ target }) => {
   const copy = target.closest(".copy");
-  if (copy) copied(copy, copy.parentElement.querySelector("code").innerText);
+  const code = copy?.parentElement;
+  if (copy) copied(copy, (code.querySelector(`pre.${root.dataset.code}`) ?? code.querySelector("pre")).innerText);
 });
 
 async function copied(button, text) {

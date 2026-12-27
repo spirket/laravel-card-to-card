@@ -17,5 +17,5 @@ Each one has a variable in `.env`:
 | `CARD_TO_CARD_APP_URL` | The guide's page about the app | Where your admin page sends a manager to download the app |
 | `CARD_TO_CARD_PATH` | `card-to-card` | Where the payment page is on your site |
 
-The names of the cards and the patterns for an unusual SMS are in `config/card-to-card.php`, after `php artisan vendor:publish --tag=card-to-card-config`.
+The other cards and the patterns for an unusual SMS are set in code, as in [more than one card](../install/#cards): `Cards` and `SMSPatterns` in Go, `cards` and `sms_patterns` in Rust, and `cards` and `sms_patterns` in `config/card-to-card.php`.
 

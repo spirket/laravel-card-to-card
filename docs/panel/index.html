@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-code="rust">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Connect phones from your admin panel","description":"A ready page for the manager, or a link and a QR code for a page of your own.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/panel/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Connect phones from your admin panel","item":"https://spirket.github.io/laravel-card-to-card/panel/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=b7fb02ea">
+  <link rel="stylesheet" href="../style.css?v=d0f98285">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; } catch {}</script>
-  <script src="../site.js?v=b7fb02ea" defer></script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
+  <script src="../site.js?v=d0f98285" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">Skip to content</a>
@@ -49,6 +49,7 @@
   </header>
   <div class="columns">
     <aside id="menu">
+      <div class="code-in"><span>Code in</span><div class="switch" role="group" aria-label="Code in" dir="ltr"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div></div>
       <p class="ways"><a class="all" href="https://spirket.github.io/packages/"><svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>All packages</a><a class="other" href="../fa/panel/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a></p>
       <nav aria-label="Guide">
         <strong>Get started</strong><ul><li><a href="../install/">Install</a></li><li><a href="../app/">The app</a></li><li><a href="../connect/">Connect the phone</a></li></ul>
@@ -62,27 +63,51 @@
       <p class="lead">A ready page for the manager, or a link and a QR code for a page of your own.</p>
       <details class="jump"><summary>On this page</summary><ul><li><a href="#own-page">A page of your own</a></li><li><a href="#look">Change the look</a></li></ul></details>
       <div class="text">
-<p>The package has a page where a manager connects phones and cuts them off, without the command line. Add it behind your own check:</p>
-<figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">CardToCard</span>\<span class="hljs-title">Phones</span>;
+<p>The package has a page where a manager connects phones and cuts them off, without the command line. Add it behind your own check, here <code dir="ltr">ManageShop</code>:</p>
+<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/routes/web.rs"><code dir="ltr">route
+    .<span class="hljs-title function_ invoke__">prefix</span>(<span class="hljs-string">&quot;/admin/phones&quot;</span>)
+    .<span class="hljs-title function_ invoke__">middleware</span>(Authenticate)
+    .<span class="hljs-title function_ invoke__">middleware</span>(ManageShop)
+    .<span class="hljs-title function_ invoke__">group</span>(laravel_card_to_card::phones_page);</code></pre><pre class="go" tabindex="0" data-file="routes/web.go"><code dir="ltr">route.Prefix(<span class="hljs-string">&quot;/admin/phones&quot;</span>).Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.PhonesPage)</code></pre><pre class="php" tabindex="0" data-file="routes/web.php"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">CardToCard</span>\<span class="hljs-title">Phones</span>;
 
 <span class="hljs-title class_">Route</span>::<span class="hljs-title function_ invoke__">middleware</span>([<span class="hljs-string">&#x27;auth&#x27;</span>, <span class="hljs-string">&#x27;can:manage-shop&#x27;</span>])-&gt;<span class="hljs-title function_ invoke__">group</span>(fn () =&gt; <span class="hljs-title class_">Phones</span>::<span class="hljs-title function_ invoke__">routes</span>(<span class="hljs-string">&#x27;admin/phones&#x27;</span>));</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <blockquote>
-<p>Whoever opens this page can confirm payments. <code dir="ltr">auth</code> alone isn&#39;t enough when your customers have accounts too.</p>
+<p>Whoever opens this page can confirm payments. A login alone isn&#39;t enough when your customers have accounts too.</p>
 </blockquote>
 <p><img loading="lazy" src="../images/connect-page.webp" alt="The page with the QR code, the address, and the code" width="560"></p>
 
 <h2 id="own-page"><a href="#own-page">A page of your own</a></h2>
 <p>Make the link yourself, and show what you want of it:</p>
-<figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-variable">$link</span> = <span class="hljs-title function_ invoke__">app</span>(<span class="hljs-title class_">Phones</span>::<span class="hljs-variable language_">class</span>)-&gt;<span class="hljs-title function_ invoke__">link</span>(<span class="hljs-string">&#x27;Shop phone&#x27;</span>);
+<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">link</span> = laravel_card_to_card::<span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&quot;Shop phone&quot;</span>).<span class="hljs-keyword">await</span>?;
+
+link.<span class="hljs-title function_ invoke__">qr</span>()?; <span class="hljs-comment">// the QR code, as SVG</span>
+link.<span class="hljs-title function_ invoke__">url</span>(); <span class="hljs-comment">// card-to-card://pair?…, which opens the app on the phone itself</span>
+link.code;  <span class="hljs-comment">// to type in the app, with link.address</span>
+
+<span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-title function_ invoke__">Json</span>(link).<span class="hljs-title function_ invoke__">with_header</span>(<span class="hljs-string">&quot;cache-control&quot;</span>, <span class="hljs-string">&quot;no-store&quot;</span>).<span class="hljs-title function_ invoke__">into_response</span>()) <span class="hljs-comment">// all of them, and expires_at</span></code></pre><pre class="go" tabindex="0"><code dir="ltr">link, err := cardtocard.Pair(r, <span class="hljs-string">&quot;Shop phone&quot;</span>)
+<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> {
+	<span class="hljs-keyword">return</span> web.Fail(err)
+}
+
+link.QR()  <span class="hljs-comment">// the QR code, as SVG</span>
+link.URL() <span class="hljs-comment">// card-to-card://pair?…, which opens the app on the phone itself</span>
+link.Code  <span class="hljs-comment">// to type in the app, with link.Address</span>
+
+<span class="hljs-keyword">return</span> web.JSON(link).WithHeader(<span class="hljs-string">&quot;Cache-Control&quot;</span>, <span class="hljs-string">&quot;no-store&quot;</span>) <span class="hljs-comment">// all of them, and expires_at</span></code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-variable">$link</span> = <span class="hljs-title function_ invoke__">app</span>(<span class="hljs-title class_">Phones</span>::<span class="hljs-variable language_">class</span>)-&gt;<span class="hljs-title function_ invoke__">link</span>(<span class="hljs-string">&#x27;Shop phone&#x27;</span>);
 
 <span class="hljs-variable">$link</span>-&gt;<span class="hljs-title function_ invoke__">qr</span>();   <span class="hljs-comment">// the QR code, as SVG</span>
 <span class="hljs-variable">$link</span>-&gt;<span class="hljs-title function_ invoke__">url</span>();  <span class="hljs-comment">// card-to-card://pair?…, which opens the app on the phone itself</span>
 <span class="hljs-variable">$link</span>-&gt;code;   <span class="hljs-comment">// to type in the app, with $link-&gt;address</span>
 
 <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">response</span>()-&gt;<span class="hljs-title function_ invoke__">json</span>(<span class="hljs-variable">$link</span>)-&gt;<span class="hljs-title function_ invoke__">header</span>(<span class="hljs-string">&#x27;Cache-Control&#x27;</span>, <span class="hljs-string">&#x27;no-store&#x27;</span>); <span class="hljs-comment">// all of them, and expires_at</span></code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>It works once, for 10 minutes. <code dir="ltr">app(Phones::class)-&gt;connected($link-&gt;phone)</code> tells you when the phone has used it.</p>
+<p>It works once, for 10 minutes. <code dir="ltr">Connected</code> in Go, <code dir="ltr">connected</code> in Rust, and <code dir="ltr">app(Phones::class)-&gt;connected($link-&gt;phone)</code> in PHP tell you when the phone has used it.</p>
 <h2 id="look"><a href="#look">Change the look</a></h2>
-<p><code dir="ltr">php artisan vendor:publish --tag=card-to-card-views</code> copies both pages to <code dir="ltr">resources/views/vendor/card-to-card</code>, to change or to take ideas from: <code dir="ltr">pay.blade.php</code> for the customer, and <code dir="ltr">phones.blade.php</code> for the manager. Their colours are at the top of each file.</p>
+<p>Put your own copy of a page in <code dir="ltr">resources/views/vendor/card-to-card</code>, and it takes the place of the package&#39;s page: <code dir="ltr">pay</code> for the customer, and <code dir="ltr">phones</code> for the manager.</p>
+<ul>
+<li><strong>Go:</strong> <code dir="ltr">laravel vendor:publish card-to-card pay</code> copies <code dir="ltr">pay.html</code>.</li>
+<li><strong>Rust:</strong> copy <code dir="ltr">pay.html</code> from the <a href="https://github.com/spirket/laravel-card-to-card/tree/main/rust/views">views of the crate</a>.</li>
+<li><strong>PHP:</strong> <code dir="ltr">php artisan vendor:publish --tag=card-to-card-views</code> copies <code dir="ltr">pay.blade.php</code> and <code dir="ltr">phones.blade.php</code>.</li>
+</ul>
 
       </div>
       <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../match/"><span>Previous</span><strong>How a deposit is matched</strong></a><a class="next" href="../daily/"><span>Next</span><strong>Every day in the app</strong></a></nav>

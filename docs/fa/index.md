@@ -1,11 +1,11 @@
-# کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card
+# کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card
 
-پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.
+پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.
 
 بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.
 
 - [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
-- [نصب پکیج در لاراول](https://spirket.github.io/laravel-card-to-card/fa/install/index.md): درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.
+- [نصب پکیج در لاراول PHP، Go یا Rust](https://spirket.github.io/laravel-card-to-card/fa/install/index.md): درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.
 - [نصب برنامه روی گوشی](https://spirket.github.io/laravel-card-to-card/fa/app/index.md): فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.
 - [اتصال گوشی به سایت](https://spirket.github.io/laravel-card-to-card/fa/connect/index.md): یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.
 - [گرفتن پرداخت کارت به کارت در لاراول](https://spirket.github.io/laravel-card-to-card/fa/pay/index.md): شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.
