@@ -228,8 +228,10 @@ final class CardToCard
             'id' => (int) $row->id,
             'order' => $row->payment_id,
             'card' => $row->card,
+            'amount' => (int) $row->amount,
             'payable' => (int) $row->payable,
             'started_at' => (int) $row->started_at,
+            'expires_at' => (int) $row->expires_at,
             'claimed' => $row->claimed_at !== null,
             'paid_at' => $row->paid_at === null ? null : (int) $row->paid_at,
         ];

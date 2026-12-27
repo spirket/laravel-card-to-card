@@ -7,6 +7,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Negahi\CardToCard\CardToCard;
 use stdClass;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** The page where the customer sees the card and the amount, and waits for the bank's SMS. */
 final class PageController
@@ -20,6 +21,7 @@ final class PageController
             'card' => $card,
             'shop' => $this->cardToCard()->settings->shop,
             'rials' => (int) $payment->payable,
+            'same' => self::same((int) $payment->amount, (int) $payment->payable),
             'state' => $this->state($payment),
             'back' => $this->back($payment),
             'statusUrl' => route('card-to-card.status', $token),
@@ -29,6 +31,15 @@ final class PageController
             'X-Robots-Tag' => 'noindex',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'same-origin',
+        ]);
+    }
+
+    /** The page's own fonts, with only the letters that it needs. */
+    public function font(string $font): BinaryFileResponse
+    {
+        return new BinaryFileResponse(dirname(__DIR__, 2)."/resources/fonts/$font.woff2", 200, [
+            'Content-Type' => 'font/woff2',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
     }
 
@@ -57,6 +68,18 @@ final class PageController
             'claimed' => $payment->claimed_at !== null,
             'seconds_left' => max(0, (int) $payment->expires_at - now()->getTimestamp()),
         ];
+    }
+
+    /** The start of the written amount that is the same as the order's. The digits after it make the payment known. */
+    private static function same(int $amount, int $payable): string
+    {
+        $ordered = number_format($amount);
+        $written = number_format($payable);
+        if (strlen($ordered) !== strlen($written)) {
+            return '';
+        }
+
+        return substr($written, 0, strspn($ordered ^ $written, "\0"));
     }
 
     /** The shop's own address, with the token by which verify() knows the payment. */

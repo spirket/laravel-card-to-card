@@ -102,8 +102,8 @@ final class PhoneTest extends TestCase
         $path = parse_url($payment->redirectUrl, PHP_URL_PATH);
 
         $this->get($payment->redirectUrl)->assertOk()
-            ->assertSee('6037 9912 3456 7893')
-            ->assertSee(number_format((int) $payment->meta['payable']))
+            ->assertSee('۶۰۳۷ ۹۹۱۲ ۳۴۵۶ ۷۸۹۳')
+            ->assertSee('data-copy="'.$payment->meta['payable'].'"', false)
             ->assertSee('https://shop.test/callback?order=7&amp;card-to-card='.$payment->token, false)
             ->assertHeader('X-Frame-Options', 'DENY');
         $this->getJson("$path/status")->assertJson(['paid' => false, 'claimed' => false]);
