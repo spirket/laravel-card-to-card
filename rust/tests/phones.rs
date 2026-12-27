@@ -308,7 +308,6 @@ async fn the_settings_are_checked() {
         ("has no holder", "CARD_TO_CARD_HOLDER", " "),
         ("reserve_for", "CARD_TO_CARD_RESERVE_MINUTES", "5"),
         ("max_extra", "CARD_TO_CARD_MAX_EXTRA", "0"),
-        ("set CARD_TO_CARD", "CARD_TO_CARD_CARD", ""),
     ] {
         let result = Application::configure()
             .for_testing(env!("CARGO_MANIFEST_DIR"))

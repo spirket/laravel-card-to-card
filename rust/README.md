@@ -15,6 +15,8 @@ CARD_TO_CARD_HOLDER="سارا احمدی"
 CARD_TO_CARD_BANK="بانک ملی"
 ```
 
+The manager can also add cards in your admin panel, with `cards_page`.
+
 Then install the [app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk) on the phone that gets the bank's SMS, and connect it with `laravel card-to-card:pair "Shop phone"`.
 
 This is a first version for trying out. It hasn't been used yet with a real bank SMS on a real phone, so begin with small payments to your own card.

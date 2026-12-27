@@ -85,7 +85,9 @@ CARD_TO_CARD_LOGO=https://shop.example/logo.png
 
 ### بیش از یک کارت
 
-در `.env` یک کارت جا می‌شود. برای کارت‌های بیشتر، در تنظیمات یک فهرست بنویسید: هر کارت یک سطر، با یک نام کوتاه که هیچ‌وقت عوض نمی‌شود. این فهرست جای کارت `.env` را می‌گیرد:
+در `.env` یک کارت جا می‌شود. کارت‌های بیشتر را مدیر فروشگاه می‌تواند [از پنل مدیریت](#panel-cards) اضافه کند، به هر تعداد و بدون تغییر کد. در این حالت به کارت `.env` هم نیازی نیست.
+
+یا در تنظیمات یک فهرست بنویسید: هر کارت یک سطر، با یک نام کوتاه که هیچ‌وقت عوض نمی‌شود. این فهرست جای کارت `.env` را می‌گیرد:
 
 </div>
 
@@ -221,11 +223,50 @@ Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('a
 
 <p><img src="docs/images/connect-page.webp" alt="صفحه‌ی اتصال با کد QR، آدرس و کد" width="560"></p>
 
+<a name="panel-cards"></a>
+
+### کارت‌ها در پنل
+
+در این صفحه مدیر کارت اضافه می‌کند، تغییر می‌دهد و برمی‌دارد:
+
+</div>
+
+```go
+// routes/web.go
+route.Prefix("/admin/cards").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.CardsPage)
+```
+
+```rust
+// src/routes/web.rs
+route
+    .prefix("/admin/cards")
+    .middleware(Authenticate)
+    .middleware(ManageShop)
+    .group(laravel_card_to_card::cards_page);
+```
+
+```php
+// routes/web.php
+use Negahi\CardToCard\Cards;
+
+Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Cards::routes('admin/cards'));
+```
+
+<div dir="rtl">
+
+**هر کس این صفحه را باز کند تعیین می‌کند پول مشتری‌ها کجا برود.** فقط مدیرهای فروشگاه را راه بدهید.
+
+<p><img src="docs/images/cards-page.webp" alt="صفحه‌ی کارت‌ها، با فهرست و فرم کارت تازه" width="560"></p>
+
+کارت تازه خودش در برنامه‌ی گوشی پیدا می‌شود و برنامه پیامک بانکش را می‌خواهد. مشتری‌ها کارت را بعد از آن می‌بینند. کارتی که برداشته شود پرداخت تازه‌ای نمی‌گیرد، ولی واریزی که در راه بوده باز هم تأیید می‌شود. کارت‌های `.env` و تنظیمات هم در این فهرست هستند، ولی فقط خودتان می‌توانید آن‌ها را در کد عوض کنید.
+
+برای صفحه‌ی خودتان، در Go از `Cards`، `AddCard`، `ChangeCard` و `RemoveCard`، در Rust از `cards`، `add_card`، `change_card` و `remove_card`، و در PHP از `all`، `add`، `change` و `remove` روی `app(Cards::class)` استفاده کنید.
+
 <a name="own-page"></a>
 
 ### صفحه‌ی خودتان
 
-لینک را خودتان بسازید و هر بخشش را که خواستید نشان دهید:
+لینک اتصال گوشی را خودتان بسازید و هر بخشش را که خواستید نشان دهید:
 
 </div>
 
@@ -270,11 +311,11 @@ return response()->json($link)->header('Cache-Control', 'no-store'); // همه�
 
 ### تغییر ظاهر
 
-نسخه‌ی خودتان از هر صفحه را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید: `pay` برای مشتری و `phones` برای مدیر.
+نسخه‌ی خودتان از هر صفحه را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید: `pay` برای مشتری، و `phones` و `cards` برای مدیر.
 
 - **Go:** دستور `laravel vendor:publish card-to-card pay` فایل `pay.html` را کپی می‌کند.
 - **Rust:** فایل `pay.html` را از [صفحه‌های کریت](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views) کپی کنید.
-- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل‌های `pay.blade.php` و `phones.blade.php` را کپی می‌کند.
+- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل‌های `pay.blade.php`، `phones.blade.php` و `cards.blade.php` را کپی می‌کند.
 
 <a name="pay"></a>
 

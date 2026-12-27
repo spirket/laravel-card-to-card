@@ -77,4 +77,17 @@ var migrations = []db.Migration{{Name: "2026_12_27_000000_create_card_to_card_ta
 		table.String("name").Unique()
 		table.String("value")
 	})
+}}, {Name: "2026_12_29_000000_create_card_to_card_cards_table", Run: func(ctx context.Context) error {
+	// The cards that the manager added. A removed one stays, because a deposit
+	// to it may still come.
+	return schema.Create(ctx, "card_to_card_cards", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("number").Unique()
+		table.String("holder")
+		table.String("bank")
+		table.String("account")
+		table.String("sheba")
+		table.BigInteger("removed_at").Nullable()
+		table.Timestamps()
+	})
 }}}

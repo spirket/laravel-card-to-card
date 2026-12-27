@@ -10,7 +10,9 @@ use laravel::hash::PasswordHash;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
-use laravel_card_to_card::{Card, CardToCard, CardToCardConfig, CardToCardServiceProvider, pair, phones_page};
+use laravel_card_to_card::{
+    Card, CardToCard, CardToCardConfig, CardToCardServiceProvider, cards_page, pair, phones_page,
+};
 use laravel_pardakht::{Callback, Code, Money, Order, PardakhtServiceProvider, Payment, start, verify};
 use p256::ecdsa::signature::Signer;
 use p256::ecdsa::{DerSignature, SigningKey};
@@ -115,6 +117,7 @@ pub fn configure(change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static)
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.prefix("/admin/phones").group(phones_page);
+                route.prefix("/admin/cards").group(cards_page);
             });
         })
         .refresh_database()

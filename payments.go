@@ -553,14 +553,18 @@ func inbox(ctx context.Context) (map[string]any, error) {
 }
 
 // connectedCards returns the cards that have a phone which spoke lately, in
-// the order of the settings.
+// the order of [Cards].
 func connectedCards(ctx context.Context) ([]string, error) {
 	phones, err := Phones(ctx)
 	if err != nil {
 		return nil, err
 	}
+	all, err := Cards(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var cards []string
-	for _, card := range from(ctx).config.Cards {
+	for _, card := range all {
 		if slices.ContainsFunc(phones, func(phone Phone) bool { return phone.Online && slices.Contains(phone.Cards, card.ID) }) {
 			cards = append(cards, card.ID)
 		}

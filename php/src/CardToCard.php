@@ -37,6 +37,7 @@ final class CardToCard
         private readonly Connection $db,
         private readonly Dispatcher $events,
         public readonly Settings $settings,
+        private readonly Cards $cards,
     ) {}
 
     /** Whether a card has a connected phone, so that a payment can start. */
@@ -372,7 +373,7 @@ final class CardToCard
         return array_diff(self::cardsOf($row), $heard) !== [] && $now <= $row->reserved_until + self::CLAIM;
     }
 
-    /** @return list<Card> the cards that have a phone which spoke lately, in the order of the config */
+    /** @return list<Card> the cards that have a phone which spoke lately, in the order of Cards::all() */
     private function connectedCards(): array
     {
         $since = $this->now() - $this->settings->phoneTimeout;
@@ -383,7 +384,7 @@ final class CardToCard
             }
         }
 
-        return array_values(array_filter($this->settings->cards, static fn (Card $card): bool => in_array($card->id, $connected, true)));
+        return array_values(array_filter($this->cards->all(), static fn (Card $card): bool => in_array($card->id, $connected, true)));
     }
 
     /** @return list<stdClass> the paired phones, with their cards as a list */

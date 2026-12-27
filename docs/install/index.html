@@ -91,7 +91,8 @@ laravel.Options{
 <span class="hljs-attr">CARD_TO_CARD_LOGO</span>=https://shop.example/logo.png</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>The logo is optional. Then <a href="../app/">install the app</a> on the phone that gets the bank&#39;s SMS, and <a href="../connect/">connect it</a>. Until then the gateway takes no payment.</p>
 <h2 id="cards"><a href="#cards">More than one card</a></h2>
-<p><code dir="ltr">.env</code> has one card. For more, write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in <code dir="ltr">.env</code>:</p>
+<p><code dir="ltr">.env</code> has one card. For more, the manager can add them <a href="../panel/#panel-cards">in your admin panel</a>, as many as the shop has and without a change in the code. Then you need no card in <code dir="ltr">.env</code>.</p>
+<p>Or write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in <code dir="ltr">.env</code>:</p>
 <figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
     config.section_mut::&lt;CardToCardConfig&gt;().cards = [
         (<span class="hljs-string">&quot;melli&quot;</span>, <span class="hljs-string">&quot;6037991234567893&quot;</span>, <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>),

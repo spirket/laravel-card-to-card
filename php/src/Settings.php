@@ -11,7 +11,7 @@ final class Settings
     public const RESOURCES = __DIR__.'/../../resources';
 
     /**
-     * @param  array<string, Card>  $cards
+     * @param  array<string, Card>  $cards  those of the config. Cards::all() has the manager's too
      * @param  list<string>  $smsPatterns
      */
     public function __construct(
@@ -33,25 +33,23 @@ final class Settings
     {
         $cards = [];
         foreach ($config['cards'] as $id => $card) {
-            $number = preg_replace('/\D/', '', (string) ($card['number'] ?? ''));
-            if ($number === '') {
+            $card = (new Card(
+                (string) $id,
+                (string) ($card['number'] ?? ''),
+                (string) ($card['holder'] ?? ''),
+                (string) ($card['bank'] ?? ''),
+                (string) ($card['account'] ?? ''),
+                (string) ($card['sheba'] ?? ''),
+            ))->cleaned();
+            if ($card->number === '') {
                 continue;
             }
-            if (! Card::valid((string) $number)) {
-                throw new InvalidArgumentException("card-to-card: the number of the card [$id] is wrong. Check each digit, because the customers pay to it.");
+            try {
+                $card->check();
+            } catch (WrongCard $wrong) {
+                throw new InvalidArgumentException("card-to-card, in the card [$id] of the config: {$wrong->getMessage()}.", 0, $wrong);
             }
-            if (trim((string) ($card['holder'] ?? '')) === '') {
-                throw new InvalidArgumentException("card-to-card: the card [$id] has no holder. The customers compare it with what their bank shows.");
-            }
-            $account = trim((string) ($card['account'] ?? ''));
-            if ($account !== '' && preg_match('/^\d([-.\/ ]?\d)*$/D', $account) !== 1) {
-                throw new InvalidArgumentException("card-to-card: the account number of the card [$id] must have only digits, with dots or dashes between them.");
-            }
-            $sheba = Card::cleanSheba((string) ($card['sheba'] ?? ''));
-            if ($sheba !== '' && ! Card::validSheba($sheba)) {
-                throw new InvalidArgumentException("card-to-card: the Sheba of the card [$id] is wrong. Check each digit, because the customers pay to it.");
-            }
-            $cards[(string) $id] = new Card((string) $id, (string) $number, trim((string) $card['holder']), (string) ($card['bank'] ?? ''), $account, $sheba);
+            $cards[$card->id] = $card;
         }
         $minutes = (int) $config['minutes'];
         $reserve = (int) $config['reserve_minutes'];

@@ -2,7 +2,7 @@
 
 return [
     // The cards that customers pay to, by a short name that never changes. A card without a number is off.
-    // With several cards, the customer chooses among those whose phone is connected.
+    // The manager adds more on the page of Cards::routes(). With several cards, the customer chooses among those whose phone is connected.
     // The account number and the Sheba (IBAN) are for customers who would rather transfer to the account.
     'cards' => [
         'main' => [

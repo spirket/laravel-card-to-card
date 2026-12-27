@@ -17,11 +17,14 @@
 //! ```
 //!
 //! A payment starts and is verified as with every other gateway. Listen for [`PaymentConfirmed`] to deliver the order of a
-//! customer who closed the page. [`phones_page`] adds the page that connects a phone.
+//! customer who closed the page. [`phones_page`] adds the page that connects a phone,
+//! and [`cards_page`] the one where a manager adds cards.
 
 #![warn(missing_docs)]
 
 mod card;
+mod cards;
+mod cards_page;
 mod commands;
 mod config;
 mod gateway;
@@ -32,7 +35,9 @@ mod phones;
 mod phones_page;
 mod provider;
 
-pub use card::Card;
+pub use card::{Card, CardError};
+pub use cards::{add_card, cards, change_card, remove_card};
+pub use cards_page::cards_page;
 pub use config::CardToCardConfig;
 pub use gateway::CardToCard;
 pub use payments::{DepositNeedsReview, PaymentConfirmed, automatic, ready, set_automatic};

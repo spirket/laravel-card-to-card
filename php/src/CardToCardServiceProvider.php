@@ -15,10 +15,12 @@ final class CardToCardServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(dirname(__DIR__).'/config/card-to-card.php', 'card-to-card');
 
+        $this->app->scoped(Settings::class, static fn (Application $app): Settings => Settings::fromConfig($app->make('config')->get('card-to-card')));
         $this->app->scoped(CardToCard::class, static fn (Application $app): CardToCard => new CardToCard(
             $app->make('db')->connection(),
             $app->make('events'),
-            Settings::fromConfig($app->make('config')->get('card-to-card')),
+            $app->make(Settings::class),
+            $app->make(Cards::class),
         ));
     }
 
@@ -26,9 +28,10 @@ final class CardToCardServiceProvider extends ServiceProvider
     {
         // After register(), when laravel-pardakht has merged its own gateways.
         $config = $this->app->make('config');
+        Settings::fromConfig($config->get('card-to-card')); // finds what is wrong in it before a customer does
         if ($config->get('pardakht.gateways.card-to-card') === null) {
-            $on = Settings::fromConfig($config->get('card-to-card'))->cards !== [];
-            $config->set('pardakht.gateways.card-to-card', ['driver' => Gateway::class, 'enabled' => $on]);
+            // Without a card or a phone it isn't eligible for any payment, and the manager can add both later.
+            $config->set('pardakht.gateways.card-to-card', ['driver' => Gateway::class, 'enabled' => true]);
         }
 
         RateLimiter::for('card-to-card-pair', static fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));

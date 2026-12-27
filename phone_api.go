@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
 
 	"go.laravel.com/web"
 )
@@ -60,7 +61,18 @@ func answerPhone(r *web.Request) *web.Response {
 	if len(body) > 0 && json.Unmarshal(body, &input) != nil {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "invalid"})
 	}
-	if field := input.wrong(r, action); field != "" {
+	var known []string
+	if action == "sync" || action == "deposits" {
+		if known, err = knownCards(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+	// The phone keeps the SMS of a card that was removed, and must not go silent
+	// for the other cards.
+	if input.Cards != nil && len(input.Cards) <= 50 {
+		input.Cards = slices.DeleteFunc(input.Cards, func(card string) bool { return !slices.Contains(known, card) })
+	}
+	if field := input.wrong(r, action, known); field != "" {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "invalid", "fields": []string{field}})
 	}
 	result, err := input.do(r, phone, action)
@@ -85,28 +97,21 @@ type phoneInput struct {
 var smsID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // wrong returns the first field that the action can't use, or an empty text.
-func (i phoneInput) wrong(ctx context.Context, action string) string {
-	cfg := from(ctx).config
+func (i phoneInput) wrong(ctx context.Context, action string, known []string) string {
 	switch action {
 	case "sync":
 		if i.Cards == nil || len(i.Cards) > 50 {
 			return "cards"
-		}
-		for _, card := range i.Cards {
-			if _, known := cfg.card(card); !known {
-				return "cards"
-			}
 		}
 	case "deposits":
 		if len(i.Deposits) == 0 || len(i.Deposits) > 100 {
 			return "deposits"
 		}
 		for _, d := range i.Deposits {
-			_, known := cfg.card(d.Card)
 			switch {
 			case !smsID.MatchString(d.SMSID):
 				return "sms_id"
-			case !known:
+			case !slices.Contains(known, d.Card):
 				return "card"
 			case d.Sender == "" || len([]rune(d.Sender)) > 50:
 				return "sender"
@@ -196,8 +201,12 @@ func shop(ctx context.Context) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	cards := make([]map[string]string, len(cfg.Cards))
-	for i, card := range cfg.Cards {
+	all, err := Cards(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cards := make([]map[string]string, len(all))
+	for i, card := range all {
 		cards[i] = map[string]string{"id": card.ID, "number": card.masked(), "holder": card.Holder, "bank": card.Bank}
 	}
 

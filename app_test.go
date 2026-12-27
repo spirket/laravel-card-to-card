@@ -67,6 +67,7 @@ func newSite(t *testing.T, change func(*cardtocard.Config), listeners ...laravel
 		},
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			cardtocard.PhonesPage(route.Prefix("/admin/phones"))
+			cardtocard.CardsPage(route.Prefix("/admin/cards"))
 		}},
 	}, laraveltest.RefreshDatabase, laraveltest.Env(map[string]string{"DATABASE_URL": address, "APP_URL": "http://localhost"}))
 	client.TravelTo(noon)

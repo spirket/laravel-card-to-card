@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="robots" content="noindex">
+<title>کارت‌های فروشگاه، {{.Shop}}</title>
+<style>
+@font-face { font-family: Vazirmatn; src: url("{{route "card-to-card.font" "font" "vazirmatn.woff2"}}"); font-weight: 100 900; font-display: swap }
+{{cardToCardStyle "phones"}}
+/* To change the colours, copy this view to resources/views/vendor/card-to-card and add them here. */
+</style>
+</head>
+<body>
+<main>
+<div class="shop">
+{{if .Logo}}
+<img src="{{.Logo}}" alt="" width="44" height="44">
+{{end}}
+<div><h1>{{.Shop}}</h1><p class="small soft">کارت به کارت</p></div>
+</div>
+
+<section id="list">
+<h2>کارت‌هایی که مشتری‌ها به آن‌ها واریز می‌کنند</h2>
+{{if not .Cards}}
+<p class="soft" style="margin: 8px 0 28px">هنوز کارتی نیست، پس مشتری‌ها کارت به کارت را نمی‌بینند.</p>
+{{else}}
+<ul>
+{{range .Cards}}
+<li class="card" data-card="{{.ID}}">
+<span class="dot{{if eq .Phone "online"}} on{{end}}"></span>
+<div><b class="digits">{{.Written}}</b>
+<p class="small">{{.Holder}}{{if .Bank}}، {{.Bank}}{{end}}</p>
+{{if eq .Phone "online"}}
+<p class="small soft">مشتری‌ها آن را می‌بینند</p>
+{{else if eq .Phone "away"}}
+<p class="small off">گوشی‌اش در دسترس نیست، پس مشتری‌ها آن را نمی‌بینند</p>
+{{else}}
+<p class="small off">پیامک بانکش را در برنامه انتخاب کنید تا مشتری‌ها آن را ببینند</p>
+{{end}}
+</div>
+{{if .Changeable}}
+<div class="buttons"><button type="button" class="button plain" data-change>ویرایش</button><button type="button" class="button cut" data-remove>بردار</button></div>
+{{else}}
+<p class="small soft">از تنظیمات سایت</p>
+{{end}}
+</li>
+{{end}}
+</ul>
+{{end}}
+<form id="card" novalidate>
+<h2 id="title">کارت تازه</h2>
+<label for="number">شماره کارت</label>
+<input id="number" class="latin" inputmode="numeric" maxlength="30" autocomplete="off" aria-describedby="fixed number-wrong">
+<p id="fixed" class="small soft" hidden>شماره عوض نمی‌شود. برای شماره دیگر، کارت تازه اضافه کنید.</p>
+<p id="number-wrong" class="small off" role="alert"></p>
+<label for="holder">نام صاحب کارت</label>
+<input id="holder" maxlength="100" autocomplete="off" aria-describedby="holder-wrong">
+<p id="holder-wrong" class="small off" role="alert"></p>
+<label for="bank">بانک</label>
+<input id="bank" maxlength="50" autocomplete="off" aria-describedby="bank-wrong">
+<p id="bank-wrong" class="small off" role="alert"></p>
+<details id="more">
+<summary>شماره حساب و شبا، اگر بخواهید</summary>
+<div>
+<label for="account">شماره حساب</label>
+<input id="account" class="latin" maxlength="40" autocomplete="off" aria-describedby="account-wrong">
+<p id="account-wrong" class="small off" role="alert"></p>
+<label for="sheba">شبا</label>
+<input id="sheba" class="latin" maxlength="40" autocomplete="off" aria-describedby="sheba-wrong">
+<p id="sheba-wrong" class="small off" role="alert"></p>
+</div>
+</details>
+<button class="button main" id="save">افزودن کارت</button>
+<button type="button" class="button" id="cancel" hidden>انصراف</button>
+</form>
+</section>
+
+<section id="added" hidden>
+<h2>کارت اضافه شد</h2>
+<p class="soft" id="added-text" style="margin-top: 8px"></p>
+<div class="buttons"><button type="button" class="button main" id="again">دیدن کارت‌ها</button></div>
+</section>
+<p id="error" class="off" role="alert" style="margin-top: 16px"></p>
+</main>
+
+<script>
+const page = { base: {{.Base}}, token: {{csrfToken}}, cards: {{.Cards}} };
+{{cardToCardScript "cards"}}
+</script>
+</body>
+</html>

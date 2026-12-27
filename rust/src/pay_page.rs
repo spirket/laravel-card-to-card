@@ -6,7 +6,7 @@ use serde_json::json;
 use crate::card;
 use crate::config::settings;
 use crate::payments::{self, StoredPayment, by_token};
-use crate::{NAME, now};
+use crate::{NAME, cards, now};
 
 /// Tells the app that the address is right.
 pub async fn home() -> Json<serde_json::Value> {
@@ -60,9 +60,9 @@ pub async fn show(Params(token): Params<String>) -> laravel::Result<View> {
     let settings = settings().await?;
     let config = &settings.0;
     let shown = payment.cards();
-    // A card that left the settings after the payment started isn't shown.
-    let cards: Vec<_> = config
-        .cards
+    // A card that was removed after the payment started isn't shown.
+    let cards: Vec<_> = cards()
+        .await?
         .iter()
         .filter(|card| shown.contains(&card.id))
         .map(|card| {

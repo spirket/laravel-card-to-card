@@ -59,7 +59,9 @@ The logo is optional. Then [install the app](../app/index.md) on the phone that 
 
 ## More than one card
 
-`.env` has one card. For more, write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in `.env`:
+`.env` has one card. For more, the manager can add them [in your admin panel](../panel/#panel-cards), as many as the shop has and without a change in the code. Then you need no card in `.env`.
+
+Or write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in `.env`:
 
 ```go
 // bootstrap/app.go

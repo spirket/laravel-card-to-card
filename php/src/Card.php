@@ -28,6 +28,44 @@ final class Card
         return substr($this->number, 0, 4).' **** **** '.substr($this->number, -4);
     }
 
+    /** The card without what people write between the digits, which may be Persian ones. */
+    public function cleaned(): self
+    {
+        return new self(
+            $this->id,
+            (string) preg_replace('/\D/', '', self::latin($this->number)),
+            trim($this->holder),
+            trim($this->bank),
+            trim(self::latin($this->account)),
+            self::cleanSheba(self::latin($this->sheba)),
+        );
+    }
+
+    /** @throws WrongCard */
+    public function check(): void
+    {
+        if (! self::valid($this->number)) {
+            throw new WrongCard('number', "the card's number is wrong. Check each digit, because the customers pay to it");
+        }
+        if ($this->holder === '' || mb_strlen($this->holder) > 100) {
+            throw new WrongCard('holder', 'the card has no holder. The customers compare it with what their bank shows');
+        }
+        if (mb_strlen($this->bank) > 50) {
+            throw new WrongCard('bank', "the bank's name is too long");
+        }
+        if ($this->account !== '' && (strlen($this->account) > 40 || preg_match('/^\d([-.\/ ]?\d)*$/D', $this->account) !== 1)) {
+            throw new WrongCard('account', "the card's account number must have only digits, with dots or dashes between them");
+        }
+        if ($this->sheba !== '' && ! self::validSheba($this->sheba)) {
+            throw new WrongCard('sheba', "the card's Sheba is wrong. Check each digit, because the customers pay to it");
+        }
+    }
+
+    private static function latin(string $text): string
+    {
+        return strtr($text, array_combine(mb_str_split('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'), [...range('0', '9'), ...range('0', '9')]));
+    }
+
     /** A Sheba with its IR, and without what people write between the digits. */
     public static function cleanSheba(string $written): string
     {

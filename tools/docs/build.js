@@ -25,7 +25,7 @@ const download = `${repository}/releases/download/app/card-to-card.apk`;
 // The pages, in the order of the "##" headings of both guides, without "License".
 const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
 // The parts of a page that "On this page" lists, in the order of its "###" headings.
-const parts = { install: ["cards", "account"], panel: ["own-page", "look"], pay: ["deliver"] };
+const parts = { install: ["cards", "account"], panel: ["panel-cards", "own-page", "look"], pay: ["deliver"] };
 const guides = { en: "README.md", fa: "README.fa.md" };
 const commands = { go: "go get github.com/spirket/laravel-card-to-card", rust: "cargo add laravel-pardakht laravel-card-to-card", php: "composer require spirket/laravel-card-to-card" };
 

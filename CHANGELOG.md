@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+Run `php artisan migrate`, or `laravel migrate` in Go and Rust, after the update.
+
+- The manager adds, changes, and removes cards on a page of your admin panel, as many as the shop has. Add it with `Cards::routes()` in PHP, `CardsPage` in Go, and `cards_page` in Rust. No card in `.env` is needed then.
+- A new card shows up in the app by itself, and customers see it when the bank's SMS of it is chosen there.
+- A phone that still has the SMS of a card that was removed keeps working for the others. Before, the site refused it until the SMS was forgotten in the app.
+- A site without any card starts, and the gateway takes no payment until it has a card and a phone.
+
 ## 0.4.0
 
 - The package is ready for Laravel Go (`go get github.com/spirket/laravel-card-to-card`) and Laravel Rust (`cargo add laravel-card-to-card`), with the same gateway, payment page, and page for the phones as in PHP. The same app works with all three.

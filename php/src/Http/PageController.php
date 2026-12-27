@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Negahi\CardToCard\Card;
+use Negahi\CardToCard\Cards;
 use Negahi\CardToCard\CardToCard;
 use Negahi\CardToCard\Settings;
 use stdClass;
@@ -18,8 +19,8 @@ final class PageController
     {
         $payment = $this->find($token);
         $settings = $this->cardToCard()->settings;
-        // A card that left the config after the payment started isn't shown.
-        $cards = array_values(array_filter($settings->cards, static fn (Card $card): bool => in_array($card->id, CardToCard::cardsOf($payment), true)));
+        // A card that was removed after the payment started isn't shown.
+        $cards = array_values(array_filter(app(Cards::class)->all(), static fn (Card $card): bool => in_array($card->id, CardToCard::cardsOf($payment), true)));
         if ($cards === []) {
             abort(404);
         }

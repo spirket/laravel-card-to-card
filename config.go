@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"go.laravel.com/config"
@@ -18,7 +17,8 @@ type Config struct {
 	// Cards are the cards that customers pay to. With several, the customer
 	// chooses among those whose phone is connected. CARD_TO_CARD_CARD,
 	// CARD_TO_CARD_HOLDER, CARD_TO_CARD_BANK, CARD_TO_CARD_ACCOUNT, and
-	// CARD_TO_CARD_SHEBA set one, whose ID is main.
+	// CARD_TO_CARD_SHEBA set one, whose ID is main. [Cards] has the manager's
+	// too.
 	Cards []Card
 	// Shop is the name that the payment page and the app show.
 	// CARD_TO_CARD_SHOP sets it, and it is APP_NAME otherwise.
@@ -95,36 +95,17 @@ func readConfig(env *config.Env, change []func(*Config)) (Config, error) {
 // check cleans the cards and returns what is wrong, before a customer pays to
 // a wrong card.
 func (c *Config) check() error {
-	if len(c.Cards) == 0 {
-		return errors.New("card-to-card: set CARD_TO_CARD_CARD and CARD_TO_CARD_HOLDER in .env")
-	}
 	var ids []string
 	c.Cards = slices.Clone(c.Cards)
-	for i := range c.Cards {
-		card := &c.Cards[i]
-		card.Number = strings.Map(func(r rune) rune {
-			if r < '0' || r > '9' {
-				return -1
-			}
-
-			return r
-		}, card.Number)
-		card.Holder = strings.TrimSpace(card.Holder)
-		card.Account = strings.TrimSpace(card.Account)
-		card.Sheba = cleanSheba(card.Sheba)
-		switch {
-		case card.ID == "" || slices.Contains(ids, card.ID):
+	for i, card := range c.Cards {
+		if card.ID == "" || slices.Contains(ids, card.ID) {
 			return fmt.Errorf("card-to-card: each card needs an ID of its own, and %q isn't one", card.ID)
-		case !validCard(card.Number):
-			return fmt.Errorf("card-to-card: the number of the card %q is wrong. Check each digit, because the customers pay to it", card.ID)
-		case card.Holder == "":
-			return fmt.Errorf("card-to-card: the card %q has no holder. The customers compare it with what their bank shows", card.ID)
-		case card.Account != "" && !account.MatchString(card.Account):
-			return fmt.Errorf("card-to-card: the account number of the card %q must have only digits, with dots or dashes between them", card.ID)
-		case card.Sheba != "" && !validSheba(card.Sheba):
-			return fmt.Errorf("card-to-card: the Sheba of the card %q is wrong. Check each digit, because the customers pay to it", card.ID)
 		}
-		ids = append(ids, card.ID)
+		card = card.clean()
+		if err := card.check(); err != nil {
+			return fmt.Errorf("card-to-card, in the card %q of the settings: %w", card.ID, err)
+		}
+		c.Cards[i], ids = card, append(ids, card.ID)
 	}
 	if c.PayFor < time.Minute || c.ReserveFor < c.PayFor {
 		return errors.New("card-to-card: ReserveFor must not be less than PayFor, which must be at least a minute")
@@ -137,13 +118,4 @@ func (c *Config) check() error {
 	}
 
 	return nil
-}
-
-func (c *Config) card(id string) (Card, bool) {
-	i := slices.IndexFunc(c.Cards, func(card Card) bool { return card.ID == id })
-	if i < 0 {
-		return Card{}, false
-	}
-
-	return c.Cards[i], true
 }

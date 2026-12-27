@@ -31,11 +31,11 @@ pub fn phones_page(route: &mut Router) {
 }
 
 /// A second guard, for a site that forgot its own middleware. It can't know which users are managers.
-async fn signed_in(request: &Request) -> laravel::Result<()> {
+pub async fn signed_in(request: &Request) -> laravel::Result<()> {
     laravel::abort_unless(request.authenticated().await?, 403)
 }
 
-fn unstored(data: impl serde::Serialize) -> Response {
+pub fn unstored(data: impl serde::Serialize) -> Response {
     Json(data).with_header("cache-control", "no-store").into_response()
 }
 

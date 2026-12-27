@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Negahi\CardToCard\Card;
+use Negahi\CardToCard\Cards;
 use Negahi\CardToCard\CardToCard;
 use Negahi\CardToCard\Phones;
 
@@ -35,7 +36,8 @@ final class PhoneController
         }
         // Only a sync counts as a word from the phone, because the app sends all earlier deposits before it.
         if ($action === 'sync') {
-            $this->phones()->seen($id, array_values($input['cards']));
+            // The phone keeps the SMS of a card that was removed, and must not go silent for the other cards.
+            $this->phones()->seen($id, array_values(array_intersect($input['cards'], app(Cards::class)->known())));
         }
 
         return match ($action) {
@@ -53,10 +55,10 @@ final class PhoneController
     /** @return array<string, mixed> */
     private function rules(string $action): array
     {
-        $card = ['required', 'string', Rule::in(array_keys($this->cardToCard()->settings->cards))];
+        $card = ['required', 'string', Rule::in(app(Cards::class)->known())];
 
         return match ($action) {
-            'sync' => ['cards' => ['present', 'array', 'max:50'], 'cards.*' => $card],
+            'sync' => ['cards' => ['present', 'array', 'max:50'], 'cards.*' => ['required', 'string', 'max:255']],
             'deposits' => [
                 'deposits' => ['required', 'array', 'max:100'],
                 'deposits.*.sms_id' => ['required', 'string', 'regex:/^[0-9a-f]{64}$/'],
@@ -121,7 +123,7 @@ final class PhoneController
             'logo' => $settings->logo,
             'automatic' => $this->cardToCard()->automatic(),
             'phones' => $this->phones()->all()->count(),
-            'cards' => array_values(array_map(static fn (Card $card): array => ['id' => $card->id, 'number' => $card->masked(), 'holder' => $card->holder, 'bank' => $card->bank], $settings->cards)),
+            'cards' => array_map(static fn (Card $card): array => ['id' => $card->id, 'number' => $card->masked(), 'holder' => $card->holder, 'bank' => $card->bank], app(Cards::class)->all()),
             'sms_patterns' => $settings->smsPatterns,
         ];
     }

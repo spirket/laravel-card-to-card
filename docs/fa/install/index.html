@@ -91,7 +91,8 @@ laravel.Options{
 <span class="hljs-attr">CARD_TO_CARD_LOGO</span>=https://shop.example/logo.png</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>لوگو اختیاری است. بعد <a href="../app/">برنامه را نصب کنید</a>، روی گوشی‌ای که پیامک بانک به آن می‌آید، و <a href="../connect/">آن را وصل کنید</a>. تا آن موقع این درگاه پرداختی نمی‌گیرد.</p>
 <h2 id="cards"><a href="#cards">بیش از یک کارت</a></h2>
-<p>در <code dir="ltr">.env</code> یک کارت جا می‌شود. برای کارت‌های بیشتر، در تنظیمات یک فهرست بنویسید: هر کارت یک سطر، با یک نام کوتاه که هیچ‌وقت عوض نمی‌شود. این فهرست جای کارت <code dir="ltr">.env</code> را می‌گیرد:</p>
+<p>در <code dir="ltr">.env</code> یک کارت جا می‌شود. کارت‌های بیشتر را مدیر فروشگاه می‌تواند <a href="../panel/#panel-cards">از پنل مدیریت</a> اضافه کند، به هر تعداد و بدون تغییر کد. در این حالت به کارت <code dir="ltr">.env</code> هم نیازی نیست.</p>
+<p>یا در تنظیمات یک فهرست بنویسید: هر کارت یک سطر، با یک نام کوتاه که هیچ‌وقت عوض نمی‌شود. این فهرست جای کارت <code dir="ltr">.env</code> را می‌گیرد:</p>
 <figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
     config.section_mut::&lt;CardToCardConfig&gt;().cards = [
         (<span class="hljs-string">&quot;melli&quot;</span>, <span class="hljs-string">&quot;6037991234567893&quot;</span>, <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>),

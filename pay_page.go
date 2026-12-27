@@ -50,9 +50,13 @@ func showPayment(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	cfg := from(r).config
+	all, err := Cards(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	var cards []pageCard
-	for _, card := range cfg.Cards {
-		// A card that left the settings after the payment started isn't shown.
+	for _, card := range all {
+		// A card that was removed after the payment started isn't shown.
 		if slices.Contains(row.cards(), card.ID) {
 			cards = append(cards, pageCard{card, persian(grouped(card.Number)), persian(card.Account), persian(grouped(card.Sheba))})
 		}

@@ -5,10 +5,11 @@ use laravel::task;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::cards::known_cards;
 use crate::config::settings;
 use crate::payments::{self, Deposit};
 use crate::phones::{self, PHONE_CLOCK, Refused, authenticate, connect, seen};
-use crate::{automatic, now, revoke, set_automatic};
+use crate::{automatic, cards, now, revoke, set_automatic};
 
 #[derive(Deserialize)]
 struct Pairing {
@@ -109,19 +110,25 @@ enum Command {
 impl Input {
     /// The command, or the first field that the action can't use.
     async fn checked(self, action: Action) -> laravel::Result<Result<Command, &'static str>> {
-        let settings = settings().await?;
-        let has_card = |card: &String| settings.0.has_card(card);
+        let known = match action {
+            Action::Sync | Action::Deposits => known_cards().await?,
+            _ => Vec::new(),
+        };
 
         Ok(match action {
             Action::Sync => self
                 .cards
-                .filter(|cards| cards.len() <= 50 && cards.iter().all(has_card))
-                .map(|cards| Command::Sync { cards })
+                .filter(|cards| cards.len() <= 50)
+                .map(|mut cards| {
+                    // The phone keeps the SMS of a card that was removed, and must not go silent for the other cards.
+                    cards.retain(|card| known.contains(card));
+                    Command::Sync { cards }
+                })
                 .ok_or("cards"),
             Action::Deposits => match self.deposits {
                 Some(deposits) if (1..=100).contains(&deposits.len()) => deposits
                     .iter()
-                    .find_map(|deposit| wrong(deposit, has_card(&deposit.card)))
+                    .find_map(|deposit| wrong(deposit, known.contains(&deposit.card)))
                     .map_or(Ok(Command::Deposits(deposits)), Err),
                 _ => Err("deposits"),
             },
@@ -206,8 +213,8 @@ impl Command {
 async fn shop() -> laravel::Result<Value> {
     let settings = settings().await?;
     let config = &settings.0;
-    let cards: Vec<_> = config
-        .cards
+    let cards: Vec<_> = cards()
+        .await?
         .iter()
         .map(|card| json!({ "id": card.id, "number": card.masked(), "holder": card.holder, "bank": card.bank }))
         .collect();

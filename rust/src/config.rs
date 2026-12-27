@@ -4,7 +4,7 @@ use laravel::config::Section;
 use laravel::time::ExactDuration;
 use laravel_pardakht::Money;
 
-use crate::card::{Card, clean_sheba, is_valid, is_valid_account, is_valid_sheba};
+use crate::Card;
 
 /// The package's settings, which [`CardToCardServiceProvider`](crate::CardToCardServiceProvider) reads from the
 /// environment. To set them in code, change the section in the application's `with_config`.
@@ -12,7 +12,7 @@ use crate::card::{Card, clean_sheba, is_valid, is_valid_account, is_valid_sheba}
 pub struct CardToCardConfig {
     /// The cards that customers pay to. With several, the customer chooses among those whose phone is connected.
     /// `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, `CARD_TO_CARD_BANK`, `CARD_TO_CARD_ACCOUNT`, and `CARD_TO_CARD_SHEBA`
-    /// set one, whose id is `main`.
+    /// set one, whose id is `main`. [`cards`](crate::cards()) has the manager's too.
     #[section(default = Vec::new())]
     pub cards: Vec<Card>,
     /// The name that the payment page and the app show. Without it, `APP_NAME`.
@@ -60,12 +60,7 @@ pub struct CardToCardConfig {
 impl CardToCardConfig {
     /// Removes what people write between the digits, and names the shop.
     pub(crate) fn cleaned(mut self, app_name: &str) -> Self {
-        for card in &mut self.cards {
-            card.number.retain(|digit| digit.is_ascii_digit());
-            card.holder = card.holder.trim().to_owned();
-            card.account = card.account.trim().to_owned();
-            card.sheba = clean_sheba(&card.sheba);
-        }
+        self.cards = self.cards.into_iter().map(Card::cleaned).collect();
         if self.shop.is_empty() {
             app_name.clone_into(&mut self.shop);
         }
@@ -75,41 +70,13 @@ impl CardToCardConfig {
 
     /// Finds what is wrong, before a customer pays to a wrong card.
     pub(crate) fn check(&self) -> Result<(), String> {
-        if self.cards.is_empty() {
-            return Err("set CARD_TO_CARD_CARD and CARD_TO_CARD_HOLDER in .env".into());
-        }
         for (place, card) in self.cards.iter().enumerate() {
-            let Card {
-                id,
-                number,
-                holder,
-                account,
-                sheba,
-                ..
-            } = card;
+            let id = &card.id;
             if id.is_empty() || self.cards[..place].iter().any(|card| card.id == *id) {
                 return Err(format!("each card needs an id of its own, and `{id}` isn't one"));
             }
-            if !is_valid(number) {
-                return Err(format!(
-                    "the number of the card `{id}` is wrong. Check each digit, because the customers pay to it"
-                ));
-            }
-            if holder.is_empty() {
-                return Err(format!(
-                    "the card `{id}` has no holder. The customers compare it with what their bank shows"
-                ));
-            }
-            if !account.is_empty() && !is_valid_account(account) {
-                return Err(format!(
-                    "the account number of the card `{id}` must have only digits, with dots or dashes between them"
-                ));
-            }
-            if !sheba.is_empty() && !is_valid_sheba(sheba) {
-                return Err(format!(
-                    "the Sheba of the card `{id}` is wrong. Check each digit, because the customers pay to it"
-                ));
-            }
+            card.check()
+                .map_err(|wrong| format!("in the card `{id}` of the settings: {wrong}"))?;
         }
         if self.pay_for.as_secs() < 60 || self.reserve_for < self.pay_for {
             return Err("reserve_for must not be less than pay_for, which must be at least a minute".into());
@@ -119,10 +86,6 @@ impl CardToCardConfig {
         }
 
         Ok(())
-    }
-
-    pub(crate) fn has_card(&self, id: &str) -> bool {
-        self.cards.iter().any(|card| card.id == id)
     }
 }
 

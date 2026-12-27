@@ -229,12 +229,11 @@ func TestAHeldDepositPaysOnlyAfterTheAppSaysThatItIsForThisShop(t *testing.T) {
 func TestTheSettingsAreChecked(t *testing.T) {
 	good := map[string]string{"CARD_TO_CARD_CARD": "6037-9912-3456-7893", "CARD_TO_CARD_HOLDER": "سارا احمدی"}
 	for name, wrong := range map[string]map[string]string{
-		"":                 {},
-		"is wrong":         {"CARD_TO_CARD_CARD": "6037991234567890"},
-		"has no holder":    {"CARD_TO_CARD_HOLDER": " "},
-		"ReserveFor":       {"CARD_TO_CARD_RESERVE_MINUTES": "5"},
-		"MaxExtra":         {"CARD_TO_CARD_MAX_EXTRA": "0"},
-		"set CARD_TO_CARD": {"CARD_TO_CARD_CARD": ""},
+		"":              {},
+		"is wrong":      {"CARD_TO_CARD_CARD": "6037991234567890"},
+		"has no holder": {"CARD_TO_CARD_HOLDER": " "},
+		"ReserveFor":    {"CARD_TO_CARD_RESERVE_MINUTES": "5"},
+		"MaxExtra":      {"CARD_TO_CARD_MAX_EXTRA": "0"},
 	} {
 		vars := map[string]string{"APP_KEY": "base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=", "DATABASE_URL": "sqlite://:memory:"}
 		for _, set := range []map[string]string{good, wrong} {
@@ -253,7 +252,7 @@ func TestTheSettingsAreChecked(t *testing.T) {
 // The views of the languages are written apart, and the rest of the pages is
 // shared. This finds a sentence that was changed in one of them only.
 func TestTheViewsSayTheSameAsInPHP(t *testing.T) {
-	for _, page := range []string{"pay", "phones"} {
+	for _, page := range []string{"pay", "phones", "cards"} {
 		ours, err := os.ReadFile("views/" + page + ".html")
 		if err != nil {
 			t.Fatal(err)

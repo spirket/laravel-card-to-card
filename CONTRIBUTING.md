@@ -27,7 +27,7 @@ The three languages do the same, so a change in one belongs in the others too.
 ## Releasing
 
 1. Write the version in `CHANGELOG.md` and `rust/Cargo.toml`, and build the site.
-2. Publish a release on GitHub with a tag such as `v0.3.0`. Packagist and Go read it by themselves.
+2. Publish a release on GitHub with a tag such as `v0.5.0`. Packagist and Go read it by themselves.
 3. Publish the crate with `cargo publish` in `rust/`.
 
 The app has its own releases. The [app release](https://github.com/spirket/laravel-card-to-card/releases/tag/app) always has the newest one, and the app's repository puts it there, so the address of the download never changes. Don't delete that release or its tag.

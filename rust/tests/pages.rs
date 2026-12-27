@@ -17,6 +17,7 @@ fn the_copies_are_the_same() {
         "resources/pay.js",
         "resources/phones.css",
         "resources/phones.js",
+        "resources/cards.js",
         "resources/fonts/lalezar.woff2",
         "resources/fonts/vazirmatn.woff2",
         "resources/fonts/OFL.txt",
@@ -39,7 +40,7 @@ fn the_views_say_the_same_as_in_php() {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    for page in ["pay", "phones"] {
+    for page in ["pay", "phones", "cards"] {
         assert_eq!(
             words(&format!("views/{page}.html")),
             words(&format!("../php/resources/views/{page}.blade.php"))

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::config::{seconds, settings};
 use crate::gateway::{broken, fail};
-use crate::{NAME, now, phones};
+use crate::{NAME, cards, now, phones};
 
 /// How much earlier than the payment a deposit's time may be, for clocks that differ.
 const CLOCK: i64 = 60;
@@ -648,20 +648,18 @@ impl From<StoredDeposit> for InboxDeposit {
     }
 }
 
-/// The cards that have a phone which spoke lately, in the order of the settings.
+/// The cards that have a phone which spoke lately, in the order of [`cards`].
 async fn connected_cards() -> laravel::Result<Vec<String>> {
     let phones = phones().await?;
-    let settings = settings().await?;
 
-    Ok(settings
-        .0
-        .cards
-        .iter()
+    Ok(cards()
+        .await?
+        .into_iter()
         .filter(|card| {
             phones
                 .iter()
                 .any(|phone| phone.online && phone.cards.contains(&card.id))
         })
-        .map(|card| card.id.clone())
+        .map(|card| card.id)
         .collect())
 }

@@ -1,3 +1,5 @@
+use std::fmt;
+
 /// A card that customers pay to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Card {
@@ -16,11 +18,101 @@ pub struct Card {
     pub sheba: String,
 }
 
+/// What is wrong with a card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardError {
+    /// The number has a wrong digit.
+    Number,
+    /// The number is right, but another card has it.
+    Taken,
+    /// The holder is missing or too long.
+    Holder,
+    /// The bank's name is too long.
+    Bank,
+    /// The account number has something else than digits.
+    Account,
+    /// The Sheba has a wrong digit.
+    Sheba,
+}
+
+impl CardError {
+    /// The field of [`Card`] that is wrong.
+    pub const fn field(self) -> &'static str {
+        match self {
+            Self::Number | Self::Taken => "number",
+            Self::Holder => "holder",
+            Self::Bank => "bank",
+            Self::Account => "account",
+            Self::Sheba => "sheba",
+        }
+    }
+}
+
+impl std::error::Error for CardError {}
+
+impl fmt::Display for CardError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Number => "the card's number is wrong. Check each digit, because the customers pay to it",
+            Self::Taken => "another card has this number",
+            Self::Holder => "the card has no holder. The customers compare it with what their bank shows",
+            Self::Bank => "the bank's name is too long",
+            Self::Account => "the card's account number must have only digits, with dots or dashes between them",
+            Self::Sheba => "the card's Sheba is wrong. Check each digit, because the customers pay to it",
+        })
+    }
+}
+
 impl Card {
+    /// The card without what people write between the digits, which may be Persian ones.
+    pub(crate) fn cleaned(self) -> Self {
+        let mut number = latin(&self.number);
+        number.retain(|digit| digit.is_ascii_digit());
+
+        Self {
+            id: self.id,
+            number,
+            holder: self.holder.trim().to_owned(),
+            bank: self.bank.trim().to_owned(),
+            account: latin(&self.account).trim().to_owned(),
+            sheba: clean_sheba(&latin(&self.sheba)),
+        }
+    }
+
+    /// Finds the first thing that is wrong, before a customer pays to a wrong card.
+    pub(crate) fn check(&self) -> Result<(), CardError> {
+        if !is_valid(&self.number) {
+            Err(CardError::Number)
+        } else if !(1..=100).contains(&self.holder.chars().count()) {
+            Err(CardError::Holder)
+        } else if self.bank.chars().count() > 50 {
+            Err(CardError::Bank)
+        } else if !self.account.is_empty() && (self.account.len() > 40 || !is_valid_account(&self.account)) {
+            Err(CardError::Account)
+        } else if !self.sheba.is_empty() && !is_valid_sheba(&self.sheba) {
+            Err(CardError::Sheba)
+        } else {
+            Ok(())
+        }
+    }
+
     /// What the app needs to tell the cards apart.
     pub(crate) fn masked(&self) -> String {
         format!("{} **** **** {}", &self.number[..4], &self.number[12..])
     }
+}
+
+/// A text with Latin digits in place of the Persian and Arabic ones.
+fn latin(text: &str) -> String {
+    text.chars()
+        .map(|letter| {
+            ['۰', '٠']
+                .into_iter()
+                .filter_map(|zero| char::from_digit((letter as u32).checked_sub(zero as u32)?, 10))
+                .next()
+                .unwrap_or(letter)
+        })
+        .collect()
 }
 
 /// A number in groups of four, to read.
