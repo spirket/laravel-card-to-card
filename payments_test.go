@@ -196,10 +196,13 @@ func TestABalanceThatDoesNotFollowWaitsForAPerson(t *testing.T) {
 	want(t, *list.Deposits[0].Payment, list.Waiting[0].ID)
 }
 
-func TestTheBalanceCheckCanBeOffAndAnUnknownBalanceIsFine(t *testing.T) {
+func TestAnUnknownBalanceIsFine(t *testing.T) {
 	s := newSite(t, nil)
 	want(t, s.phone().deposit(payable(s.start(250_000)), map[string]any{"balance_follows": nil}), "matched")
-	s = newSite(t, func(cfg *cardtocard.Config) { cfg.CheckBalance = false })
+}
+
+func TestTheBalanceCheckCanBeOff(t *testing.T) {
+	s := newSite(t, func(cfg *cardtocard.Config) { cfg.CheckBalance = false })
 	want(t, s.phone().deposit(payable(s.start(250_000)), map[string]any{"balance_follows": false}), "matched")
 }
 
