@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- A page where the manager adds, changes, and removes cards, with the package's JSON API. Take it as it is, or only the idea. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<title>کارت‌های فروشگاه</title>
+<link rel="stylesheet" href="/vendor/card-to-card/style.css">
+</head>
+<body>
+<main>
+<section id="list">
+<h1>کارت‌هایی که مشتری‌ها به آن‌ها واریز می‌کنند</h1>
+<p id="none" class="soft" hidden>هنوز کارتی نیست، پس مشتری‌ها کارت به کارت را نمی‌بینند.</p>
+<ul id="cards"></ul>
+<form id="card" novalidate>
+<h2 id="title">کارت تازه</h2>
+<label for="number">شماره کارت</label>
+<input id="number" class="latin" inputmode="numeric" maxlength="30" autocomplete="off" aria-describedby="fixed number-wrong">
+<p id="fixed" class="small soft" hidden>شماره عوض نمی‌شود. برای شماره دیگر، کارت تازه اضافه کنید.</p>
+<p id="number-wrong" class="small off" role="alert"></p>
+<label for="holder">نام صاحب کارت</label>
+<input id="holder" maxlength="100" autocomplete="off" aria-describedby="holder-wrong">
+<p id="holder-wrong" class="small off" role="alert"></p>
+<label for="bank">بانک</label>
+<input id="bank" maxlength="50" autocomplete="off" aria-describedby="bank-wrong">
+<p id="bank-wrong" class="small off" role="alert"></p>
+<details id="more">
+<summary>شماره حساب و شبا، اگر بخواهید</summary>
+<div>
+<label for="account">شماره حساب</label>
+<input id="account" class="latin" maxlength="40" autocomplete="off" aria-describedby="account-wrong">
+<p id="account-wrong" class="small off" role="alert"></p>
+<label for="sheba">شبا</label>
+<input id="sheba" class="latin" maxlength="40" autocomplete="off" aria-describedby="sheba-wrong">
+<p id="sheba-wrong" class="small off" role="alert"></p>
+</div>
+</details>
+<button class="button main" id="save">افزودن کارت</button>
+<button type="button" class="button" id="cancel" hidden>انصراف</button>
+</form>
+<p id="said" role="status"></p>
+</section>
+<p id="error" class="off" role="alert"></p>
+</main>
+<script src="/vendor/card-to-card/api.js"></script>
+<script src="/vendor/card-to-card/cards.js"></script>
+</body>
+</html>

@@ -10,5 +10,5 @@ The app is ready to install. It needs Android 8 or later, and its screens are in
 
 If the phone doesn't let the app read SMS, open the app's settings in Android, tap the three dots at the top, and choose "Allow restricted settings". Newer versions of Android ask for this when an app doesn't come from a store.
 
-To update, install the new file over the old one. Your shops stay in the app. If you tried a test version before, uninstall that one first and connect the phone again.
+To update, install the new file over the old one. Your shops stay in the app.
 

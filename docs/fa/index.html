@@ -23,10 +23,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spirket.github.io/laravel-card-to-card/fa/#site","name":"laravel-card-to-card","alternateName":"کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card","url":"https://spirket.github.io/laravel-card-to-card/fa/","inLanguage":"fa"},{"@type":"SoftwareSourceCode","@id":"https://spirket.github.io/laravel-card-to-card/#package","name":"laravel-card-to-card","alternateName":["Laravel Card to Card","کارت به کارت لاراول"],"description":"Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.","url":"https://spirket.github.io/laravel-card-to-card/","codeRepository":"https://github.com/spirket/laravel-card-to-card","programmingLanguage":["Rust","Go","PHP"],"license":"https://opensource.org/license/mit","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"}}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=d0f98285">
+  <link rel="stylesheet" href="../style.css?v=a3bc72f9">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
-  <script src="../site.js?v=d0f98285" defer></script>
+  <script src="../site.js?v=a3bc72f9" defer></script>
 </head>
 <body class="home" data-home="./">
   <a class="skip" href="#content">رفتن به محتوا</a>
@@ -54,7 +54,6 @@
         <p>بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.</p>
         <p class="calls"><a class="button" href="https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m-4-4 4 4 4-4M4 17h12"/></svg>دانلود برنامه</a><a class="button plain" href="install/">نصب در لاراول</a></p>
         <p class="needs">برای اندروید ۸ به بالا</p>
-        <p class="early">نسخه‌ی اول، برای امتحان. هنوز پیامک واقعی هیچ بانکی امتحان نشده است، پس با واریزهای کم به کارت خودتان شروع کنید. <a href="notes/">قبل از استفاده بدانید</a></p>
       </div>
       <form class="sim">
         <h2>یک پرداخت را امتحان کنید</h2>
@@ -103,7 +102,7 @@
     <section class="begin">
       <h2>در سه قدم آماده است</h2>
       <ol>
-        <li><a href="install/"><span class="shot pay-page"><img src="../images/pay-page.webp" alt="صفحه‌ی پرداختی که مشتری می‌بیند" loading="lazy"></span><strong>پکیج را اضافه کنید</strong><span>یک درگاه برای laravel-pardakht است. کارت‌ها در دیتابیس شما هستند.</span></a></li>
+        <li><a href="install/"><span class="shot pay-page"><img src="../images/pay-page.webp" alt="صفحه‌ی پرداخت نمونه" loading="lazy"></span><strong>پکیج را اضافه کنید</strong><span>یک درگاه برای laravel-pardakht است. کارت‌ها در دیتابیس شما هستند.</span></a></li>
         <li><a href="app/"><span class="shot connect-page"><img src="../images/connect-page.webp" alt="صفحه‌ی کد QR" loading="lazy"></span><strong>برنامه را نصب کنید</strong><span>روی گوشی‌ای که پیامک بانک به آن می‌آید دانلودش کنید و کد QR سایت را اسکن کنید.</span></a></li>
         <li><a href="connect/"><span class="shot app-reading"><img src="../images/app-reading.webp" alt="برنامه مبلغی را که خوانده نشان می‌دهد" loading="lazy"></span><strong>یک پیامک نشانش دهید</strong><span>یک پیامک واریز بانک خود را انتخاب کنید. بعدی‌ها خودکار خوانده می‌شوند.</span></a></li>
       </ol>
@@ -172,16 +171,16 @@ update!(order { payment: <span class="hljs-title function_ invoke__">Some</span>
         <li><a href="match/"><strong>بدون واسطه</strong><span>پول مستقیم به کارت شما می‌رود. نه سرور دیگری هست و نه کارمزدی برای ما.</span></a></li>
         <li><a href="pay/"><strong>چند کارت</strong><span>مشتری یکی را انتخاب می‌کند و شماره‌ی کارت و مبلغ را با یک لمس کپی می‌کند.</span></a></li>
         <li><a href="connect/"><strong>چند فروشگاه</strong><span>یک گوشی برای همه کافی است، حتی اگر کارتشان یکی باشد.</span></a></li>
-        <li><a href="safety/"><strong>پیامک‌ها پیش خودتان</strong><span>فقط مبلغ، زمان و فرستنده‌ی واریز به سایت شما می‌رود.</span></a></li>
-        <li><a href="panel/"><strong>پنل خودتان</strong><span>کارت و گوشی را همان‌جا اضافه کنید، با API یا یک خط کد.</span></a></li>
-        <li><a href="daily/"><strong>تصمیم با شما</strong><span>دستی تأیید کنید، یا تأیید خودکار را خاموش کنید.</span></a></li>
+        <li><a href="safety/"><strong>پیامک‌ها پیش خودتان</strong><span>فقط حرف پیامک درباره‌ی همان واریز به سایت شما می‌رود.</span></a></li>
+        <li><a href="panel/"><strong>پنل خودتان</strong><span>کارت، گوشی و واریزها همان‌جا، با API یا یک خط کد.</span></a></li>
+        <li><a href="daily/"><strong>تصمیم با شما</strong><span>خودکار، دستی در برنامه‌ی گوشی، یا در پنل خودتان.</span></a></li>
       </ul>
     </section>
     <section class="index" id="guide">
       <h2>راهنما</h2>
       <div>
         <div><h3>شروع</h3><ul><li><a href="install/">نصب</a></li><li><a href="app/">برنامه‌ی گوشی</a></li><li><a href="connect/">اتصال گوشی</a></li></ul></div>
-        <div><h3>پرداخت</h3><ul><li><a href="pay/">گرفتن پرداخت</a></li><li><a href="match/">تشخیص واریز</a></li><li><a href="panel/">پنل مدیریت شما</a></li></ul></div>
+        <div><h3>پرداخت</h3><ul><li><a href="pay/">گرفتن پرداخت</a></li><li><a href="decide/">تأیید در برنامه‌ی شما</a></li><li><a href="match/">تشخیص واریز</a></li><li><a href="panel/">پنل مدیریت شما</a></li></ul></div>
         <div><h3>استفاده</h3><ul><li><a href="daily/">کار هر روز با برنامه</a></li><li><a href="settings/">تنظیمات</a></li><li><a href="safety/">امنیت</a></li><li><a href="notes/">خوب است بدانید</a></li></ul></div>
       </div>
     </section>

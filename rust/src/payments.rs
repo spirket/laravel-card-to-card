@@ -1,67 +1,25 @@
 use laravel::db::{self, col, values};
-use laravel::event::Event;
 use laravel_pardakht::{Code, Money, Order, Status};
 use rand::distr::{Alphanumeric, SampleString};
 use rand::seq::SliceRandom;
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::json;
 
-use crate::config::{seconds, settings};
+use crate::config::{CardToCardConfig, seconds, settings, table};
+use crate::deposits::open_deposits;
 use crate::gateway::{broken, fail};
-use crate::{NAME, cards, now, phones};
-
-/// How much earlier than the payment a deposit's time may be, for clocks that differ.
-const CLOCK: i64 = 60;
-
-const DAY: i64 = 86400;
+use crate::phones::phones_of;
+use crate::{Card, NAME, cards, now};
 
 /// How long a payment that the customer says they paid waits for a person.
 const CLAIM_LIFE: i64 = DAY;
 /// For how long an amount isn't used again, while there are others.
 const LATE_LIFE: i64 = 3 * DAY;
 
-/// The event of a payment whose money arrived. The customer may have closed the page, so verify the payment and deliver
-/// the order in its listener too.
-#[derive(Clone, Debug, PartialEq, Eq, Event)]
-pub struct PaymentConfirmed {
-    /// The id that the application gave the payment.
-    pub payment_id: String,
-    /// The gateway's name.
-    pub gateway: String,
-    /// A person confirmed it, and not the SMS alone.
-    pub by_hand: bool,
-}
+pub const DAY: i64 = 86400;
 
-/// The event of a deposit that didn't confirm a payment by itself. A person can do it in the app.
-#[derive(Clone, Debug, PartialEq, Eq, Event)]
-pub struct DepositNeedsReview {
-    /// The deposit's number in the table `card_to_card_deposits`.
-    pub deposit_id: i64,
-    /// The id of the card that the money came to.
-    pub card: String,
-    /// How much came.
-    pub amount: Money,
-    /// The payment that waits for this amount, if there is one.
-    pub payment_id: Option<String>,
-}
-
-/// What became of a deposit.
-mod became {
-    /// It paid a payment.
-    pub const MATCHED: &str = "matched";
-    /// No payment waits for this amount.
-    pub const UNMATCHED: &str = "unmatched";
-    /// A payment waits for it, but a person must confirm it.
-    pub const REVIEW: &str = "review";
-    /// Another shop of the phone has the same card, so the app decides whose it is.
-    pub const HELD: &str = "held";
-    /// A person said that it isn't for a payment.
-    pub const DISMISSED: &str = "dismissed";
-}
-use became::{DISMISSED, HELD, MATCHED, REVIEW, UNMATCHED};
-
-const PENDING: &str = "pending";
-const PAID: &str = "paid";
+pub const PENDING: &str = "pending";
+pub const PAID: &str = "paid";
 
 /// A row of `card_to_card_payments`.
 #[derive(Clone, Debug, db::FromRow)]
@@ -94,32 +52,12 @@ impl StoredPayment {
     }
 }
 
-/// A row of `card_to_card_deposits`.
-#[derive(Clone, Debug, db::FromRow)]
-struct StoredDeposit {
-    id: i64,
-    sms_id: String,
-    card: String,
-    amount: i64,
-    status: String,
-    card_to_card_payment_id: Option<i64>,
-    received_at: i64,
-}
-
-fn payments() -> db::Builder {
-    db::table("card_to_card_payments")
-}
-
-fn deposits() -> db::Builder {
-    db::table("card_to_card_deposits")
-}
-
-fn open_deposits() -> db::Builder {
-    deposits().filter(col("status").is_in([UNMATCHED, REVIEW, HELD]))
+pub fn payments() -> db::Builder {
+    table(|tables| tables.payments)
 }
 
 /// The payment whose page has the token.
-pub async fn by_token(token: &str) -> laravel::Result<Option<StoredPayment>> {
+async fn by_token(token: &str) -> laravel::Result<Option<StoredPayment>> {
     payments().filter(col("token").eq(token)).first().await
 }
 
@@ -129,7 +67,7 @@ pub async fn by_token(token: &str) -> laravel::Result<Option<StoredPayment>> {
 ///
 /// Returns the errors of the database.
 pub async fn ready() -> laravel::Result<bool> {
-    Ok(!connected_cards().await?.is_empty())
+    Ok(!connected_cards(&settings().await?).await?.is_empty())
 }
 
 /// What [`reserve`] gives a new payment.
@@ -141,20 +79,22 @@ pub struct Reserved {
 
 /// Starts a payment with an amount that no other payment has had in the last minutes, whichever card the customer pays to.
 /// It is always more than the order's, never less.
-pub async fn reserve(order: &Order) -> laravel_pardakht::Result<Reserved> {
-    let settings = settings().await.map_err(broken)?;
+pub async fn reserve(config: &CardToCardConfig, order: &Order) -> laravel_pardakht::Result<Reserved> {
     let duplicate = || fail(Code::DuplicateOrder, "");
     let same = payments().filter(col("gateway").eq(NAME) & col("payment_id").eq(order.id.as_str()));
     if same.exists().await.map_err(broken)? {
         return Err(duplicate());
     }
-    let cards = connected_cards().await.map_err(broken)?;
+    let cards = connected_cards(config).await.map_err(broken)?;
     let Some(first) = cards.first() else {
         return Err(fail(Code::GatewayUnreachable, "no phone is connected"));
     };
     let at = laravel::now();
     let started_at = now();
-    let Some(payable) = unique_amount(order.amount.rials(), started_at).await.map_err(broken)? else {
+    let Some(payable) = unique_amount(config, order.amount.rials(), started_at)
+        .await
+        .map_err(broken)?
+    else {
         return Err(fail(
             Code::TooManyRequests,
             "every amount near this one is taken for some minutes",
@@ -163,7 +103,7 @@ pub async fn reserve(order: &Order) -> laravel_pardakht::Result<Reserved> {
     let reserved = Reserved {
         token: Alphanumeric.sample_string(&mut rand::rng(), 48),
         payable,
-        expires_at: started_at + seconds(settings.0.pay_for),
+        expires_at: started_at + seconds(config.pay_for),
     };
     let row = values! {
         token: reserved.token.as_str(),
@@ -177,7 +117,7 @@ pub async fn reserve(order: &Order) -> laravel_pardakht::Result<Reserved> {
         status: PENDING,
         started_at: started_at,
         expires_at: reserved.expires_at,
-        reserved_until: started_at + seconds(settings.0.reserve_for),
+        reserved_until: started_at + seconds(config.reserve_for),
         created_at: at.clone(),
         updated_at: at,
     };
@@ -191,10 +131,8 @@ pub async fn reserve(order: &Order) -> laravel_pardakht::Result<Reserved> {
 }
 
 /// Takes an amount of 1 to `max_extra` tomans more than the order's, or none when all of them are taken.
-async fn unique_amount(amount: i64, at: i64) -> laravel::Result<Option<i64>> {
-    let settings = settings().await?;
-    let config = &settings.0;
-    let amounts = db::table("card_to_card_amounts");
+async fn unique_amount(config: &CardToCardConfig, amount: i64, at: i64) -> laravel::Result<Option<i64>> {
+    let amounts = table(|tables| tables.amounts);
     let most = amount + config.max_extra * 10;
     let taken: Vec<i64> = amounts
         .clone()
@@ -272,15 +210,11 @@ async fn undecided(row: &StoredPayment) -> laravel::Result<bool> {
     if at <= row.reserved_until || row.claimed_at.is_some_and(|claimed| at <= claimed + CLAIM_LIFE) {
         return Ok(true);
     }
-    if open_deposits()
-        .filter(col("card_to_card_payment_id").eq(row.id))
-        .exists()
-        .await?
-    {
+    if waits_for_a_decision(row).await? {
         return Ok(true);
     }
     // A phone that was offline may still bring the deposit.
-    let phones = phones().await?;
+    let phones = phones_of(&settings().await?).await?;
     let heard = |card: &String| {
         phones
             .iter()
@@ -290,7 +224,107 @@ async fn undecided(row: &StoredPayment) -> laravel::Result<bool> {
     Ok(!row.cards().iter().all(heard) && at <= row.reserved_until + CLAIM_LIFE)
 }
 
-/// Notes that the customer says they paid, which brings the payment to the top of the app's list.
+/// Where a payment stands for its customer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PaymentStatus {
+    /// The customer has time to pay.
+    Pending,
+    /// A deposit with its amount came, and waits for a decision.
+    Review,
+    /// The money came.
+    Paid,
+    /// The customer's time is over. A deposit that comes late can still pay it.
+    Expired,
+}
+
+/// A payment as its customer sees it. The JSON of [`payment_routes`](crate::payment_routes) is this. Its times are in Unix
+/// seconds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct CardPayment {
+    /// What the payment is known by in its address.
+    pub token: String,
+    /// Where it stands.
+    pub status: PaymentStatus,
+    /// The order's own amount.
+    pub amount: Money,
+    /// The exact amount to pay, which is a little more.
+    pub payable: Money,
+    /// The cards that the customer may pay to.
+    pub cards: Vec<Card>,
+    /// When it started.
+    pub started_at: i64,
+    /// When the customer's time is over.
+    pub expires_at: i64,
+    /// How long the customer still has.
+    pub seconds_left: i64,
+    /// The customer says that they paid.
+    pub claimed: bool,
+    /// The order's callback URL, with what `verify` knows the payment by.
+    pub back_url: String,
+    /// The shop's name.
+    pub shop: String,
+    /// The address of the shop's logo.
+    pub logo: String,
+}
+
+/// The payment with this token, or none.
+///
+/// # Errors
+///
+/// Returns the errors of the database and of the settings.
+pub async fn payment(token: &str) -> laravel::Result<Option<CardPayment>> {
+    let Some(row) = by_token(token).await? else {
+        return Ok(None);
+    };
+    let config = settings().await?;
+    let at = now();
+    let status = if row.paid() {
+        PaymentStatus::Paid
+    } else if waits_for_a_decision(&row).await? {
+        PaymentStatus::Review
+    } else if at >= row.expires_at {
+        PaymentStatus::Expired
+    } else {
+        PaymentStatus::Pending
+    };
+    let shown = row.cards();
+    let mut cards = cards().await?;
+    // A card that was removed after the payment started isn't shown.
+    cards.retain(|card| shown.contains(&card.id));
+
+    Ok(Some(CardPayment {
+        status,
+        amount: Money::rial(row.amount),
+        payable: Money::rial(row.payable),
+        cards,
+        started_at: row.started_at,
+        expires_at: row.expires_at,
+        seconds_left: (row.expires_at - at).max(0),
+        claimed: row.claimed_at.is_some(),
+        back_url: back(&row),
+        shop: config.shop,
+        logo: config.logo,
+        token: row.token,
+    }))
+}
+
+/// The shop's own address, with the token by which `verify` knows the payment.
+fn back(payment: &StoredPayment) -> String {
+    let (address, fragment) = match payment.callback_url.split_once('#') {
+        Some((address, fragment)) => (address, format!("#{fragment}")),
+        None => (payment.callback_url.as_str(), String::new()),
+    };
+    let mark = if address.contains('?') { '&' } else { '?' };
+
+    format!("{address}{mark}{NAME}={}{fragment}", payment.token)
+}
+
+/// Notes that the customer says they paid, which brings the payment to the top of the lists.
+///
+/// # Errors
+///
+/// Returns the errors of the database.
 pub async fn claim(token: &str) -> laravel::Result<()> {
     payments()
         .filter(col("token").eq(token) & col("status").eq(PENDING) & col("claimed_at").is_null())
@@ -300,357 +334,72 @@ pub async fn claim(token: &str) -> laravel::Result<()> {
     Ok(())
 }
 
-/// What a phone read in an SMS.
-#[derive(Clone, Debug, Deserialize)]
-pub struct Deposit {
-    pub sms_id: String,
-    pub card: String,
-    pub sender: String,
-    pub amount: i64,
-    #[serde(default)]
-    pub balance_follows: Option<bool>,
-    pub received_at: i64,
-    /// Only finds the payment, and leaves it to [`settle`].
-    #[serde(default)]
-    pub hold: bool,
+/// A payment that waits for its deposit. Its times are in Unix seconds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct WaitingPayment {
+    /// The id that the application gave the payment.
+    #[serde(rename = "payment")]
+    pub payment_id: String,
+    /// The gateway's name.
+    pub gateway: String,
+    /// The order's own amount.
+    pub amount: Money,
+    /// The exact amount to pay.
+    pub payable: Money,
+    /// The ids of the cards that the customer may pay to.
+    pub cards: Vec<String>,
+    /// When it started.
+    pub started_at: i64,
+    /// When the customer's time is over.
+    pub expires_at: i64,
+    /// The customer says that they paid.
+    pub claimed: bool,
 }
 
-impl Deposit {
-    /// Records the deposit, confirms the payment that has its amount, and returns what became of it. The same SMS changes
-    /// nothing the second time.
-    pub async fn add(&self, phone: i64) -> laravel::Result<String> {
-        let (status, happened) = db::transaction_with_attempts(3, async |_| self.store(phone).await).await?;
-        tell(happened).await;
-
-        Ok(status)
-    }
-
-    async fn store(&self, phone: i64) -> laravel::Result<(String, Option<Happened>)> {
-        let settings = settings().await?;
-        let at = laravel::now();
-        let added = deposits()
-            .insert_or_ignore(values! {
-                device_id: phone,
-                sms_id: self.sms_id.as_str(),
-                card: self.card.as_str(),
-                sender: self.sender.as_str(),
-                amount: self.amount,
-                balance_follows: self.balance_follows,
-                status: UNMATCHED,
-                received_at: self.received_at,
-                created_at: at.clone(),
-                updated_at: at.clone(),
-            })
-            .await?;
-        let row: StoredDeposit = deposits()
-            .filter(col("sms_id").eq(self.sms_id.as_str()))
-            .first_or_fail()
-            .await?;
-        if added == 0 {
-            return Ok((row.status, None));
-        }
-
-        let mut found: Vec<StoredPayment> = payments()
-            .filter(col("payable").eq(self.amount) & col("status").eq(PENDING))
-            .filter(col("started_at").le(self.received_at + CLOCK) & col("reserved_until").ge(self.received_at))
-            .get()
-            .await?;
-        found.retain(|payment| payment.cards().contains(&self.card));
-        let mut needs_review = DepositNeedsReview {
-            deposit_id: row.id,
-            card: self.card.clone(),
-            amount: Money::rial(self.amount),
-            payment_id: None,
-        };
-        if found.is_empty() {
-            return Ok((UNMATCHED.into(), Some(needs_review.into())));
-        }
-
-        let mut status = REVIEW;
-        let mut payment_row = None;
-        if let [payment] = &found[..] {
-            needs_review.payment_id = Some(payment.payment_id.clone());
-            payment_row = Some(payment.id);
-            let config = &settings.0;
-            let trusted = automatic().await?
-                && (!config.check_balance || self.balance_follows != Some(false))
-                && config.review_above.is_none_or(|most| self.amount < most.rials());
-            if trusted && self.hold {
-                status = HELD;
-            } else if trusted && let Some(confirmed) = pay(payment, Some(&row), false).await? {
-                return Ok((MATCHED.into(), Some(confirmed.into())));
-            }
-        }
-        deposits()
-            .filter(col("id").eq(row.id))
-            .update(values! { status: status, card_to_card_payment_id: payment_row, updated_at: at })
-            .await?;
-
-        Ok((status.into(), (status == REVIEW).then(|| needs_review.into())))
-    }
-}
-
-/// Pays the payment that a deposit with `hold` left open.
-pub async fn settle(sms_id: &str) -> laravel::Result<bool> {
-    let confirmed = db::transaction_with_attempts(3, async |_| {
-        let row: Option<StoredDeposit> = open_deposits()
-            .filter(col("sms_id").eq(sms_id) & col("status").eq(HELD))
-            .lock_for_update()
-            .first()
-            .await?;
-        let Some(row) = row.filter(|row| row.card_to_card_payment_id.is_some()) else {
-            return Ok(None);
-        };
-        if !automatic().await? {
-            return Ok(None);
-        }
-        let payment: Option<StoredPayment> = payments()
-            .filter(col("id").eq(row.card_to_card_payment_id))
-            .first()
-            .await?;
-
-        match payment {
-            Some(payment) => pay(&payment, Some(&row), false).await,
-            None => Ok(None),
-        }
-    })
-    .await?;
-
-    Ok(told(confirmed).await)
-}
-
-/// Confirms a payment by hand, with the deposit that paid it when there is one. It returns false when either was already
-/// used.
-pub async fn confirm(payment: i64, deposit: Option<i64>) -> laravel::Result<bool> {
-    let confirmed = db::transaction_with_attempts(3, async |_| {
-        let row: Option<StoredDeposit> = match deposit {
-            Some(id) => {
-                open_deposits()
-                    .filter(col("id").eq(id))
-                    .lock_for_update()
-                    .first()
-                    .await?
-            }
-            None => None,
-        };
-        if deposit.is_some() && row.is_none() {
-            return Ok(None);
-        }
-
-        match payments().find::<StoredPayment>(payment).await? {
-            Some(payment) => pay(&payment, row.as_ref(), true).await,
-            None => Ok(None),
-        }
-    })
-    .await?;
-
-    Ok(told(confirmed).await)
-}
-
-/// Says that the money of a deposit with `hold` was for another shop.
-pub async fn not_ours(sms_id: &str) -> laravel::Result<bool> {
-    dismiss(open_deposits().filter(col("sms_id").eq(sms_id))).await
-}
-
-/// Says that a deposit isn't for a payment.
-pub async fn not_a_payment(deposit: i64) -> laravel::Result<bool> {
-    dismiss(open_deposits().filter(col("id").eq(deposit))).await
-}
-
-async fn dismiss(deposit: db::Builder) -> laravel::Result<bool> {
-    let changed = deposit
-        .update(values! { status: DISMISSED, updated_at: laravel::now() })
-        .await?;
-
-    Ok(changed == 1)
-}
-
-/// Pays a payment once, whoever asks at the same time. It returns none when the payment was already paid.
-async fn pay(
-    payment: &StoredPayment,
-    by: Option<&StoredDeposit>,
-    by_hand: bool,
-) -> laravel::Result<Option<PaymentConfirmed>> {
-    let at = laravel::now();
-    let card = by.map_or(&payment.card, |deposit| &deposit.card);
-    let changed = payments()
-        .filter(col("id").eq(payment.id) & col("status").eq(PENDING))
-        .update(values! { status: PAID, card: card.as_str(), paid_at: now(), updated_at: at.clone() })
-        .await?;
-    if changed != 1 {
-        return Ok(None);
-    }
-    if let Some(deposit) = by {
-        deposits()
-            .filter(col("id").eq(deposit.id))
-            .update(values! { status: MATCHED, card_to_card_payment_id: payment.id, updated_at: at })
-            .await?;
-    }
-
-    Ok(Some(PaymentConfirmed {
-        payment_id: payment.payment_id.clone(),
-        gateway: payment.gateway.clone(),
-        by_hand,
-    }))
-}
-
-/// The event that a deposit or a person caused.
-enum Happened {
-    Confirmed(PaymentConfirmed),
-    NeedsReview(DepositNeedsReview),
-}
-
-impl From<PaymentConfirmed> for Happened {
-    fn from(event: PaymentConfirmed) -> Self {
-        Self::Confirmed(event)
-    }
-}
-
-impl From<DepositNeedsReview> for Happened {
-    fn from(event: DepositNeedsReview) -> Self {
-        Self::NeedsReview(event)
-    }
-}
-
-/// Dispatches an event. A listener that fails must not make the phone send the deposit again.
-async fn tell(happened: Option<Happened>) {
-    let result = match happened {
-        Some(Happened::Confirmed(event)) => event.dispatch().await,
-        Some(Happened::NeedsReview(event)) => event.dispatch().await,
-        None => Ok(()),
-    };
-    if let Err(error) = result {
-        laravel::report(error);
-    }
-}
-
-/// Tells about a confirmed payment, and whether there was one.
-async fn told(confirmed: Option<PaymentConfirmed>) -> bool {
-    let done = confirmed.is_some();
-    tell(confirmed.map(Into::into)).await;
-
-    done
-}
-
-/// Whether a deposit confirms its payment by itself. The shop turns it off and on in the app.
+/// The payments of the last three days that wait for their deposit, the newest 100, with those first whose customer says
+/// that they paid.
 ///
 /// # Errors
 ///
 /// Returns the errors of the database.
-pub async fn automatic() -> laravel::Result<bool> {
-    let off = db::table("card_to_card_options")
-        .filter(col("name").eq("automatic") & col("value").eq("0"))
-        .exists()
-        .await?;
+pub async fn waiting() -> laravel::Result<Vec<WaitingPayment>> {
+    let rows = waiting_rows(3 * DAY, 100).await?.into_iter();
 
-    Ok(!off)
-}
-
-/// Turns the automatic confirmation on or off.
-///
-/// # Errors
-///
-/// Returns the errors of the database.
-pub async fn set_automatic(on: bool) -> laravel::Result<()> {
-    db::table("card_to_card_options")
-        .upsert(
-            values! { name: "automatic", value: if on { "1" } else { "0" } },
-            ["name"],
-            ["value"],
-        )
-        .await?;
-
-    Ok(())
-}
-
-/// What the app shows: the deposits and payments that wait for a person, and the last payments.
-pub async fn inbox() -> laravel::Result<Value> {
-    let open: Vec<StoredDeposit> = open_deposits()
-        .filter(col("received_at").ge(now() - 3 * DAY))
-        .order_by(col("received_at").desc())
-        .limit(50)
-        .get()
-        .await?;
-    let waiting: Vec<StoredPayment> = payments()
-        .filter(col("status").eq(PENDING) & col("started_at").ge(now() - DAY))
-        .order_by(db::raw!("case when claimed_at is null then 1 else 0 end"))
-        .order_by(col("started_at").desc())
-        .limit(50)
-        .get()
-        .await?;
-    let paid: Vec<StoredPayment> = payments()
-        .filter(col("status").eq(PAID))
-        .order_by(col("paid_at").desc())
-        .limit(20)
-        .get()
-        .await?;
-
-    Ok(json!({
-        "deposits": open.into_iter().map(InboxDeposit::from).collect::<Vec<_>>(),
-        "waiting": waiting.into_iter().map(InboxPayment::from).collect::<Vec<_>>(),
-        "paid": paid.into_iter().map(InboxPayment::from).collect::<Vec<_>>(),
-    }))
-}
-
-#[derive(Serialize)]
-struct InboxPayment {
-    id: i64,
-    order: String,
-    card: String,
-    cards: Vec<String>,
-    amount: i64,
-    payable: i64,
-    started_at: i64,
-    expires_at: i64,
-    claimed: bool,
-    paid_at: Option<i64>,
-}
-
-impl From<StoredPayment> for InboxPayment {
-    fn from(row: StoredPayment) -> Self {
-        Self {
-            id: row.id,
+    Ok(rows
+        .map(|row| WaitingPayment {
             cards: row.cards(),
-            order: row.payment_id,
-            card: row.card,
-            amount: row.amount,
-            payable: row.payable,
+            payment_id: row.payment_id,
+            gateway: row.gateway,
+            amount: Money::rial(row.amount),
+            payable: Money::rial(row.payable),
             started_at: row.started_at,
             expires_at: row.expires_at,
             claimed: row.claimed_at.is_some(),
-            paid_at: row.paid_at,
-        }
-    }
+        })
+        .collect())
 }
 
-#[derive(Serialize)]
-struct InboxDeposit {
-    id: i64,
-    card: String,
-    amount: i64,
-    received_at: i64,
-    sms_id: String,
-    review: bool,
-    payment: Option<i64>,
+pub async fn waiting_rows(life: i64, most: u64) -> laravel::Result<Vec<StoredPayment>> {
+    payments()
+        .filter(col("status").eq(PENDING) & col("started_at").ge(now() - life))
+        .order_by(db::raw!("case when claimed_at is null then 1 else 0 end"))
+        .order_by(col("started_at").desc())
+        .limit(most)
+        .get()
+        .await
 }
 
-impl From<StoredDeposit> for InboxDeposit {
-    fn from(row: StoredDeposit) -> Self {
-        Self {
-            id: row.id,
-            card: row.card,
-            amount: row.amount,
-            received_at: row.received_at,
-            sms_id: row.sms_id,
-            review: row.status != UNMATCHED,
-            payment: row.card_to_card_payment_id,
-        }
-    }
+/// Whether a deposit with the payment's amount came, and nobody has decided about it.
+async fn waits_for_a_decision(row: &StoredPayment) -> laravel::Result<bool> {
+    open_deposits()
+        .filter(col("card_to_card_payment_id").eq(row.id))
+        .exists()
+        .await
 }
 
 /// The cards that have a phone which spoke lately, in the order of [`cards`].
-async fn connected_cards() -> laravel::Result<Vec<String>> {
-    let phones = phones().await?;
+async fn connected_cards(config: &CardToCardConfig) -> laravel::Result<Vec<String>> {
+    let phones = phones_of(config).await?;
 
     Ok(cards()
         .await?

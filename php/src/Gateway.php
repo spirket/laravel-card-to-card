@@ -30,10 +30,12 @@ final class Gateway extends Driver implements ChecksEligibility
 
     public function start(Order $order, Payment $payment): void
     {
-        $row = $this->cardToCard()->reserve($order->id, $this->name, $order->amount->rials, $order->callbackUrl);
+        $settings = $this->cardToCard()->settings();
+        $row = $this->cardToCard()->reserve($settings, $order->id, $this->name, $order->amount->rials, $order->callbackUrl);
         $payment->token = $row->token;
         $payment->meta = ['payable' => (string) $row->payable, 'expires_at' => (string) $row->expires_at];
-        $payment->redirectUrl = route('card-to-card.pay', $row->token);
+        // An application that shows the payment in place has no page for it.
+        $payment->redirectUrl = str_replace('{token}', $row->token, $settings->payUrl);
     }
 
     public function verify(Payment $payment, ?Callback $callback): void

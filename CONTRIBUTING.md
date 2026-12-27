@@ -2,11 +2,10 @@
 
 | Folder | Has |
 | --- | --- |
-| `*.go`, `views/` | The Go package |
+| `*.go`, `database/` | The Go package, and the migrations that it copies into an application |
 | `rust/` | The Rust crate |
-| `resources/` | The style, script, and fonts of the payment page, for the three languages. The crate has a copy in `rust/resources/`, and a test compares them |
+| `resources/samples/` | The sample pages, for the three languages. The crate has a copy in `rust/resources/samples/`, and a test compares them |
 | `php/` | The Laravel package. Its settings are in `php/config/card-to-card.php` |
-| `examples/admin/` | Sample pages for a manager's panel, which no package has |
 | `tools/docs/` | `build.js`, which makes the site from `README.md` and `README.fa.md`: each `##` heading is a page |
 | `docs/` | The site on GitHub Pages. Only `style.css`, `site.js`, `fonts/`, and `images/` are written by hand |
 
@@ -24,6 +23,8 @@ cd tools/docs && npm install && npm run build
 Set `CARD_TO_CARD_TEST_DATABASE_URL` to run the tests on PostgreSQL or MySQL. `.github/workflows/tests.yml` has an address of each. The Rust tests share that database, so run them with `cargo test -- --test-threads=1`.
 
 The three languages do the same, so a change in one belongs in the others too.
+
+The package loads no migration, route, or page by itself, reads nothing from the environment, and keeps no setting longer than one operation.
 
 ## Releasing
 

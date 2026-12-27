@@ -1,10 +1,10 @@
 use async_trait::async_trait;
-use laravel::prelude::route;
 use laravel_pardakht::{
     Callback, Client, Code, Eligibility, Error, Gateway, Info, Kind, Money, Order, Payment, Result,
 };
 
-use crate::{NAME, pay_page, payments};
+use crate::config::settings;
+use crate::{NAME, payments};
 
 /// The gateway `card-to-card` of [`laravel_pardakht`]. It needs
 /// [`CardToCardServiceProvider`](crate::CardToCardServiceProvider) too.
@@ -22,8 +22,10 @@ impl Gateway for CardToCard {
 
     /// Gives the payment an amount of its own.
     async fn start(&self, _: &Client, order: &Order, payment: &mut Payment) -> Result<()> {
-        let reserved = payments::reserve(order).await?;
-        payment.redirect_url = route!(pay_page::show, &reserved.token).map_err(broken)?;
+        let config = settings().await.map_err(broken)?;
+        let reserved = payments::reserve(&config, order).await?;
+        // An application that shows the payment in place has no page for it.
+        payment.redirect_url = config.pay_url.replace("{token}", &reserved.token);
         payment.token = reserved.token;
         payment.meta = [
             ("payable".to_owned(), reserved.payable.to_string()),

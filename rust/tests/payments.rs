@@ -3,10 +3,10 @@ mod app;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use app::{NOON, begin, id, order, page, payable, phone, sha256, site, site_with, verified, verified_with};
+use app::{NOON, begin, id, order, payable, phone, sha256, show, site, site_with, verified, verified_with};
 use laravel::event::{self, Event};
 use laravel::testing::prelude::*;
-use laravel_card_to_card::{Card, DepositNeedsReview, PaymentConfirmed, change_card};
+use laravel_card_to_card::{Card, DepositNeedsReview, DepositStatus, PaymentConfirmed, change_card};
 use laravel_pardakht::{Callback, Code, Money, Status, available, verify};
 
 fn extra(tomans: i64) -> Application {
@@ -84,11 +84,11 @@ async fn the_customer_pays_to_any_of_the_cards(app: Application) {
     let phone = phone(&app, &["main", "second"]).await;
     let payment = begin(250_000).await;
 
-    app.get(page(&payment))
+    show(&app, &payment)
         .await
         .assert_ok()
-        .assert_see_html(r#"data-copy="6037991234567893""#)
-        .assert_see_html(r#"data-copy="6104331234567890""#);
+        .assert_json_path("cards.0.number", "6037991234567893")
+        .assert_json_path("cards.1.number", "6104331234567890");
     assert_eq!(
         phone.inbox().await["waiting"][0]["cards"],
         json!([id("main").await, id("second").await])
@@ -108,11 +108,11 @@ async fn the_customer_pays_to_any_of_the_cards(app: Application) {
 async fn only_the_cards_of_a_connected_phone_are_shown(app: Application) {
     let app = Arc::new(app);
     phone(&app, &["second"]).await;
-    app.get(page(&begin(250_000).await))
+    show(&app, &begin(250_000).await)
         .await
         .assert_ok()
-        .assert_see_html(r#"data-copy="6104331234567890""#)
-        .assert_dont_see_html("6037991234567893");
+        .assert_json_path("cards.0.number", "6104331234567890")
+        .assert_json_missing_path("cards.1");
 }
 
 #[laravel::test(app = extra_of_1)]
@@ -150,7 +150,14 @@ async fn a_deposit_confirms_the_payment(app: Application) -> laravel::Result<()>
     assert_eq!((paid.status, paid.amount), (Status::Paid, Money::toman(250_000)));
     assert!(!paid.tracking_code.is_empty());
     assert_eq!(verified(&other).await, Some(Code::InProgress));
-    events.assert_dispatched_where::<PaymentConfirmed>(|event| event.payment_id == "order-1" && !event.by_hand);
+    events.assert_dispatched_where::<PaymentConfirmed>(|event| {
+        let deposit = event.deposit.as_ref().unwrap();
+        event.payment_id == "order-1"
+            && !event.by_hand
+            && event.by.is_none()
+            && deposit.status == DepositStatus::Matched
+            && deposit.payment_id.as_deref() == Some("order-1")
+    });
 
     Ok(())
 }
@@ -207,7 +214,7 @@ async fn a_rounded_amount_waits_for_a_person(app: Application) {
     let payment = begin(250_000).await;
     assert_eq!(phone.deposit(2_500_000, json!({})).await, "unmatched");
     events.assert_dispatched_where::<DepositNeedsReview>(|event| {
-        event.amount == Money::rial(2_500_000) && event.payment_id.is_none()
+        event.deposit.amount == Money::rial(2_500_000) && event.payment_id.is_none()
     });
 
     let list = phone.inbox().await;
@@ -215,7 +222,9 @@ async fn a_rounded_amount_waits_for_a_person(app: Application) {
     assert!(phone.done("confirm", ids.clone()).await);
     assert!(!phone.done("confirm", ids).await);
     assert_eq!(verified(&payment).await, None);
-    events.assert_dispatched_where::<PaymentConfirmed>(|event| event.by_hand);
+    events.assert_dispatched_where::<PaymentConfirmed>(|event| {
+        event.by_hand && event.by.as_deref().is_some_and(|by| by.starts_with("phone:"))
+    });
     let list = phone.inbox().await;
     assert_eq!((&list["deposits"], &list["waiting"]), (&json!([]), &json!([])));
     assert_eq!(list["paid"].as_array().unwrap().len(), 1);
@@ -373,13 +382,13 @@ async fn an_id_is_used_once(app: Application) {
 const SHEBA: &str = "IR110620000000123456789012";
 
 #[laravel::test(app = site)]
-async fn the_page_shows_the_account_and_the_sheba(app: Application) {
+async fn the_customer_sees_the_account_and_the_sheba(app: Application) {
     let app = Arc::new(app);
     phone(&app, &["main", "second"]).await;
-    app.get(page(&begin(250_000).await))
+    show(&app, &begin(250_000).await)
         .await
-        .assert_ok()
-        .assert_dont_see_html("<details>");
+        .assert_json_path("cards.0.account", "")
+        .assert_json_path("cards.0.sheba", "");
     let card = Card {
         id: id("main").await,
         holder: "سارا احمدی".into(),
@@ -388,13 +397,10 @@ async fn the_page_shows_the_account_and_the_sheba(app: Application) {
         ..Card::default()
     };
     assert_eq!(change_card(card).await.unwrap(), Ok(true));
-    app.get(page(&begin(250_000).await))
+    show(&app, &begin(250_000).await)
         .await
-        .assert_ok()
-        .assert_see_html(r#"data-copy="0101-234567.001""#)
-        .assert_see_html(&format!(r#"data-copy="{SHEBA}""#))
-        .assert_see_html("شماره حساب و شبا</summary>")
-        .assert_see("IR۱۱ ۰۶۲۰");
+        .assert_json_path("cards.0.account", "0101-234567.001")
+        .assert_json_path("cards.0.sheba", SHEBA);
 }
 
 fn extra_of_3() -> Application {

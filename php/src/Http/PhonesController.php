@@ -4,6 +4,7 @@ namespace Negahi\CardToCard\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Negahi\CardToCard\Facades\CardToCard;
 
 /** The phones in the API of CardToCard::routes(). */
@@ -32,10 +33,12 @@ final class PhonesController extends ManagerController
         return $this->json(['connected' => CardToCard::connected($phone)]);
     }
 
-    public function destroy(Request $request, int $phone): JsonResponse
+    public function destroy(Request $request, int $phone): Response
     {
         $this->authorize($request);
 
-        return $this->json(['done' => CardToCard::revoke($phone)]);
+        abort_unless(CardToCard::revoke($phone), 404);
+
+        return new Response(status: 204);
     }
 }

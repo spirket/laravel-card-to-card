@@ -8,5 +8,6 @@ What needs you is at the top. The rest confirms itself.
 - **Confirm by hand** any payment that waits, when you see its money in your account.
 - **Teach a new SMS** with a tap on its amount. The next ones like it are read by themselves.
 - **Turn the automatic confirmation off** for a shop to confirm each deposit yourself.
+- **A shop that confirms in its own panel** has no button to confirm here. The phone only reports its deposits.
 - **Health** of each shop shows what stops the automatic confirmation, and a button to put it right.
 

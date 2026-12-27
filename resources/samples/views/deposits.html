@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- A page where the manager confirms and rejects deposits, with the package's JSON API. Take it as it is, or only the idea. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<title>واریزهای فروشگاه</title>
+<link rel="stylesheet" href="/vendor/card-to-card/style.css">
+</head>
+<body>
+<main>
+<section>
+<h1>واریزهایی که منتظر تصمیم شما هستند</h1>
+<p id="none" class="soft" hidden>هیچ واریزی منتظر شما نیست.</p>
+<ul id="deposits"></ul>
+</section>
+<section>
+<h2>پرداخت‌هایی که هنوز واریزشان نیامده</h2>
+<p id="nobody" class="soft" hidden>هیچ پرداختی منتظر واریز نیست.</p>
+<ul id="payments"></ul>
+<p id="said" role="status"></p>
+</section>
+<p id="error" class="off" role="alert"></p>
+</main>
+<script src="/vendor/card-to-card/api.js"></script>
+<script src="/vendor/card-to-card/deposits.js"></script>
+</body>
+</html>

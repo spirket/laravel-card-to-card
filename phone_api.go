@@ -8,11 +8,31 @@ import (
 	"regexp"
 	"slices"
 
+	"go.laravel.com/middleware"
+	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
 
-// What the app asks. Every answer has the server's time, by which the app
-// corrects its own.
+// PhoneRoutes adds what the app on the phone asks. The address is the one that
+// phones are connected to, so don't change it later. Call it in the bare routes
+// of the application, because the app has no session and signs its requests:
+//
+//	Bare: func(route *routing.Router, _ *config.Config) {
+//		cardtocard.PhoneRoutes(route.Prefix("/card-to-card"))
+//	},
+func PhoneRoutes(route *routing.Router) {
+	route = route.Without(middleware.ValidateCSRFToken{})
+	route.Get("/", home).Name(name + ".home")
+	route.Post("/app/pair", pairPhone).Middleware(middleware.ThrottlePerMinute(10).WithBucket("card-to-card-pair"))
+	route.Post("/app/{action}", answerPhone).
+		Where("action", routing.In("sync", "deposits", "settle", "inbox", "confirm", "dismiss", "automatic", "leave"))
+}
+
+// home tells the app that the address is right.
+func home(*web.Request) *web.Response { return web.JSON(map[string]int{name: 1}) }
+
+// Every answer to the app has the server's time, by which the app corrects its
+// own.
 
 func pairPhone(r *web.Request) *web.Response {
 	var asked struct {
@@ -33,7 +53,11 @@ func pairPhone(r *web.Request) *web.Response {
 	if id == 0 {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "code"})
 	}
-	about, err := shop(r)
+	cfg, err := Settings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	about, err := shop(r, cfg)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -57,6 +81,13 @@ func answerPhone(r *web.Request) *web.Response {
 	case refused != "":
 		return answer(r, http.StatusUnauthorized, map[string]any{"error": refused})
 	}
+	cfg, err := Settings(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if cfg.Confirm == ByApplication && slices.Contains([]string{"confirm", "dismiss", "automatic"}, action) {
+		return answer(r, http.StatusForbidden, map[string]any{"error": "application"}) // the phone only reports
+	}
 	var input phoneInput
 	if len(body) > 0 && json.Unmarshal(body, &input) != nil {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "invalid"})
@@ -75,7 +106,7 @@ func answerPhone(r *web.Request) *web.Response {
 	if field := input.wrong(r, action, known); field != "" {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "invalid", "fields": []string{field}})
 	}
-	result, err := input.do(r, phone, action)
+	result, err := input.do(r, cfg, phone, action)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -85,16 +116,19 @@ func answerPhone(r *web.Request) *web.Response {
 
 // phoneInput has the fields of all the actions. Each uses its own.
 type phoneInput struct {
-	Cards    []string  `json:"cards"`
-	Deposits []deposit `json:"deposits"`
-	SMSID    string    `json:"sms_id"`
-	Ours     *bool     `json:"ours"`
-	On       *bool     `json:"on"`
-	Payment  *int64    `json:"payment"`
-	Deposit  *int64    `json:"deposit"`
+	Cards    []string `json:"cards"`
+	Deposits []report `json:"deposits"`
+	SMSID    string   `json:"sms_id"`
+	Ours     *bool    `json:"ours"`
+	On       *bool    `json:"on"`
+	Payment  *int64   `json:"payment"`
+	Deposit  *int64   `json:"deposit"`
 }
 
-var smsID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+var (
+	smsID    = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	lastFour = regexp.MustCompile(`^[0-9]{4}$`)
+)
 
 // wrong returns the first field that the action can't use, or an empty text.
 func (i phoneInput) wrong(ctx context.Context, action string, known []string) string {
@@ -119,6 +153,10 @@ func (i phoneInput) wrong(ctx context.Context, action string, known []string) st
 				return "amount"
 			case d.ReceivedAt < 1 || d.ReceivedAt > now(ctx)+phoneClock:
 				return "received_at"
+			case d.PayerCard != nil && !lastFour.MatchString(*d.PayerCard):
+				return "payer_card"
+			case d.PayerName != nil && (*d.PayerName == "" || len([]rune(*d.PayerName)) > 100):
+				return "payer_name"
 			}
 		}
 	case "settle":
@@ -145,7 +183,7 @@ func (i phoneInput) wrong(ctx context.Context, action string, known []string) st
 	return ""
 }
 
-func (i phoneInput) do(ctx context.Context, phone int64, action string) (map[string]any, error) {
+func (i phoneInput) do(ctx context.Context, cfg Config, phone int64, action string) (map[string]any, error) {
 	done := func(ok bool, err error) (map[string]any, error) { return map[string]any{"done": ok}, err }
 	switch action {
 	case "sync":
@@ -155,49 +193,44 @@ func (i phoneInput) do(ctx context.Context, phone int64, action string) (map[str
 			return nil, err
 		}
 
-		return shop(ctx)
+		return shop(ctx, cfg)
 	case "deposits":
-		results := []map[string]string{}
+		results := []map[string]any{}
 		for _, d := range i.Deposits {
-			status, err := d.add(ctx, phone)
+			status, err := d.add(ctx, cfg, phone)
 			if err != nil {
 				return nil, err // the app sends all of them again, and each counts once
 			}
-			results = append(results, map[string]string{"sms_id": d.SMSID, "status": status})
+			results = append(results, map[string]any{"sms_id": d.SMSID, "status": status})
 		}
 
 		return map[string]any{"deposits": results}, nil
 	case "settle":
-		if !*i.Ours {
-			return done(notOurs(ctx, i.SMSID))
-		}
-
-		return done(settle(ctx, i.SMSID))
+		return done(settle(ctx, cfg, i.SMSID, *i.Ours))
 	case "automatic":
 		if err := SetAutomatic(ctx, *i.On); err != nil {
 			return nil, err
 		}
 
-		return shop(ctx)
+		return shop(ctx, cfg)
 	case "leave":
 		return done(Revoke(ctx, phone))
 	case "inbox":
-		return inbox(ctx)
+		return inbox(ctx, cfg)
 	case "confirm":
-		return done(confirm(ctx, *i.Payment, i.Deposit))
+		return done(confirmInApp(ctx, phone, *i.Payment, i.Deposit))
 	}
 
-	return done(dismiss(ctx, openDeposits().Where("id", "=", *i.Deposit)))
+	return done(closeDeposit(ctx, openDeposits(ctx).Where("id", "=", *i.Deposit), DepositDismissed, Decision{By: byPhone(phone)}))
 }
 
 // shop returns what the app shows of this site.
-func shop(ctx context.Context) (map[string]any, error) {
-	cfg := from(ctx).config
+func shop(ctx context.Context, cfg Config) (map[string]any, error) {
 	automatic, err := Automatic(ctx)
 	if err != nil {
 		return nil, err
 	}
-	phones, err := Phones(ctx)
+	phones, err := phonesOf(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +244,8 @@ func shop(ctx context.Context) (map[string]any, error) {
 	}
 
 	return map[string]any{
-		"shop": cfg.Shop, "logo": cfg.Logo, "automatic": automatic, "phones": len(phones), "cards": cards, "sms_patterns": cfg.SMSPatterns,
+		"shop": cfg.Shop, "logo": cfg.Logo, "confirm": cfg.Confirm, "automatic": automatic && cfg.Confirm == ByPhone,
+		"phones": len(phones), "cards": cards, "sms_patterns": cfg.SMSPatterns,
 	}, nil
 }
 

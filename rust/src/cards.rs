@@ -3,6 +3,7 @@ use laravel::db::{self, col, values};
 use laravel::time::ToSpan;
 use serde::{Deserialize, Serialize};
 
+use crate::config::table;
 use crate::{Card, CardError, now};
 
 const CACHE: &str = "card-to-card.cards";
@@ -10,7 +11,7 @@ const CACHE: &str = "card-to-card.cards";
 /// It is short for a server whose cache another one can't clear, as with a store in the memory.
 const CACHE_LIFE_IN_MINUTES: i64 = 1;
 
-/// A row of `card_to_card_cards`.
+/// A row of the cards.
 #[derive(db::FromRow, Serialize, Deserialize)]
 struct StoredCard {
     id: i64,
@@ -36,7 +37,7 @@ impl From<StoredCard> for Card {
 }
 
 fn stored() -> db::Builder {
-    db::table("card_to_card_cards")
+    table(|tables| tables.cards)
 }
 
 /// The card with the id, unless it was removed.

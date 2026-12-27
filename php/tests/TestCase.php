@@ -41,6 +41,26 @@ abstract class TestCase extends Testbench
         }
     }
 
+    /** What the application does with the published files. */
+    protected function defineDatabaseMigrations(): void
+    {
+        $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
+    }
+
+    protected function defineRoutes($router): void
+    {
+        $router->prefix('card-to-card')->middleware('web')->group(static function (): void {
+            CardToCard::phoneRoutes();
+            CardToCard::paymentRoutes();
+        });
+    }
+
+    /** Asks for a payment as the customer's page does. */
+    protected function show(Payment $payment): TestResponse
+    {
+        return $this->getJson("card-to-card/payments/$payment->token");
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

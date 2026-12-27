@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- A page where the manager connects phones and cuts them off, with the package's JSON API. Take it as it is, or only the idea. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<title>گوشی‌های فروشگاه</title>
+<link rel="stylesheet" href="/vendor/card-to-card/style.css">
+</head>
+<body>
+<main>
+<section id="list">
+<h1>گوشی‌هایی که پرداخت‌ها را تأیید می‌کنند</h1>
+<p id="none" class="soft" hidden>هنوز گوشی‌ای وصل نیست، پس مشتری‌ها کارت به کارت را نمی‌بینند.</p>
+<ul id="phones"></ul>
+<form id="add">
+<label for="name">نام گوشی تازه</label>
+<input id="name" maxlength="50" placeholder="مثلاً گوشی فروشگاه" autocomplete="off">
+<button class="button main">اتصال گوشی</button>
+</form>
+</section>
+
+<section id="link" hidden>
+<div class="link">
+<div>
+<div class="qr"><img id="qr" alt="کد QR اتصال"></div>
+<div class="track" id="track" aria-hidden="true"><i></i></div>
+<p class="small soft" style="margin-top: 6px"><span class="digits" id="clock"></span> مانده</p>
+</div>
+<div class="steps">
+<h2>این کد را با برنامه اسکن کنید</h2>
+<p>برنامه را روی گوشی‌ای نصب کنید که پیامک بانک به آن می‌آید. <a href="https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk">دریافت برنامه</a></p>
+<a class="button main" id="open">باز کردن برنامه در همین گوشی</a>
+<div><p class="soft">دوربین ندارید؟ این دو را در برنامه بنویسید.</p>
+<p class="address" id="address"></p>
+<p class="code digits" id="code"></p></div>
+<p class="small soft">هر کس این کد را داشته باشد می‌تواند پرداخت‌ها را تأیید کند. آن را برای کسی نفرستید. کد فقط یک بار کار می‌کند.</p>
+</div>
+</div>
+<div class="buttons"><button type="button" class="button" id="back">بازگشت</button></div>
+</section>
+
+<section id="over" hidden>
+<h2 id="over-title"></h2>
+<p class="soft" id="over-text" style="margin-top: 8px"></p>
+<div class="buttons"><button type="button" class="button main" id="again"></button></div>
+</section>
+<p id="error" class="off" role="alert"></p>
+</main>
+<script src="/vendor/card-to-card/api.js"></script>
+<script src="/vendor/card-to-card/phones.js"></script>
+</body>
+</html>

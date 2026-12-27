@@ -51,9 +51,47 @@ $order->update(['payment' => $payment->toArray()]);
 return Pardakht::redirect($payment);
 ```
 
-The customer sees the exact amount and the cards, each with a copy button, and the time that is left:
+## The customer's page
 
-<p><img src="https://spirket.github.io/laravel-card-to-card/images/pay-page.webp" alt="The payment page, with the amount and two cards" width="280"></p>
+The page is your own, in your own design. One address gives all that it shows, by the payment's token, which is `Token` of the payment that you started:
+
+```http
+GET /card-to-card/payments/{token}
+```
+
+```json
+{
+  "token": "kY3v…",
+  "status": "pending",
+  "amount": 2500000,
+  "payable": 2501370,
+  "cards": [
+    { "id": "1", "number": "6037991234567893", "holder": "سارا احمدی", "bank": "بانک ملی", "account": "", "sheba": "" }
+  ],
+  "started_at": 1798372800,
+  "expires_at": 1798373400,
+  "seconds_left": 480,
+  "claimed": false,
+  "back_url": "https://shop.example/callback?card-to-card=kY3v…",
+  "shop": "فروشگاه گلدان",
+  "logo": ""
+}
+```
+
+The amounts are in rials, and the customer must transfer `payable` exactly. The times are Unix seconds. Ask again every few seconds, and follow the `status`:
+
+| `status` | What it means |
+| --- | --- |
+| `pending` | The customer has time to pay |
+| `review` | The money came, and waits for the shop's decision |
+| `paid` | It is confirmed. Send the customer to `back_url`, where you verify the payment |
+| `expired` | The time is over. A deposit that comes late can still pay it |
+
+`POST /card-to-card/payments/{token}/claim` notes that the customer says they paid, which brings the payment to the top of the shop's list. In your own code, the same is `Payment` and `Claim` in Go, `payment` and `claim` in Rust, and `CardToCard::payment()` and `CardToCard::claim()` in PHP.
+
+An SPA shows this in place, with the token from your own API. For a page with its own address, such as the [sample page](../panel/#samples), set `pay_url` in the [settings](../settings/index.md) to `https://shop.example/pay/{token}`. The payment then redirects there, as with any other gateway.
+
+<p><img src="https://spirket.github.io/laravel-card-to-card/images/pay-page.webp" alt="The sample payment page, with the amount and two cards" width="280"></p>
 
 ## Deliver the order
 
@@ -104,5 +142,5 @@ Event::listen(function (PaymentConfirmed $event) {
 });
 ```
 
-`DepositNeedsReview` tells you that a deposit waits in the app for a person.
+`DepositNeedsReview` tells you that a deposit waits for a person. A listener runs in the request that brought the deposit, so queue what takes long.
 

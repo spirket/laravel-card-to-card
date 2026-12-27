@@ -27,24 +27,24 @@ func (c storedCard) card() Card {
 	return Card{strconv.FormatInt(c.ID, 10), c.Number, c.Holder, c.Bank, c.Account, c.Sheba}
 }
 
-func storedCards() *db.Query {
-	return db.Table("card_to_card_cards").Select("id", "number", "holder", "bank", "account", "sheba", "removed_at")
+func storedCards(ctx context.Context) *db.Query {
+	return cardsTable(ctx).Select("id", "number", "holder", "bank", "account", "sheba", "removed_at")
 }
 
 // presentCard returns the card with the ID unless it was removed.
-func presentCard(id string) *db.Query {
+func presentCard(ctx context.Context, id string) *db.Query {
 	row, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
 		row = 0 // no card has it
 	}
 
-	return storedCards().Where("id", "=", row).WhereNull("removed_at")
+	return storedCards(ctx).Where("id", "=", row).WhereNull("removed_at")
 }
 
 // cachedCards returns all cards, also the removed ones.
 func cachedCards(ctx context.Context) ([]storedCard, error) {
 	return cache.Remember(ctx, cardsCache, cardsCacheLife, func(ctx context.Context) ([]storedCard, error) {
-		return storedCards().OrderBy("id").Get[storedCard](ctx)
+		return storedCards(ctx).OrderBy("id").Get[storedCard](ctx)
 	})
 }
 
@@ -56,7 +56,7 @@ func forgetCards(ctx context.Context) error {
 		return err
 	}
 
-	return db.AfterCommit(ctx, forget)
+	return db.AfterCommit(within(ctx), func(context.Context) error { return forget(db.Outside(ctx)) })
 }
 
 // details returns what [ChangeCard] can change of a card.
@@ -89,7 +89,7 @@ func AddCard(ctx context.Context, card Card) (Card, error) {
 	if err := card.check(); err != nil {
 		return Card{}, err
 	}
-	same := storedCards().Where("number", "=", card.Number)
+	same := storedCards(ctx).Where("number", "=", card.Number)
 	// The same ID again, because the phone may still have the SMS that was
 	// chosen for it.
 	values := card.details(ctx)
@@ -100,7 +100,7 @@ func AddCard(ctx context.Context, card Card) (Card, error) {
 	}
 	if changed == 0 {
 		values["number"], values["created_at"] = card.Number, date.Now(ctx)
-		added, err := db.Table("card_to_card_cards").InsertOrIgnore(ctx, values)
+		added, err := cardsTable(ctx).InsertOrIgnore(ctx, values)
 		if err != nil {
 			return Card{}, err
 		}
@@ -121,7 +121,7 @@ func AddCard(ctx context.Context, card Card) (Card, error) {
 // the card by it: for another number, add another card. The error is a
 // [*CardError] when something is wrong with the card.
 func ChangeCard(ctx context.Context, card Card) (bool, error) {
-	row, err := first[storedCard](ctx, presentCard(card.ID))
+	row, err := first[storedCard](ctx, presentCard(ctx, card.ID))
 	if err != nil || row == nil {
 		return false, err
 	}
@@ -130,7 +130,7 @@ func ChangeCard(ctx context.Context, card Card) (bool, error) {
 	if err := card.check(); err != nil {
 		return false, err
 	}
-	if _, err := presentCard(card.ID).Update(ctx, card.details(ctx)); err != nil {
+	if _, err := presentCard(ctx, card.ID).Update(ctx, card.details(ctx)); err != nil {
 		return false, err
 	}
 
@@ -141,7 +141,7 @@ func ChangeCard(ctx context.Context, card Card) (bool, error) {
 // is no such card. A deposit to it still confirms the payment that it was shown
 // for.
 func RemoveCard(ctx context.Context, id string) (bool, error) {
-	changed, err := presentCard(id).Update(ctx, db.Values{"removed_at": now(ctx), "updated_at": date.Now(ctx)})
+	changed, err := presentCard(ctx, id).Update(ctx, db.Values{"removed_at": now(ctx), "updated_at": date.Now(ctx)})
 	if err != nil {
 		return false, err
 	}

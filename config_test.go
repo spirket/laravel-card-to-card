@@ -9,17 +9,16 @@ import (
 
 const sheba = "IR110620000000123456789012"
 
-func TestThePageShowsTheAccountAndTheSheba(t *testing.T) {
+func TestTheCustomerSeesTheAccountAndTheSheba(t *testing.T) {
 	s := newSite(t, nil)
 	s.phone(s.main, s.second)
-	s.Get(path(s.start(250_000).RedirectURL)).AssertOK().AssertDontSeeHTML("<details>")
+	s.show(s.start(250_000)).AssertJSONPath("cards.0.account", "").AssertJSONPath("cards.0.sheba", "")
 	done, err := cardtocard.ChangeCard(s.Context(), cardtocard.Card{
 		ID: s.main, Holder: "سارا احمدی", Bank: "ملی", Account: "0101-234567.001", Sheba: "11 0620 0000 0012 3456 7890 12",
 	})
 	want(t, done, true)
 	want(t, err, nil)
-	s.Get(path(s.start(250_000).RedirectURL)).AssertOK().AssertSeeHTML(`data-copy="0101-234567.001"`).AssertSeeHTML(`data-copy="` + sheba + `"`).
-		AssertSeeHTML("شماره حساب و شبا</summary>").AssertSee("IR۱۱ ۰۶۲۰")
+	s.show(s.start(250_000)).AssertJSONPath("cards.0.account", "0101-234567.001").AssertJSONPath("cards.0.sheba", sheba)
 }
 
 func TestAnAmountOfTheLastDaysIsUsedLast(t *testing.T) {

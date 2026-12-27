@@ -1,15 +1,41 @@
 //! What the app asks. Every answer has the server's time, by which the app corrects its own.
 
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 use laravel::task;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::cards::known_cards;
-use crate::config::settings;
-use crate::payments::{self, Deposit};
-use crate::phones::{self, PHONE_CLOCK, Refused, authenticate, connect, seen};
-use crate::{automatic, cards, now, revoke, set_automatic};
+use crate::config::{CardToCardConfig, ConfirmedBy, settings};
+use crate::deposits::{self, Report};
+use crate::phones::{PHONE_CLOCK, Refused, authenticate, connect, phones_of, seen};
+use crate::{NAME, automatic, cards, now, revoke, set_automatic};
+
+/// Adds what the app on the phone asks. The address is the one that phones are connected to, so don't change it later. Call
+/// it in the application's routes without a session, because the app signs its requests:
+///
+/// ```
+/// use laravel::prelude::*;
+///
+/// pub fn routes(route: &mut Router) {
+///     route.prefix("/card-to-card").group(laravel_card_to_card::phone_routes);
+/// }
+/// ```
+pub fn phone_routes(route: &mut Router) {
+    route.without_middleware::<PreventRequestForgery>().group(|route| {
+        route.get("/", home);
+        route
+            .post("/app/pair", pair)
+            .middleware(Throttle::per_minute(10).bucket("card-to-card-pair"));
+        route.post("/app/{action}", answer);
+    });
+}
+
+/// Tells the app that the address is right.
+pub async fn home() -> Json<Value> {
+    Json(json!({ NAME: 1 }))
+}
 
 #[derive(Deserialize)]
 struct Pairing {
@@ -25,7 +51,7 @@ pub async fn pair(request: Request) -> laravel::Result<Response> {
     let Some(id) = id else {
         return Ok(respond(422, json!({ "error": "code" })));
     };
-    let mut about = shop().await?;
+    let mut about = shop(&settings().await?).await?;
     about["device"] = id.into();
 
     Ok(respond(200, about))
@@ -68,6 +94,12 @@ pub async fn answer(Params(action): Params<Action>, request: Request) -> laravel
         Err(Refused::Clock) => return Ok(respond(409, json!({ "error": "clock" }))),
         Err(Refused::Unauthorized) => return Ok(respond(401, json!({ "error": "unauthorized" }))),
     };
+    let config = settings().await?;
+    if config.confirm == ConfirmedBy::Application
+        && matches!(action, Action::Confirm | Action::Dismiss | Action::Automatic)
+    {
+        return Ok(respond(403, json!({ "error": "application" }))); // the phone only reports
+    }
     let input = if body.is_empty() { &b"{}"[..] } else { &body };
     let command = match serde_json::from_slice::<Input>(input) {
         Ok(input) => input.checked(action).await?,
@@ -78,7 +110,7 @@ pub async fn answer(Params(action): Params<Action>, request: Request) -> laravel
         Err(field) => return Ok(respond(422, json!({ "error": "invalid", "fields": [field] }))),
     };
     // A phone that hangs up must not stop the listeners of a confirmed payment, so the work has its own task.
-    let result = task::spawn(command.run(phone)).await??;
+    let result = task::spawn(command.run(config, phone)).await??;
 
     Ok(respond(200, result))
 }
@@ -87,7 +119,7 @@ pub async fn answer(Params(action): Params<Action>, request: Request) -> laravel
 #[derive(Deserialize)]
 struct Input {
     cards: Option<Vec<String>>,
-    deposits: Option<Vec<Deposit>>,
+    deposits: Option<Vec<Report>>,
     sms_id: Option<String>,
     ours: Option<bool>,
     on: Option<bool>,
@@ -98,7 +130,7 @@ struct Input {
 /// An action with the fields that it needs.
 enum Command {
     Sync { cards: Vec<String> },
-    Deposits(Vec<Deposit>),
+    Deposits(Vec<Report>),
     Settle { sms_id: String, ours: bool },
     Inbox,
     Confirm { payment: i64, deposit: Option<i64> },
@@ -156,7 +188,7 @@ impl Input {
 }
 
 /// The first field of a deposit that can't be right.
-fn wrong(deposit: &Deposit, known_card: bool) -> Option<&'static str> {
+fn wrong(deposit: &Report, known_card: bool) -> Option<&'static str> {
     if !is_sms_id(&deposit.sms_id) {
         Some("sms_id")
     } else if !known_card {
@@ -167,6 +199,18 @@ fn wrong(deposit: &Deposit, known_card: bool) -> Option<&'static str> {
         Some("amount")
     } else if !(1..=now() + PHONE_CLOCK).contains(&deposit.received_at) {
         Some("received_at")
+    } else if deposit
+        .payer_card
+        .as_deref()
+        .is_some_and(|digits| !is_last_four(digits))
+    {
+        Some("payer_card")
+    } else if deposit
+        .payer_name
+        .as_deref()
+        .is_some_and(|name| !(1..=100).contains(&name.chars().count()))
+    {
+        Some("payer_name")
     } else {
         None
     }
@@ -176,32 +220,35 @@ fn is_sms_id(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+fn is_last_four(text: &str) -> bool {
+    text.len() == 4 && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
 impl Command {
-    async fn run(self, phone: i64) -> laravel::Result<Value> {
+    async fn run(self, config: CardToCardConfig, phone: i64) -> laravel::Result<Value> {
         let done = match self {
             Self::Sync { cards } => {
                 // Only a sync counts as a word from the phone, because the app sends all earlier deposits before it.
                 seen(phone, &cards).await?;
-                return shop().await;
+                return shop(&config).await;
             }
             Self::Deposits(deposits) => {
                 let mut results = Vec::new();
                 for deposit in deposits {
                     // After an error the app sends all of them again, and each counts once.
-                    let status = deposit.add(phone).await?;
+                    let status = deposit.add(&config, phone).await?;
                     results.push(json!({ "sms_id": deposit.sms_id, "status": status }));
                 }
                 return Ok(json!({ "deposits": results }));
             }
-            Self::Inbox => return payments::inbox().await,
+            Self::Inbox => return deposits::inbox(&config).await,
             Self::Automatic { on } => {
                 set_automatic(on).await?;
-                return shop().await;
+                return shop(&config).await;
             }
-            Self::Settle { sms_id, ours: true } => payments::settle(&sms_id).await?,
-            Self::Settle { sms_id, ours: false } => payments::not_ours(&sms_id).await?,
-            Self::Confirm { payment, deposit } => payments::confirm(payment, deposit).await?,
-            Self::Dismiss { deposit } => payments::not_a_payment(deposit).await?,
+            Self::Settle { sms_id, ours } => deposits::settle(&config, &sms_id, ours).await?,
+            Self::Confirm { payment, deposit } => deposits::confirm_in_app(phone, payment, deposit).await?,
+            Self::Dismiss { deposit } => deposits::dismiss_in_app(phone, deposit).await?,
             Self::Leave => revoke(phone).await?,
         };
 
@@ -210,9 +257,7 @@ impl Command {
 }
 
 /// What the app shows of this site.
-async fn shop() -> laravel::Result<Value> {
-    let settings = settings().await?;
-    let config = &settings.0;
+async fn shop(config: &CardToCardConfig) -> laravel::Result<Value> {
     let cards: Vec<_> = cards()
         .await?
         .iter()
@@ -222,8 +267,9 @@ async fn shop() -> laravel::Result<Value> {
     Ok(json!({
         "shop": config.shop,
         "logo": config.logo,
-        "automatic": automatic().await?,
-        "phones": phones::phones().await?.len(),
+        "confirm": config.confirm,
+        "automatic": config.confirm == ConfirmedBy::Phone && automatic().await?,
+        "phones": phones_of(config).await?.len(),
         "cards": cards,
         "sms_patterns": config.sms_patterns,
     }))

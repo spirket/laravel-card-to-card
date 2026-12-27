@@ -28,7 +28,7 @@ final class CardsTest extends TestCase
         $this->ask($phone, 'sync', ['cards' => [$id]])->assertJsonPath('cards.2.id', $id)->assertJsonPath('cards.2.number', '5022 **** **** 7897');
 
         $payment = $this->start();
-        $this->get($payment->redirectUrl)->assertSee('data-copy="'.self::NUMBER.'"', false);
+        $this->show($payment)->assertJsonPath('cards.0.number', self::NUMBER);
         self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable'], ['card' => $id]));
     }
 
@@ -102,17 +102,17 @@ final class CardsTest extends TestCase
             ->assertCreated()->assertJson(['sheba' => 'IR110620000000123456789012', 'phone' => 'none'])->json('id');
 
         $this->phone([$this->main, $id]);
-        $this->putJson("admin/cards/$id", ['number' => '6037991234567893', 'holder' => 'مریم', 'bank' => null])->assertExactJson(['done' => true]);
+        $this->putJson("admin/cards/$id", ['number' => '6037991234567893', 'holder' => 'مریم', 'bank' => null])->assertOk()->assertJson(['id' => $id, 'holder' => 'مریم', 'number' => self::NUMBER]);
         $this->getJson('admin/cards')->assertJsonPath('cards.1.phone', 'none')->assertJsonPath('cards.2', [
             'id' => $id, 'number' => self::NUMBER, 'holder' => 'مریم', 'bank' => '', 'account' => '', 'sheba' => '', 'phone' => 'online',
         ]);
         $this->travel(61)->minutes();
         $this->getJson('admin/cards')->assertJsonPath('cards.2.phone', 'away');
 
-        $this->deleteJson("admin/cards/$id")->assertExactJson(['done' => true]);
+        $this->deleteJson("admin/cards/$id")->assertNoContent();
         foreach ([$id, 'main', '0', '1x'] as $other) {
-            $this->deleteJson("admin/cards/$other")->assertExactJson(['done' => false]);
-            $this->putJson("admin/cards/$other", ['holder' => 'x'])->assertExactJson(['done' => false]);
+            $this->deleteJson("admin/cards/$other")->assertNotFound();
+            $this->putJson("admin/cards/$other", ['holder' => 'x'])->assertNotFound();
         }
         $this->getJson('admin/cards')->assertJsonCount(2, 'cards');
     }

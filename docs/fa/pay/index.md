@@ -53,9 +53,49 @@ return Pardakht::redirect($payment);
 ```
 
 
-مشتری مبلغ دقیق و کارت‌ها را با دکمه‌ی کپی می‌بیند، همراه زمانی که مانده است:
+## صفحه‌ی مشتری
 
-<p><img src="https://spirket.github.io/laravel-card-to-card/images/pay-page.webp" alt="صفحه‌ی پرداخت با مبلغ و دو کارت" width="280"></p>
+صفحه مال خودتان است، با طراحی خودتان. یک آدرس همه‌ی چیزی را که نشان می‌دهید می‌دهد، با توکن پرداخت که همان `Token` پرداختی است که شروع کردید:
+
+
+```http
+GET /card-to-card/payments/{token}
+```
+
+```json
+{
+  "token": "kY3v…",
+  "status": "pending",
+  "amount": 2500000,
+  "payable": 2501370,
+  "cards": [
+    { "id": "1", "number": "6037991234567893", "holder": "سارا احمدی", "bank": "بانک ملی", "account": "", "sheba": "" }
+  ],
+  "started_at": 1798372800,
+  "expires_at": 1798373400,
+  "seconds_left": 480,
+  "claimed": false,
+  "back_url": "https://shop.example/callback?card-to-card=kY3v…",
+  "shop": "فروشگاه گلدان",
+  "logo": ""
+}
+```
+
+
+مبلغ‌ها به ریال هستند و مشتری باید دقیقاً `payable` را واریز کند. زمان‌ها ثانیه‌ی یونیکس هستند. هر چند ثانیه دوباره بپرسید و بر اساس `status` عمل کنید:
+
+| `status` | معنی‌اش |
+| --- | --- |
+| `pending` | مشتری هنوز وقت دارد |
+| `review` | پول آمده و منتظر تصمیم فروشگاه است |
+| `paid` | تأیید شده است. مشتری را به `back_url` بفرستید تا آنجا پرداخت را verify کنید |
+| `expired` | مهلت تمام شده است. واریزی که دیر برسد باز هم می‌تواند آن را پرداخت کند |
+
+درخواست `POST /card-to-card/payments/{token}/claim` یعنی مشتری می‌گوید واریز کرده است، و پرداخت بالای فهرست فروشگاه می‌آید. در کد خودتان همین‌ها `Payment` و `Claim` در Go، `payment` و `claim` در Rust، و `CardToCard::payment()` و `CardToCard::claim()` در PHP هستند.
+
+در SPA همین را در همان صفحه نشان دهید، با توکنی که از API خودتان می‌آید. برای صفحه‌ای با آدرس جدا، مثل [صفحه‌ی نمونه](../panel/#samples)، در [تنظیمات](../settings/index.md) مقدار `pay_url` را `https://shop.example/pay/{token}` بگذارید. پرداخت مثل هر درگاه دیگر به آنجا می‌رود.
+
+<p><img src="https://spirket.github.io/laravel-card-to-card/images/pay-page.webp" alt="صفحه‌ی پرداخت نمونه با مبلغ و دو کارت" width="280"></p>
 
 ## تحویل سفارش
 
@@ -108,5 +148,5 @@ Event::listen(function (PaymentConfirmed $event) {
 ```
 
 
-رویداد `DepositNeedsReview` خبر می‌دهد که واریزی در برنامه منتظر تصمیم شماست.
+رویداد `DepositNeedsReview` خبر می‌دهد که واریزی منتظر تصمیم یک نفر است. این رویدادها در همان درخواستی اجرا می‌شوند که واریز را آورده، پس کارهای طولانی را به صف بفرستید.
 

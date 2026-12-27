@@ -12,11 +12,11 @@ final class PhonesCommand extends Command
 
     protected $description = 'List the phones that tell this site about deposits';
 
-    public function handle(Phones $phones): int
+    public function handle(CardToCard $cardToCard): int
     {
         $id = $this->option('revoke');
         if ($id !== null) {
-            if (! $phones->revoke((int) $id)) {
+            if (! $cardToCard->revoke((int) $id)) {
                 $this->error('No connected phone has this id.');
 
                 return self::FAILURE;
@@ -30,7 +30,7 @@ final class PhonesCommand extends Command
             $phone->name,
             implode(', ', $phone->cards),
             Carbon::createFromTimestamp($phone->lastSeenAt)->diffForHumans(),
-        ], $phones->all()));
+        ], $cardToCard->phones()));
 
         return self::SUCCESS;
     }

@@ -4,10 +4,19 @@ Card to card (کارت به کارت) payments for [Laravel Rust](https://github
 
 ```rust,ignore
 providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
-providers.add(CardToCardServiceProvider);
+providers.add(CardToCardServiceProvider::new());
 ```
 
-Run `laravel migrate`, and add your card in a seeder:
+The crate adds no table, route, or page by itself. Copy its migrations into your application with `laravel card-to-card:publish migrations`, compile and run them with your own, and add the routes that you want:
+
+```rust,ignore
+routing.routes(|route| {
+    route.prefix("/card-to-card").group(laravel_card_to_card::phone_routes);
+    route.prefix("/card-to-card").group(laravel_card_to_card::payment_routes);
+});
+```
+
+Add your card in a seeder:
 
 ```rust,ignore
 laravel_card_to_card::add_card(Card {
@@ -19,11 +28,9 @@ laravel_card_to_card::add_card(Card {
 .await??;
 ```
 
-The manager can add cards in your admin panel too, with the JSON API of `routes`.
+The manager can add cards in your admin panel too, with the JSON API of `routes::<User>`. There they can also confirm deposits, when `confirm` is `ConfirmedBy::Application` and the phone only reports. `settings_using` gives the settings from your own database, and `laravel card-to-card:publish views` copies sample pages.
 
 Then install the [app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk) on the phone that gets the bank's SMS, and connect it with `laravel card-to-card:pair "Shop phone"`.
-
-This is a first version for trying out. It hasn't been used yet with a real bank SMS on a real phone, so begin with small payments to your own card.
 
 The [guide](https://spirket.github.io/laravel-card-to-card/install/?code=rust) has the payments, the API for your admin panel, and the settings, in Persian too.
 

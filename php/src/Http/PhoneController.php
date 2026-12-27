@@ -10,11 +10,18 @@ use Illuminate\Validation\Rule;
 use Negahi\CardToCard\Card;
 use Negahi\CardToCard\Cards;
 use Negahi\CardToCard\CardToCard;
+use Negahi\CardToCard\ConfirmedBy;
 use Negahi\CardToCard\Phones;
 
 /** What the app asks. Every answer has the server's time, by which the app corrects its own. */
 final class PhoneController
 {
+    /** Tells the app that the address is right. */
+    public function home(): JsonResponse
+    {
+        return new JsonResponse(['card-to-card' => 1]);
+    }
+
     public function pair(Request $request): JsonResponse
     {
         $id = $this->phones()->pair((string) $request->string('code'), (string) $request->string('public_key'));
@@ -29,6 +36,9 @@ final class PhoneController
             return $this->answer(['error' => $phone], $phone === 'clock' ? 409 : 401);
         }
         $id = (int) $phone->id;
+        if (in_array($action, ['confirm', 'dismiss', 'automatic'], true) && $this->cardToCard()->settings()->confirm === ConfirmedBy::Application) {
+            return $this->answer(['error' => 'application'], 403); // the phone only reports
+        }
         $input = $request->json()->all();
         $validator = Validator::make($input, $this->rules($action));
         if ($validator->fails()) {
@@ -47,8 +57,8 @@ final class PhoneController
             'automatic' => $this->automatic($input['on']),
             'leave' => $this->answer(['done' => $this->phones()->revoke($id)]),
             'inbox' => $this->answer($this->cardToCard()->inbox()),
-            'confirm' => $this->answer(['done' => $this->cardToCard()->confirm($input['payment'], $input['deposit'] ?? null)]),
-            default => $this->answer(['done' => $this->cardToCard()->dismiss($input['deposit'])]),
+            'confirm' => $this->answer(['done' => $this->cardToCard()->confirmInApp($id, $input['payment'], $input['deposit'] ?? null)]),
+            default => $this->answer(['done' => $this->cardToCard()->dismissInApp($id, $input['deposit'])]),
         };
     }
 
@@ -67,6 +77,8 @@ final class PhoneController
                 'deposits.*.amount' => ['required', 'integer', 'min:1', 'max:1000000000000000'],
                 'deposits.*.hold' => ['sometimes', 'boolean'],
                 'deposits.*.balance_follows' => ['present', 'nullable', 'boolean'],
+                'deposits.*.payer_card' => ['nullable', 'string', 'regex:/^[0-9]{4}$/D'],
+                'deposits.*.payer_name' => ['nullable', 'string', 'max:100'],
                 'deposits.*.received_at' => ['required', 'integer', 'min:1', 'max:'.(now()->getTimestamp() + 300)],
             ],
             'settle' => ['sms_id' => ['required', 'string', 'regex:/^[0-9a-f]{64}$/'], 'ours' => ['required', self::yesOrNo()]],
@@ -102,6 +114,8 @@ final class PhoneController
                 'amount' => (int) $deposit['amount'],
                 'balance_follows' => $deposit['balance_follows'] === null ? null : (bool) $deposit['balance_follows'],
                 'received_at' => (int) $deposit['received_at'],
+                'payer_card' => $deposit['payer_card'] ?? null, // an older app doesn't send these two
+                'payer_name' => $deposit['payer_name'] ?? null,
             ], (bool) ($deposit['hold'] ?? false))->value,
         ], array_values($deposits));
     }
@@ -116,13 +130,14 @@ final class PhoneController
     /** @return array<string, mixed> */
     private function shop(): array
     {
-        $settings = $this->cardToCard()->settings;
+        $settings = $this->cardToCard()->settings();
 
         return [
             'shop' => $settings->shop,
             'logo' => $settings->logo,
-            'automatic' => $this->cardToCard()->automatic(),
-            'phones' => count($this->phones()->all()),
+            'confirm' => $settings->confirm->value,
+            'automatic' => $settings->confirm === ConfirmedBy::Phone && $this->cardToCard()->automatic(),
+            'phones' => count($this->phones()->all($settings->phoneTimeout)),
             'cards' => array_map(static fn (Card $card): array => ['id' => $card->id, 'number' => $card->masked(), 'holder' => $card->holder, 'bank' => $card->bank], app(Cards::class)->all()),
             'sms_patterns' => $settings->smsPatterns,
         ];

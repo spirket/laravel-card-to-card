@@ -1,6 +1,6 @@
 # نصب پکیج در لاراول PHP، Go یا Rust
 
-درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.
+درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت خود را بنویسید.
 
 این پکیج یک درگاه به نام `card-to-card` به [laravel-pardakht](https://github.com/spirket/laravel-pardakht) اضافه می‌کند. پس کد شما همان کد زرین‌پال یا درگاه بانک است.
 
@@ -15,11 +15,10 @@ cargo add laravel-pardakht laravel-card-to-card
 
 ```shell
 composer require spirket/laravel-card-to-card
-php artisan migrate
 ```
 
 
-در Go و Rust، درگاه و پکیج آن را در برنامه‌ی خود بنویسید و بعد `laravel migrate` را اجرا کنید:
+در Go و Rust، درگاه و پکیج آن را در برنامه‌ی خود بنویسید:
 
 
 ```go
@@ -43,12 +42,76 @@ use laravel_pardakht::PardakhtServiceProvider;
 
 Application::configure().with_providers(|providers| {
     providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
-    providers.add(CardToCardServiceProvider);
+    providers.add(CardToCardServiceProvider::new());
 })
 ```
 
 
+پکیج به‌خودی‌خود چیزی به برنامه‌ی شما اضافه نمی‌کند: نه جدولی، نه مسیری و نه صفحه‌ای. در دو قدم بعدی خودتان انتخاب می‌کنید چه می‌خواهید.
+
 با Laravel Go نسخه‌ی 0.5 به بالا، Laravel Rust نسخه‌ی 0.6 به بالا، و لاراول ۱۰ تا ۱۳ با PHP 8.1 به بالا کار می‌کند.
+
+## جدول‌ها
+
+migrationها را در برنامه‌ی خود کپی کنید، نگاهشان کنید و همراه migrationهای خودتان اجرا کنید:
+
+
+```shell
+laravel card-to-card:publish migrations
+laravel migrate
+```
+
+```shell
+php artisan vendor:publish --tag=card-to-card-migrations
+php artisan migrate
+```
+
+
+فایل‌ها به `database/migrations` می‌روند و فایلی که از قبل باشد عوض نمی‌شود. در Go، همین دستور خط‌هایی را نشان می‌دهد که باید به `All` در `database/migrations/migrations.go` اضافه کنید. برای اسم، schema یا اتصال دیگر، قبل از کپی کردن [تنظیماتش را عوض کنید](../settings/#columns).
+
+در PHP سه برچسب برای `vendor:publish` هست: `card-to-card-migrations`، `card-to-card-views` برای [صفحه‌های نمونه](../panel/#samples) و `card-to-card-config` برای [تنظیمات](../settings/index.md).
+
+## مسیرها
+
+مسیرهایی را اضافه کنید که برنامه‌ی گوشی و صفحه‌ی مشتری از آن‌ها می‌پرسند. این مسیرها session و توکن CSRF ندارند: برنامه درخواست‌هایش را امضا می‌کند و هر پرداخت با توکن بلندش شناخته می‌شود.
+
+
+```go
+// bootstrap/app.go
+laravel.Options{
+	Routes: laravel.Routes{
+		Bare: func(route *routing.Router, _ *config.Config) {
+			cardtocard.PhoneRoutes(route.Prefix("/card-to-card"))
+			cardtocard.PaymentRoutes(route.Prefix("/card-to-card"))
+		},
+		Web: routes.Web,
+	},
+}
+```
+
+```rust
+// src/app.rs
+.with_routing(|routing, _| {
+    routing.routes(|route| {
+        route.prefix("/card-to-card").group(laravel_card_to_card::phone_routes);
+        route.prefix("/card-to-card").group(laravel_card_to_card::payment_routes);
+    });
+    routing.web(routes::web);
+})
+```
+
+```php
+// routes/web.php
+use Negahi\CardToCard\Facades\CardToCard;
+
+Route::prefix('card-to-card')->group(function () {
+    CardToCard::phoneRoutes();
+    CardToCard::paymentRoutes();
+});
+```
+
+
+گوشی‌ها به همین آدرس وصل می‌شوند، پس بعداً `card-to-card` را عوض نکنید. مسیرهای [پنل مدیریت](../panel/#api) از این‌ها جدا هستند.
 
 ## کارت شما
 
@@ -144,5 +207,5 @@ CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234
 ```
 
 
-صفحه‌ی پرداخت آن‌ها را زیر کارت، با دکمه‌ی کپی نشان می‌دهد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد در برنامه می‌ماند تا سفارشش را دستی تأیید کنید.
+JSON مشتری آن‌ها را همراه کارت دارد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد منتظر می‌ماند تا سفارشش را دستی تأیید کنید.
 

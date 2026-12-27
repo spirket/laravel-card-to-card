@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- A page where the customer pays, with the JSON of the package. Take it as it is, or only the idea. The last part of its address is the payment's token. -->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="same-origin">
+<title>پرداخت کارت به کارت</title>
+<link rel="stylesheet" href="/vendor/card-to-card/pay.css">
+</head>
+<body>
+<main>
+<div class="row">
+<div class="shop">
+<img id="logo" alt="" width="44" height="44" hidden>
+<div><h1 id="shop"></h1><p class="small soft">پرداخت کارت به کارت</p></div>
+</div>
+<div id="time" role="timer" hidden><span class="big digits" id="clock"></span> <span class="small soft">مانده</span></div>
+</div>
+<div class="track" id="track" aria-hidden="true" hidden><i></i></div>
+
+<div class="slot" hidden></div>
+<div class="slip" id="paying" hidden>
+<p>دقیقاً این مبلغ را کارت به کارت کنید</p>
+<div class="row">
+<div><span class="big digits amount" id="amount"><span id="same"></span><span class="mark" id="mark"></span></span><span class="unit">ریال</span></div>
+<button type="button" class="copy" id="copy" aria-label="کپی مبلغ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+</div>
+<p class="small soft">برابر با <span class="digits" id="tomans"></span> تومان</p>
+<p class="keep">رقم‌های آخر را گرد نکنید؛ پرداخت شما را نشان می‌دهند.</p>
+<hr>
+<p id="several" hidden><b>به یکی از این کارت‌ها</b></p>
+<div id="cards"></div>
+</div>
+<div class="slip done" id="paid" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+<p><b>پرداخت شما رسید</b></p>
+<p class="soft">در حال بازگشت به فروشگاه…</p>
+</div>
+
+<div class="after" id="message" role="status"><b></b><span class="soft"></span></div>
+<p id="copied" role="status" class="small soft after" hidden>کپی شد.</p>
+
+<div class="end">
+<button type="button" class="button" id="claim" hidden>واریز کردم، ولی تأیید نشد</button>
+<a class="button main" id="done" hidden>بازگشت به فروشگاه</a>
+<a class="leave" id="leave" hidden></a>
+</div>
+</main>
+<script src="/vendor/card-to-card/pay.js"></script>
+</body>
+</html>
