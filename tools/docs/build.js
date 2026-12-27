@@ -23,10 +23,11 @@ const version = require("crypto")
 const download = `${repository}/releases/download/app/card-to-card.apk`;
 
 // The pages, in the order of the "##" headings of both guides, without "License".
-const order = ["install", "app", "connect", "panel", "pay", "decide", "match", "daily", "settings", "safety", "notes"];
+const order = ["install", "app", "connect", "iphone", "panel", "pay", "decide", "match", "daily", "settings", "safety", "notes"];
 // The parts of a page that "On this page" lists, in the order of its "###" headings.
 const parts = {
   install: ["tables", "routes", "cards", "account"],
+  iphone: ["automation", "iphone-sms", "iphone-differences"],
   panel: ["api", "samples", "own-page"],
   pay: ["page", "deliver"],
   decide: ["facts", "audit"],
@@ -47,6 +48,7 @@ const languages = {
       install: "Install the package in Laravel for PHP, Go, or Rust",
       app: "Install the app on the phone",
       connect: "Connect the phone to your site",
+      iphone: "Connect an iPhone without an app",
       panel: "Add cards and phones in your admin panel",
       pay: "Take a card to card payment in Laravel",
       decide: "Confirm deposits in your own application",
@@ -60,6 +62,7 @@ const languages = {
       install: "Add the gateway, the tables, and the routes to your application, and your card with a seeder.",
       app: "Download the APK, open it, and draw a lock pattern.",
       connect: "Scan a QR code, and show the app the bank's SMS of each card.",
+      iphone: "An automation in Shortcuts sends the bank's SMS to your site, which reads it.",
       panel: "Functions and a JSON API for the cards and the phones, with sample pages.",
       pay: "Start and verify as with any other gateway, and deliver the order once.",
       decide: "The phone only reports, and your panel decides, with your access control and an audit log.",
@@ -70,14 +73,14 @@ const languages = {
       notes: "What the three languages share, what is open source, and what comes next.",
     },
     groups: {
-      "Get started": ["install", "app", "connect"],
+      "Get started": ["install", "app", "connect", "iphone"],
       Payments: ["pay", "decide", "match", "panel"],
       "Use it": ["daily", "settings", "safety", "notes"],
     },
     headline: "Card to card that confirms itself",
     lead: "The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.",
     get: "Download the app",
-    needs: "For Android 8 or later",
+    needs: "For Android 8 or later. An iPhone needs no app",
     start: "Install in Laravel",
     sim: {
       title: "Try a payment",
@@ -169,6 +172,7 @@ const languages = {
       install: "نصب پکیج در لاراول PHP، Go یا Rust",
       app: "نصب برنامه روی گوشی",
       connect: "اتصال گوشی به سایت",
+      iphone: "اتصال آیفون بدون برنامه",
       panel: "کارت و گوشی در پنل مدیریت",
       pay: "گرفتن پرداخت کارت به کارت در لاراول",
       decide: "تأیید واریز در برنامه‌ی خودتان",
@@ -182,6 +186,7 @@ const languages = {
       install: "درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت خود را بنویسید.",
       app: "فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.",
       connect: "یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.",
+      iphone: "یک اتوماسیون در Shortcuts پیامک بانک را به سایت می‌فرستد و سایت آن را می‌خواند.",
       panel: "تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.",
       pay: "شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.",
       decide: "گوشی فقط خبر می‌دهد و پنل شما تصمیم می‌گیرد، با دسترسی‌های خودتان و ثبت هر تصمیم.",
@@ -192,14 +197,14 @@ const languages = {
       notes: "چه چیزی در هر سه زبان یکی است، چه چیزی متن‌باز است و قدم بعدی چیست.",
     },
     groups: {
-      شروع: ["install", "app", "connect"],
+      شروع: ["install", "app", "connect", "iphone"],
       پرداخت: ["pay", "decide", "match", "panel"],
       استفاده: ["daily", "settings", "safety", "notes"],
     },
     headline: "کارت به کارتی که خودش تأیید می‌شود",
     lead: "بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.",
     get: "دانلود برنامه",
-    needs: "برای اندروید ۸ به بالا",
+    needs: "برای اندروید ۸ به بالا. آیفون برنامه نمی‌خواهد",
     start: "نصب در لاراول",
     sim: {
       title: "یک پرداخت را امتحان کنید",
@@ -808,7 +813,7 @@ fs.writeFileSync(
   <main>
     <h1>This page is not here</h1>
     <p><a class="button" href="${site}">Go to the first page${icons.forward}</a></p>
-    <p lang="fa" dir="rtl"><a href="${languages.fa.url}">این صفحه وجود ندارد. رفتن به صفحهٔ اول</a></p>
+    <p lang="fa" dir="rtl"><a href="${languages.fa.url}">این صفحه وجود ندارد. رفتن به صفحه‌ی اول</a></p>
   </main>
 </body>
 </html>

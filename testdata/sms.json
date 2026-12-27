@@ -1,0 +1,658 @@
+[
+  {
+    "name": "account, amount, and balance",
+    "messages": [
+      {
+        "text": "بانک نمونه\nواریز به حساب 1234567890\nمبلغ: 1,250,000 ریال\nموجودی: 9,400,000 ریال\n1404/08/20 21:14",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "in one line",
+    "messages": [
+      {
+        "text": "واریز 950,000 ریال به حساب 1234567890\nموجودی 8,100,000 ریال",
+        "sms": "deposit",
+        "amount": 950000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "without an account",
+    "messages": [
+      {
+        "text": "مبلغ 3,400,000 ریال به حساب شما واریز گردید. مانده: 15,200,000 ریال",
+        "sms": "deposit",
+        "amount": 3400000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "a masked card",
+    "messages": [
+      {
+        "text": "واریز: 1,200,000 ریال\nکارت: 6219-****-1234\nموجودی: 4,700,000 ریال",
+        "sms": "deposit",
+        "amount": 1200000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "without a unit",
+    "messages": [
+      {
+        "text": "واریز\n1,200,000\nمانده 4,700,000\n04/08/20-21:14",
+        "sms": "deposit",
+        "amount": 1200000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "a plus before the amount",
+    "messages": [
+      {
+        "text": "حساب 100-20-3000\nانتقال:+500,137\nمانده:700,137\n0820-21:14",
+        "sms": "deposit",
+        "amount": 500137,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "a plus after the amount",
+    "messages": [
+      {
+        "text": "حساب100.20.3000\n500,137+\nمانده:700,137",
+        "sms": "deposit",
+        "amount": 500137,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "Persian digits and Arabic letters",
+    "messages": [
+      {
+        "text": "واريز به حساب ۱۲۳۴۵۶۷۸۹۰\nمبلغ: ۲٬۵۰۱٬۳۷۰ ریال\nمانده: ۳٬۰۰۰٬۰۰۰ ریال",
+        "sms": "deposit",
+        "amount": 2501370,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "tomans",
+    "messages": [
+      {
+        "text": "واریز ٢٥٠١٣٧ تومان به حساب ١٢٣٤٥٦",
+        "sms": "deposit",
+        "amount": 2501370,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "invisible marks",
+    "messages": [
+      {
+        "text": "‏⁧واریز⁩ به حساب 1234567890\r\nمبلغ: ‪1,250,000‬ ریال",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "withdrawals",
+    "messages": [
+      {
+        "text": "برداشت از حساب 1234567890\nمبلغ: 200,000 ریال\nمانده: 800,000 ریال",
+        "sms": "withdrawal"
+      },
+      {
+        "text": "حساب 1234567890\nخرید: 200,000-\nمانده: 800,000",
+        "sms": "withdrawal"
+      },
+      {
+        "text": "حساب 1234567890\n-200,000\nمانده: 800,000",
+        "sms": "withdrawal"
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "messages that aren't about an account",
+    "messages": [
+      {
+        "text": "رمز پویا: 123456\nمبلغ 2,500,000 ریال\nخرید از فروشگاه",
+        "sms": "other"
+      },
+      {
+        "text": "رمز پویا: 123456 موجودی 90000",
+        "sms": "other"
+      },
+      {
+        "text": "کد تایید شما 55555 است",
+        "sms": "other"
+      },
+      {
+        "text": "جشنواره تابستانی بانک نمونه تا 1,000,000,000 ریال جایزه",
+        "sms": "other"
+      },
+      {
+        "text": "سلام، خوبی؟",
+        "sms": "other"
+      },
+      {
+        "text": "واریز 950,000 ریال ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ۱ ",
+        "sms": "other"
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "the Shortcut without a message",
+    "messages": [
+      {
+        "text": "",
+        "sms": "test"
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "an amount that can't be read",
+    "messages": [
+      {
+        "text": "سارا جان، 965,080 ریال از طرف علی به حسابت پرید.\nموجودی: 4,821,400\n1405/10/06",
+        "sms": "unreadable"
+      },
+      {
+        "text": "واریز 1404/08/20 21:14",
+        "sms": "unreadable"
+      },
+      {
+        "text": "واریز 0000 ریال به حساب 1234567890",
+        "sms": "unreadable"
+      },
+      {
+        "text": "واریز به حساب شما. مبلغ 99999999999999999999 ریال",
+        "sms": "unreadable"
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "the site's patterns, which may be wrong",
+    "messages": [
+      {
+        "text": "Variz shod 250137 toman, mojoodi 900000",
+        "sms": "deposit",
+        "amount": 2501370,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "Variz shod 100000 toman, mojoodi 1000000",
+        "sms": "deposit",
+        "amount": 1000000,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز 950,000 ریال",
+        "sms": "deposit",
+        "amount": 950000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [
+      "(broken",
+      "(?<!no )Variz shod (?<amount>\\d+) (?<unit>rial|toman), mojoodi (?<balance>\\d+)"
+    ],
+    "account": ""
+  },
+  {
+    "name": "the site's patterns read who paid",
+    "messages": [
+      {
+        "text": "Variz 2501370 az 603799******4821 Maryam Rezaei",
+        "sms": "deposit",
+        "amount": 2501370,
+        "follows": null,
+        "payer_card": "4821",
+        "payer_name": "Maryam Rezaei"
+      }
+    ],
+    "patterns": [
+      "Variz (?<amount>\\d+) az (?<payerCard>[\\d*]+) (?<payerName>\\w+ \\w+)"
+    ],
+    "account": ""
+  },
+  {
+    "name": "who paid",
+    "messages": [
+      {
+        "text": "واریز از کارت 6037-99**-****-4821\nبه حساب 1234567890\nمبلغ: 1,250,000 ریال\nواریز‌کننده: مريم رضایی",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": "4821",
+        "payer_name": "مریم رضایی"
+      },
+      {
+        "text": "واریز کارت به کارت\nکارت مبدا: ۶۰۳۷ ۹۹** **** ۴۸۲۱\nمبلغ 1,250,000 ریال",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": "4821",
+        "payer_name": null
+      },
+      {
+        "text": "مبلغ 1,250,000 ریال از کارت 4821 به حساب شما واریز شد",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": "4821",
+        "payer_name": null
+      },
+      {
+        "text": "مبلغ 1,250,000 ریال از طرف مریم رضایی به حساب شما واریز شد",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": "مریم رضایی"
+      },
+      {
+        "text": "واریز 1,250,000 ریال از کارت 603799******",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز 1,250,000 ریال از طرف کارت 1111\nکارت واریزکننده: 4821",
+        "sms": "deposit",
+        "amount": 1250000,
+        "follows": null,
+        "payer_card": "4821",
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "the balance follows",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 2,000 ریال\nمانده: 7,000 ریال",
+        "sms": "deposit",
+        "amount": 2000,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "برداشت از حساب 1234567890\nمبلغ: 3,000 ریال\nمانده: 4,000 ریال",
+        "sms": "withdrawal"
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,500 ریال\nمانده: 5,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "a forged message doesn't make the next one of it true",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 2,000 ریال\nمانده: 90,000 ریال",
+        "sms": "deposit",
+        "amount": 2000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 3,000 ریال\nمانده: 93,000 ریال",
+        "sms": "deposit",
+        "amount": 3000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,500 ریال\nمانده: 6,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "a forged message without a balance",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز 2,000 ریال به حساب 1234567890",
+        "sms": "deposit",
+        "amount": 2000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,500 ریال\nمانده: 6,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "after a message that never came, a person's word is enough",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 2,000 ریال\nمانده: 17,000 ریال",
+        "sms": "deposit",
+        "amount": 2000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 3,000 ریال\nمانده: 20,000 ریال",
+        "sms": "deposit",
+        "amount": 3000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null,
+        "confirm": 2
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,500 ریال\nمانده: 21,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "the confirmation of an older deposit isn't about a later forged one",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 2,000 ریال\nمانده: 17,000 ریال",
+        "sms": "deposit",
+        "amount": 2000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 3,000 ریال\nمانده: 90,000 ریال",
+        "sms": "deposit",
+        "amount": 3000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null,
+        "after": 60,
+        "confirm": 1
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,500 ریال\nمانده: 91,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "two messages in the wrong order",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 3,000 ریال\nمانده: 10,000 ریال",
+        "sms": "deposit",
+        "amount": 3000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 2,000 ریال\nمانده: 7,000 ریال",
+        "sms": "deposit",
+        "amount": 2000,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,500 ریال\nمانده: 11,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "the same message twice",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "repeated",
+        "after": 3
+      },
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": false,
+        "payer_card": null,
+        "payer_name": null,
+        "after": 600
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  },
+  {
+    "name": "another account of the bank",
+    "messages": [
+      {
+        "text": "واریز به حساب 1234567890\nمبلغ: 1,000 ریال\nمانده: 5,000 ریال",
+        "sms": "deposit",
+        "amount": 1000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 5555666677\nمبلغ: 2,000 ریال\nمانده: 900,000 ریال",
+        "sms": "another_account"
+      },
+      {
+        "text": "برداشت از حساب 5555666677\nمبلغ: 2,000 ریال\nمانده: 900,000 ریال",
+        "sms": "another_account"
+      },
+      {
+        "text": "واریز به حساب ****7890\nمبلغ: 1,500 ریال\nمانده: 6,500 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب 4567890\nمبلغ: 1,500 ریال\nمانده: 8,000 ریال",
+        "sms": "deposit",
+        "amount": 1500,
+        "follows": true,
+        "payer_card": null,
+        "payer_name": null
+      },
+      {
+        "text": "واریز به حساب ****1890\nمبلغ: 1,500 ریال\nمانده: 9,500 ریال",
+        "sms": "another_account"
+      }
+    ],
+    "account": "0100-1234567890",
+    "patterns": []
+  },
+  {
+    "name": "the shop's other card at the bank",
+    "messages": [
+      {
+        "text": "واریز: 1,200,000 ریال\nکارت: 6104-****-7890",
+        "sms": "another_account"
+      },
+      {
+        "text": "واریز: 1,200,000 ریال\nکارت: 6037-****-7893",
+        "sms": "deposit",
+        "amount": 1200000,
+        "follows": null,
+        "payer_card": null,
+        "payer_name": null
+      }
+    ],
+    "patterns": [],
+    "account": ""
+  }
+]

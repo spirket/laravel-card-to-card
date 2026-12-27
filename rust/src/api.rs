@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     Card, CardError, Decision, DepositStatus, Phone, add_card, cards, change_card, claim, confirm, confirm_payment,
-    connected, deposits, pair, payment, phones, reject, remove_card, revoke, waiting,
+    connected, deposits, pair, pair_iphone, payment, phones, reject, remove_card, revoke, waiting,
 };
 
 /// Adds what the customer's page asks, by the payment's long token: `GET /payments/{token}`, and
@@ -56,6 +56,9 @@ pub fn routes<U: Authenticatable>(route: &mut Router) {
     route.get("/phones", list_phones);
     route
         .post("/phones", new_phone)
+        .middleware(Throttle::per_minute(10).bucket("card-to-card-pair"));
+    route
+        .post("/iphones", new_iphone)
         .middleware(Throttle::per_minute(10).bucket("card-to-card-pair"));
     route.get("/phones/{phone}", show_phone);
     route.delete("/phones/{phone}", delete_phone);
@@ -208,6 +211,25 @@ async fn new_phone(request: Request) -> laravel::Result<Response> {
     let link = pair(name.as_deref().unwrap_or("Phone")).await?;
 
     Ok(unstored(link).with_status(201))
+}
+
+#[laravel::input]
+struct NewIPhone {
+    name: Option<String>,
+    card: Option<String>,
+}
+
+/// Answers with the key, as [`new_phone`] does with the code.
+async fn new_iphone(request: Request) -> laravel::Result<Response> {
+    signed_in(&request).await?;
+    let asked: NewIPhone = request.parse()?;
+    let name = written(asked.name, 50);
+    let key = pair_iphone(&asked.card.unwrap_or_default(), name.as_deref().unwrap_or("iPhone")).await?;
+
+    Ok(match key {
+        Some(key) => unstored(key).with_status(201),
+        None => unstored(json!({ "message": "no card has this id", "field": "card" })).with_status(422),
+    })
 }
 
 async fn show_phone(Params(phone): Params<i64>, request: Request) -> laravel::Result<Response> {

@@ -40,6 +40,7 @@ final class CardToCard
         private readonly SettingsResolver $settings,
         private readonly Cards $cards,
         private readonly Phones $phones,
+        private readonly IPhones $iphones,
     ) {}
 
     /**
@@ -99,7 +100,21 @@ final class CardToCard
         return $this->phones->link($name);
     }
 
-    /** Whether the phone of a link has used it. */
+    /**
+     * Makes a key for an iPhone that gets the bank's SMS of a card, which a
+     * Shortcut on it sends to this site. Each card has a key of its own. Whoever
+     * has the key can report deposits to the card, so show it only to the shop's
+     * manager.
+     *
+     * @param  string  $card  its id
+     * @return IPhoneKey|null null when no card has the id
+     */
+    public function pairIPhone(string $card, string $name = 'iPhone'): ?IPhoneKey
+    {
+        return $this->iphones->pair($card, $name);
+    }
+
+    /** Whether the phone of a link or of an iPhone's key has used it. */
     public function connected(int $phone): bool
     {
         return $this->phones->connected($phone);
@@ -329,57 +344,105 @@ final class CardToCard
      */
     public function deposit(int $deviceId, array $deposit, bool $hold = false): DepositStatus
     {
-        $settings = $this->settings();
-        $event = null;
-        $status = Tables::connection()->transaction(function () use ($deviceId, $deposit, $hold, $settings, &$event): DepositStatus {
-            $new = Tables::query('deposits')->insertOrIgnore($deposit + [
-                'device_id' => $deviceId,
-                'status' => DepositStatus::Unmatched->value,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $row = Tables::query('deposits')->where('sms_id', $deposit['sms_id'])->first();
-            if ($new === 0 || $row === null) {
-                return DepositStatus::from($row->status ?? 'unmatched');
-            }
-
-            $found = Tables::query('payments')
-                ->where(['payable' => $deposit['amount'], 'status' => 'pending'])
-                ->where('started_at', '<=', $deposit['received_at'] + self::CLOCK)
-                ->where('reserved_until', '>=', $deposit['received_at'])
-                ->get()->filter(static fn (stdClass $row): bool => in_array($deposit['card'], self::cardsOf($row), true))->values();
-            $payment = $found->count() === 1 ? $found[0] : null;
-            $reports = $settings->confirm === ConfirmedBy::Application;
-            $trusted = $payment !== null && ($reports || (
-                ($deposit['balance_follows'] !== false || ! $settings->checkBalance)
-                && ($settings->reviewAbove === null || $deposit['amount'] < $settings->reviewAbove)
-                && $this->automatic()
-            ));
-
-            if ($trusted && ! $hold && ! $reports && $this->pay($payment, $row)) {
-                $event = $this->confirmed($payment, $row, false);
-
-                return DepositStatus::Matched;
-            }
-            $status = match (true) {
-                $found->isEmpty() => DepositStatus::Unmatched,
-                $trusted && $hold => DepositStatus::Held,
-                default => DepositStatus::Review,
-            };
-            if ($status !== DepositStatus::Unmatched) {
-                Tables::query('deposits')->where('id', $row->id)->update(['status' => $status->value, 'card_to_card_payment_id' => $payment?->id]);
-                $row->status = $status->value;
-            }
-            if ($status !== DepositStatus::Held) {
-                $event = $payment !== null && $reports ? $this->matched($payment, $row)
-                    : new DepositNeedsReview(Deposit::of($row, $payment?->payment_id), $payment?->payment_id);
-            }
-
-            return $status;
-        }, 3);
+        [$status, $event] = Tables::connection()->transaction(fn (): array => $this->store($this->settings(), $deviceId, $deposit, $hold), 3);
         $this->tell($event);
 
         return $status;
+    }
+
+    /**
+     * Records what an iPhone sent, and returns what it was, with the status of a deposit.
+     *
+     * @internal
+     *
+     * @return array{SmsKind, DepositStatus|null}|null null when no iPhone has the key
+     */
+    public function hear(string $key, string $message, string $sender): ?array
+    {
+        $settings = $this->settings();
+        [$heard, $events] = Tables::connection()->transaction(function () use ($settings, $key, $message, $sender): array {
+            $heard = $this->iphones->hear($settings, $key, $message);
+            if ($heard === null) {
+                return [null, []];
+            }
+            [$phone, $kind, $deposit, $proven] = $heard;
+            [$status, $event] = $deposit === null ? [null, null] : $this->store($settings, $phone, $deposit + ['sender' => $sender]);
+
+            return [[$kind, $status], [$event, ...array_map(fn (string $smsId): ?object => $this->prove($settings, $smsId), $proven)]];
+        }, 3);
+        array_map($this->tell(...), $events);
+
+        return $heard;
+    }
+
+    /**
+     * Notes that the balance of a deposit follows after all, because the message
+     * between them came late, and confirms the payment that waited for it.
+     */
+    private function prove(Settings $settings, string $smsId): ?PaymentConfirmed
+    {
+        $deposit = $this->openDeposits()->where('sms_id', $smsId);
+        (clone $deposit)->update(['balance_follows' => true]);
+        $row = $deposit->lockForUpdate()->first();
+        $payment = $row === null || $settings->confirm === ConfirmedBy::Application ? null : $this->paymentOf($row);
+        if ($row === null || $payment === null || ($settings->reviewAbove !== null && $row->amount >= $settings->reviewAbove) || ! $this->automatic()) {
+            return null;
+        }
+
+        return $this->pay($payment, $row) ? $this->confirmed($payment, $row, false) : null;
+    }
+
+    /**
+     * deposit() inside a transaction.
+     *
+     * @param  array{sms_id: string, card: string, sender: string, amount: int, balance_follows: bool|null, received_at: int, payer_card: string|null, payer_name: string|null}  $deposit
+     * @return array{DepositStatus, object|null} with the event to tell after the commit
+     */
+    private function store(Settings $settings, int $deviceId, array $deposit, bool $hold = false): array
+    {
+        $new = Tables::query('deposits')->insertOrIgnore($deposit + [
+            'device_id' => $deviceId,
+            'status' => DepositStatus::Unmatched->value,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $row = Tables::query('deposits')->where('sms_id', $deposit['sms_id'])->first();
+        if ($new === 0 || $row === null) {
+            return [DepositStatus::from($row->status ?? 'unmatched'), null];
+        }
+
+        $found = Tables::query('payments')
+            ->where(['payable' => $deposit['amount'], 'status' => 'pending'])
+            ->where('started_at', '<=', $deposit['received_at'] + self::CLOCK)
+            ->where('reserved_until', '>=', $deposit['received_at'])
+            ->get()->filter(static fn (stdClass $row): bool => in_array($deposit['card'], self::cardsOf($row), true))->values();
+        $payment = $found->count() === 1 ? $found[0] : null;
+        $reports = $settings->confirm === ConfirmedBy::Application;
+        $trusted = $payment !== null && ($reports || (
+            ($deposit['balance_follows'] !== false || ! $settings->checkBalance)
+            && ($settings->reviewAbove === null || $deposit['amount'] < $settings->reviewAbove)
+            && $this->automatic()
+        ));
+
+        if ($trusted && ! $hold && ! $reports && $this->pay($payment, $row)) {
+            return [DepositStatus::Matched, $this->confirmed($payment, $row, false)];
+        }
+        $status = match (true) {
+            $found->isEmpty() => DepositStatus::Unmatched,
+            $trusted && $hold => DepositStatus::Held,
+            default => DepositStatus::Review,
+        };
+        if ($status !== DepositStatus::Unmatched) {
+            Tables::query('deposits')->where('id', $row->id)->update(['status' => $status->value, 'card_to_card_payment_id' => $payment?->id]);
+            $row->status = $status->value;
+        }
+        $event = match (true) {
+            $status === DepositStatus::Held => null,
+            $payment !== null && $reports => $this->matched($payment, $row),
+            default => new DepositNeedsReview(Deposit::of($row, $payment?->payment_id), $payment?->payment_id),
+        };
+
+        return [$status, $event];
     }
 
     /**
@@ -598,6 +661,9 @@ final class CardToCard
         if ($paid === 1 && $deposit !== null) {
             Tables::query('deposits')->where('id', $deposit->id)
                 ->update(['status' => DepositStatus::Matched->value, 'card_to_card_payment_id' => $payment->id, 'decided_by' => $by, 'decided_at' => $byHand ? $this->now() : null, 'updated_at' => now()]);
+            if ($byHand) {
+                $this->iphones->trust((int) $deposit->device_id, $deposit->sms_id);
+            }
         }
 
         return $paid === 1;
@@ -622,10 +688,10 @@ final class CardToCard
             return true;
         }
 
-        // A phone that was offline may still bring the deposit.
+        // A phone that was offline may still bring the deposit. An iPhone doesn't send again.
         $heard = [];
         foreach ($this->phones() as $phone) {
-            if ($phone->lastSeenAt > $row->reserved_until) {
+            if ($phone->iphone || $phone->lastSeenAt > $row->reserved_until) {
                 $heard = [...$heard, ...$phone->cards];
             }
         }

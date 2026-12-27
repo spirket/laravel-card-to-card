@@ -30,7 +30,7 @@ laravel_card_to_card::add_card(Card {
 
 The manager can add cards in your admin panel too, with the JSON API of `routes::<User>`. There they can also confirm deposits, when `confirm` is `ConfirmedBy::Application` and the phone only reports. `settings_using` gives the settings from your own database, and `laravel card-to-card:publish views` copies sample pages.
 
-Then install the [app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk) on the phone that gets the bank's SMS, and connect it with `laravel card-to-card:pair "Shop phone"`.
+Then install the [app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk) on the phone that gets the bank's SMS, and connect it with `laravel card-to-card:pair "Shop phone"`. An iPhone needs no app: `pair_iphone` makes a key, and a Shortcut sends the bank's SMS to the site.
 
 The [guide](https://spirket.github.io/laravel-card-to-card/install/?code=rust) has the payments, the API for your admin panel, and the settings, in Persian too.
 

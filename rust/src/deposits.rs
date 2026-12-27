@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Value, json};
 
 use crate::config::{CardToCardConfig, ConfirmedBy, table, transaction};
+use crate::iphone::trust;
 use crate::now;
 use crate::payments::{DAY, PAID, PENDING, StoredPayment, payments, waiting_rows};
 
@@ -129,6 +130,7 @@ impl Serialize for Deposit {
 #[derive(Clone, Debug, db::FromRow)]
 struct StoredDeposit {
     id: i64,
+    device_id: i64,
     sms_id: String,
     card: String,
     sender: String,
@@ -252,7 +254,12 @@ impl Report {
         Ok(status)
     }
 
-    async fn store(&self, config: &CardToCardConfig, phone: i64) -> laravel::Result<(DepositStatus, Option<Happened>)> {
+    /// [`add`](Self::add) inside a transaction. It returns also the event to tell after the commit.
+    pub async fn store(
+        &self,
+        config: &CardToCardConfig,
+        phone: i64,
+    ) -> laravel::Result<(DepositStatus, Option<Happened>)> {
         let at = laravel::now();
         let added = all_deposits()
             .insert_or_ignore(values! {
@@ -300,9 +307,7 @@ impl Report {
         let reports = config.confirm == ConfirmedBy::Application;
         let trusted = reports
             || ((!config.check_balance || self.balance_follows != Some(false))
-                && config
-                    .review_above
-                    .is_none_or(|most| most.rials() == 0 || self.amount < most.rials())
+                && !config.waits(self.amount)
                 && automatic().await?);
         if trusted
             && !reports
@@ -327,6 +332,24 @@ impl Report {
         };
 
         Ok((status, Some(needs_review.into())))
+    }
+}
+
+/// Notes that the balance of a deposit follows after all, because the message between them came late, and confirms the
+/// payment that waited for it.
+pub async fn prove(config: &CardToCardConfig, sms_id: &str) -> laravel::Result<Option<Happened>> {
+    let deposit = || open_deposits().filter(col("sms_id").eq(sms_id));
+    deposit().update(values! { balance_follows: true }).await?;
+    let Some(row) = locked(deposit()).await? else {
+        return Ok(None);
+    };
+    if config.confirm == ConfirmedBy::Application || config.waits(row.amount) || !automatic().await? {
+        return Ok(None);
+    }
+
+    match payment_of(&row).await? {
+        Some(payment) => Ok(pay(&payment, Some(row), false, None).await?.map(Into::into)),
+        None => Ok(None),
     }
 }
 
@@ -534,6 +557,9 @@ async fn pay(
                 updated_at: laravel::now(),
             })
             .await?;
+        if by_hand {
+            trust(row.device_id, &row.sms_id).await?;
+        }
         paid_by = Some(row.deposit(Some(payment.payment_id.clone()))?);
     }
 
@@ -547,7 +573,7 @@ async fn pay(
 }
 
 /// The event that a deposit or a decision caused.
-enum Happened {
+pub enum Happened {
     Matched(DepositMatched),
     Confirmed(PaymentConfirmed),
     NeedsReview(DepositNeedsReview),
@@ -584,7 +610,7 @@ where
 }
 
 /// Dispatches an event. A listener that fails must not make the phone send the deposit again.
-async fn tell(happened: Option<Happened>) {
+pub async fn tell(happened: Option<Happened>) {
     let result = match happened {
         Some(Happened::Matched(event)) => event.dispatch().await,
         Some(Happened::Confirmed(event)) => event.dispatch().await,

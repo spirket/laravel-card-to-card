@@ -15,6 +15,7 @@ use serde::{Serialize, Serializer};
 use sha2::{Digest, Sha256};
 
 use crate::config::{CardToCardConfig, seconds, settings, table};
+use crate::iphone::{Heard, SmsKind};
 use crate::{now, phone_api};
 
 /// Without the letters and digits that look alike.
@@ -36,26 +37,36 @@ pub struct Phone {
     pub cards: Vec<String>,
     /// When it last spoke.
     pub last_seen_at: Timestamp,
-    /// It spoke within [`phone_timeout`](crate::CardToCardConfig::phone_timeout).
+    /// It spoke within [`phone_timeout`](crate::CardToCardConfig::phone_timeout). An iPhone is always online, because it
+    /// speaks only when an SMS comes.
     pub online: bool,
+    /// It was connected with [`pair_iphone`](crate::pair_iphone).
+    pub iphone: bool,
+    /// What the last message of an iPhone was, or none for a phone with the app.
+    pub last_sms: Option<SmsKind>,
 }
 
-/// A row of the devices whose code was used.
+/// A row of a device that spoke at least once.
 #[derive(db::FromRow)]
-struct Device {
-    id: i64,
+pub struct Device {
+    pub id: i64,
     name: String,
-    public_key: String,
-    cards: String,
+    /// Of a phone with the app.
+    public_key: Option<String>,
+    /// Of an iPhone.
+    key_hash: Option<String>,
+    pub heard: Option<String>,
+    pub cards: String,
     last_seen_at: i64,
 }
 
-fn all_devices() -> db::Builder {
+pub fn all_devices() -> db::Builder {
     table(|tables| tables.devices)
 }
 
-fn devices() -> db::Builder {
-    all_devices().filter(col("public_key").is_not_null() & col("revoked_at").is_null())
+/// The phones that spoke at least once.
+pub fn devices() -> db::Builder {
+    all_devices().filter(col("last_seen_at").is_not_null() & col("revoked_at").is_null())
 }
 
 /// The connected phones.
@@ -73,12 +84,16 @@ pub async fn phones_of(config: &CardToCardConfig) -> laravel::Result<Vec<Phone>>
 
     rows.into_iter()
         .map(|row| {
+            let iphone = row.key_hash.is_some();
+
             Ok(Phone {
                 id: row.id,
                 name: row.name,
                 cards: serde_json::from_str(&row.cards)?,
                 last_seen_at: Timestamp::from_second(row.last_seen_at)?,
-                online: row.last_seen_at >= since,
+                online: iphone || row.last_seen_at >= since,
+                iphone,
+                last_sms: Heard::parse(row.heard.as_deref())?.last,
             })
         })
         .collect()
@@ -87,12 +102,14 @@ pub async fn phones_of(config: &CardToCardConfig) -> laravel::Result<Vec<Phone>>
 /// Writes the phone as the JSON API has it, with the time in Unix seconds.
 impl Serialize for Phone {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut phone = serializer.serialize_struct("Phone", 5)?;
+        let mut phone = serializer.serialize_struct("Phone", 7)?;
         phone.serialize_field("id", &self.id)?;
         phone.serialize_field("name", &self.name)?;
         phone.serialize_field("cards", &self.cards)?;
         phone.serialize_field("last_seen_at", &self.last_seen_at.as_second())?;
         phone.serialize_field("online", &self.online)?;
+        phone.serialize_field("iphone", &self.iphone)?;
+        phone.serialize_field("last_sms", &self.last_sms)?;
         phone.end()
     }
 }
@@ -117,11 +134,7 @@ pub struct PairingLink {
 ///
 /// Returns the errors of the database, and one when the application has no [`phone_routes`](crate::phone_routes).
 pub async fn pair(name: &str) -> laravel::Result<PairingLink> {
-    let address = route!(phone_api::home).map_err(|_| {
-        laravel::Error::msg(
-            "card-to-card: the phone has no address yet. Add phone_routes to the routes of the application",
-        )
-    })?;
+    let address = route!(phone_api::home).map_err(|_| no_address())?;
     let code: String = {
         let mut random = rand::rng();
         (0..10)
@@ -151,6 +164,10 @@ pub async fn pair(name: &str) -> laravel::Result<PairingLink> {
         code: format!("{}-{}", &code[..5], &code[5..]),
         expires_at,
     })
+}
+
+pub fn no_address() -> laravel::Error {
+    laravel::Error::msg("card-to-card: the phone has no address yet. Add phone_routes to the routes of the application")
 }
 
 impl PairingLink {
@@ -206,7 +223,7 @@ impl Serialize for PairingLink {
     }
 }
 
-/// Whether the phone of a [`PairingLink`] has used it.
+/// Whether the phone of a [`PairingLink`] or of an [`IPhoneKey`](crate::IPhoneKey) has used it.
 ///
 /// # Errors
 ///
@@ -285,7 +302,7 @@ pub async fn authenticate(request: &Request, action: &str, body: &[u8]) -> larav
     let device: Option<Device> = devices().filter(col("id").eq(id)).first().await?;
     let signed = format!("{action}\n{time}\n{}", hash(body));
     let genuine = device
-        .and_then(|device| VerifyingKey::from_public_key_pem(&device.public_key).ok())
+        .and_then(|device| VerifyingKey::from_public_key_pem(&device.public_key?).ok())
         .is_some_and(|key| key.verify(signed.as_bytes(), &signature).is_ok());
     if !genuine {
         return Ok(Err(Refused::Unauthorized));
@@ -307,7 +324,7 @@ pub async fn seen(phone: i64, cards: &[String]) -> laravel::Result<()> {
     Ok(())
 }
 
-fn hash(content: &[u8]) -> String {
+pub fn hash(content: &[u8]) -> String {
     Sha256::digest(content)
         .iter()
         .fold(String::with_capacity(64), |mut text, byte| {

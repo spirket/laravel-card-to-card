@@ -2,6 +2,7 @@
 
 namespace Negahi\CardToCard;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use LogicException;
@@ -25,9 +26,7 @@ final class Phones
     /** Makes a link, a QR code, and a code that connect one phone in the next ten minutes. Only the code's hash is stored. */
     public function link(string $name): PairingLink
     {
-        if (! Route::has('card-to-card.home')) {
-            throw new LogicException('card-to-card: the phone has no address yet. Call CardToCard::phoneRoutes() in the routes of the application.');
-        }
+        $address = self::address('card-to-card.home');
         $code = '';
         for ($i = 0; $i < 10; $i++) {
             $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
@@ -42,13 +41,29 @@ final class Phones
             'updated_at' => now(),
         ]);
 
-        return new PairingLink((int) $id, route('card-to-card.home'), substr($code, 0, 5).'-'.substr($code, 5), $expires);
+        return new PairingLink((int) $id, $address, substr($code, 0, 5).'-'.substr($code, 5), $expires);
     }
 
-    /** Whether the phone of a link has used it. */
+    /** The address of one of the phone's routes. */
+    public static function address(string $route): string
+    {
+        if (! Route::has($route)) {
+            throw new LogicException('card-to-card: the phone has no address yet. Call CardToCard::phoneRoutes() in the routes of the application.');
+        }
+
+        return route($route);
+    }
+
+    /** The phones that spoke at least once. */
+    public static function connectedOnes(): Builder
+    {
+        return Tables::query('devices')->whereNotNull('last_seen_at')->whereNull('revoked_at');
+    }
+
+    /** Whether the phone of a link or of an iPhone's key has used it. */
     public function connected(int $id): bool
     {
-        return Tables::query('devices')->where('id', $id)->whereNotNull('public_key')->whereNull('revoked_at')->exists();
+        return self::connectedOnes()->where('id', $id)->exists();
     }
 
     /**
@@ -119,13 +134,15 @@ final class Phones
     {
         $since = now()->getTimestamp() - $timeout;
 
-        return array_values(Tables::query('devices')->whereNotNull('public_key')->whereNull('revoked_at')->orderBy('id')->get()
+        return array_values(self::connectedOnes()->orderBy('id')->get()
             ->map(static fn (stdClass $row): Phone => new Phone(
                 (int) $row->id,
                 $row->name,
                 array_values((array) json_decode($row->cards, true)),
                 (int) $row->last_seen_at,
-                (int) $row->last_seen_at >= $since,
+                $row->key_hash !== null || (int) $row->last_seen_at >= $since,
+                $row->key_hash !== null,
+                Heard::parse($row->heard)->last,
             ))->all());
     }
 }

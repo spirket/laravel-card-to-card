@@ -15,7 +15,7 @@ import (
 )
 
 // pairCommand prints the code that connects a phone.
-type pairCommand struct{}
+type pairCommand struct{ iphone string }
 
 func (*pairCommand) Name() string { return "card-to-card:pair" }
 
@@ -27,8 +27,25 @@ func (*pairCommand) Arguments() []laravel.Argument {
 	return []laravel.Argument{{Name: "name", Description: "A name to know the phone by"}}
 }
 
-func (*pairCommand) Run(ctx context.Context, c *console.Console) error {
-	link, err := Pair(ctx, cmp.Or(strings.Join(c.Args, " "), "Phone"))
+func (p *pairCommand) Flags(flags *flag.FlagSet) {
+	flags.StringVar(&p.iphone, "iphone", "", "The `id` of a card, to connect an iPhone that gets its SMS")
+}
+
+func (p *pairCommand) Run(ctx context.Context, c *console.Console) error {
+	name := strings.Join(c.Args, " ")
+	if p.iphone != "" {
+		key, err := PairIPhone(ctx, p.iphone, cmp.Or(name, "iPhone"))
+		if err != nil {
+			return err
+		}
+		c.Line("Write these in the Shortcut on the iPhone in the next 24 hours:")
+		c.NewLine()
+		c.Line("  URL: " + key.Address)
+		c.Line("  key: " + key.Key)
+
+		return nil
+	}
+	link, err := Pair(ctx, cmp.Or(name, "Phone"))
 	if err != nil {
 		return err
 	}

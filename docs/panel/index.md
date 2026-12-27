@@ -90,8 +90,9 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | `POST /cards` | Adds a card from `number`, `holder`, `bank`, `account`, and `sheba`, and answers with it. Only the first two are required |
 | `PUT /cards/1` | Writes all of these again except the number, and answers with the card |
 | `DELETE /cards/1` | Takes the card away from new payments |
-| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, and `online` |
+| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, `online`, `iphone`, and [`last_sms`](../iphone/#iphone-sms) |
 | `POST /phones` | Makes a link for a phone with this `name`: `phone`, `qr`, `url`, `address`, `code`, and `expires_at` |
+| `POST /iphones` | Makes a key for [an iPhone](../iphone/index.md) with this `name` that gets the SMS of `card`: `phone`, `address`, `key`, and `expires_at` |
 | `GET /phones/1` | `connected`, whether the phone has used its link |
 | `DELETE /phones/1` | Cuts the phone off |
 | `GET /payments` | `payments` that wait for their money, each with `payment` (your own id), `gateway`, `amount`, `payable`, `cards`, `started_at`, `expires_at`, and `claimed` |

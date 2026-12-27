@@ -81,7 +81,40 @@ final class Card implements Arrayable, JsonSerializable
         }
     }
 
-    private static function latin(string $text): string
+    /**
+     * Whether an account in a bank's message, which may hide some digits, is this card's.
+     *
+     * @internal
+     */
+    public function has(string $account): bool
+    {
+        $account = str_replace(['.', '-'], '', $account);
+        // A longer part of a card's number is more likely another account.
+        $ofCard = in_array(strlen($account), [4, 16], true) || strpbrk($account, '*xX') !== false;
+
+        return ($ofCard && self::names($account, $this->number)) || self::names($account, $this->account) || self::names($account, $this->sheba);
+    }
+
+    private static function names(string $account, string $written): bool
+    {
+        $digits = (string) preg_replace('/\D/', '', $written);
+        $parts = preg_split('/\D+/', $account, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($digits === '' || $parts === []) {
+            return false;
+        }
+        $first = $parts[0];
+        $last = $parts[count($parts) - 1];
+        if ($account === $first) { // some banks leave out the zeros or the branch of an account
+            return strlen($first) > 4 ? str_contains($digits, $first) : str_ends_with($digits, $first);
+        }
+        $fromStart = str_starts_with($account, $first);
+        $toEnd = str_ends_with($account, $last) && (count($parts) > 1 || ! $fromStart);
+
+        return ($fromStart || $toEnd) && (! $fromStart || str_starts_with($digits, $first)) && (! $toEnd || str_ends_with($digits, $last));
+    }
+
+    /** @internal */
+    public static function latin(string $text): string
     {
         return strtr($text, array_combine(mb_str_split('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'), [...range('0', '9'), ...range('0', '9')]));
     }

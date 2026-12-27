@@ -19,6 +19,37 @@
 <input id="name" maxlength="50" placeholder="مثلاً گوشی فروشگاه" autocomplete="off">
 <button class="button main">اتصال گوشی</button>
 </form>
+<details id="with-iphone">
+<summary>گوشی فروشگاه آیفون است</summary>
+<form id="add-iphone">
+<p class="small soft">آیفون برنامه نمی‌خواهد. یک اتوماسیون در برنامهٔ Shortcuts پیامک بانک را به سایت می‌فرستد. برای هر کارت یک کلید بسازید.</p>
+<label for="iphone-name">نام آیفون</label>
+<input id="iphone-name" maxlength="50" placeholder="مثلاً آیفون فروشگاه" autocomplete="off">
+<label for="card">پیامک کدام کارت به آن می‌آید؟</label>
+<select id="card" required></select>
+<button class="button main">ساخت کلید آیفون</button>
+</form>
+</details>
+</section>
+
+<section id="iphone" hidden>
+<h2>این اتوماسیون را در آیفون بسازید</h2>
+<ol class="shortcut">
+<li>در برنامهٔ Shortcuts به <bdi>Automation</bdi> بروید، <bdi>+</bdi> را بزنید و <bdi>Message</bdi> را انتخاب کنید.</li>
+<li>در <bdi>Sender</bdi> فرستندهٔ پیامک بانک را انتخاب کنید. <bdi>Run Immediately</bdi> را انتخاب کنید. در iOS 27 گزینهٔ <bdi>Confirm Before Run</bdi> را خاموش و <bdi>Automation</bdi> را روشن بگذارید.</li>
+<li>کار <bdi>Get Contents of URL</bdi> را اضافه کنید و این نشانی را در آن بگذارید:
+<div class="copied"><p class="address" id="iphone-address"></p><button type="button" class="button" data-copy="iphone-address">کپی نشانی</button></div></li>
+<li><bdi>Method</bdi> را <bdi>POST</bdi> و <bdi>Request Body</bdi> را <bdi>JSON</bdi> کنید، و سه فیلد از نوع <bdi>Text</bdi> بسازید:
+<dl>
+<dt><bdi>key</bdi></dt><dd><div class="copied"><p class="address" id="key"></p><button type="button" class="button" data-copy="key">کپی کلید</button></div></dd>
+<dt><bdi>text</bdi></dt><dd><bdi>Shortcut Input → Content</bdi></dd>
+<dt><bdi>sender</bdi></dt><dd><bdi>Shortcut Input → Sender</bdi></dd>
+</dl></li>
+<li>اتوماسیون را یک بار با دکمهٔ پخش اجرا کنید. اگر آیفون برای وصل شدن به سایت اجازه خواست، <bdi>Always Allow</bdi> را بزنید.</li>
+</ol>
+<p id="waiting" class="soft" role="status">در انتظار اولین پیام آیفون…</p>
+<p class="small soft">هر کس این کلید را داشته باشد می‌تواند برای این کارت واریز گزارش کند. کلید دیگر نشان داده نمی‌شود، و اگر تا ۲۴ ساعت به کار نرود از کار می‌افتد.</p>
+<div class="buttons"><button type="button" class="button" id="iphone-back">بازگشت</button></div>
 </section>
 
 <section id="link" hidden>

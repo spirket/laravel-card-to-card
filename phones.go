@@ -42,20 +42,30 @@ type Phone struct {
 	Name       string
 	Cards      []string // the IDs of the cards whose SMS come to it
 	LastSeenAt time.Time
-	// Online tells that it spoke within Config.PhoneTimeout.
+	// Online tells that it spoke within Config.PhoneTimeout. An iPhone is always
+	// online, because it speaks only when an SMS comes.
 	Online bool
+	// IPhone tells that it was connected with [PairIPhone].
+	IPhone bool
+	// LastSMS is what the last message of an iPhone was, or empty for a phone
+	// with the app.
+	LastSMS SMSKind
 }
 
 type device struct {
 	ID         int64
 	Name       string
-	PublicKey  string
+	PublicKey  *string // of a phone with the app
+	KeyHash    *string // of an iPhone
+	Heard      *string
 	Cards      string
 	LastSeenAt *int64
 }
 
+// devices are the phones that spoke at least once.
 func devices(ctx context.Context) *db.Query {
-	return devicesTable(ctx).WhereNotNull("public_key").WhereNull("revoked_at")
+	return devicesTable(ctx).Select("id", "name", "public_key", "key_hash", "heard", "cards", "last_seen_at").
+		WhereNotNull("last_seen_at").WhereNull("revoked_at")
 }
 
 // Phones returns the connected phones.
@@ -69,7 +79,7 @@ func Phones(ctx context.Context) ([]Phone, error) {
 }
 
 func phonesOf(ctx context.Context, cfg Config) ([]Phone, error) {
-	rows, err := devices(ctx).Select("id", "name", "public_key", "cards", "last_seen_at").OrderBy("id").Get[device](ctx)
+	rows, err := devices(ctx).OrderBy("id").Get[device](ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -83,6 +93,13 @@ func phonesOf(ctx context.Context, cfg Config) ([]Phone, error) {
 		if row.LastSeenAt != nil {
 			phones[i].LastSeenAt, phones[i].Online = time.Unix(*row.LastSeenAt, 0), *row.LastSeenAt >= since
 		}
+		if row.KeyHash != nil {
+			heard, err := row.heard()
+			if err != nil {
+				return nil, err
+			}
+			phones[i].IPhone, phones[i].Online, phones[i].LastSMS = true, true, heard.Last
+		}
 	}
 
 	return phones, nil
@@ -92,6 +109,7 @@ func phonesOf(ctx context.Context, cfg Config) ([]Phone, error) {
 func (p Phone) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]any{
 		"id": p.ID, "name": p.Name, "cards": p.Cards, "last_seen_at": p.LastSeenAt.Unix(), "online": p.Online,
+		"iphone": p.IPhone, "last_sms": known(string(p.LastSMS)),
 	})
 }
 
@@ -109,10 +127,7 @@ type PairingLink struct {
 // Pair makes a link, a QR code, and a code that connect one phone. Only the
 // code's hash is stored.
 func Pair(ctx context.Context, phoneName string) (PairingLink, error) {
-	if !urls.Has(ctx, name+".home") {
-		return PairingLink{}, errors.New("card-to-card: the phone has no address yet. Call PhoneRoutes in the routes of the application")
-	}
-	address, err := urls.Route(ctx, name+".home")
+	address, err := phoneAddress(ctx, ".home")
 	if err != nil {
 		return PairingLink{}, err
 	}
@@ -131,6 +146,14 @@ func Pair(ctx context.Context, phoneName string) (PairingLink, error) {
 	})
 
 	return PairingLink{Phone: id, Address: address, Code: string(code[:5]) + "-" + string(code[5:]), ExpiresAt: expires}, err
+}
+
+func phoneAddress(ctx context.Context, route string) (string, error) {
+	if !urls.Has(ctx, name+route) {
+		return "", errors.New("card-to-card: the phone has no address yet. Call PhoneRoutes in the routes of the application")
+	}
+
+	return urls.Route(ctx, name+route)
 }
 
 // URL opens the app on a phone that has it, and connects it after a question.
@@ -172,7 +195,8 @@ func (l PairingLink) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Connected reports whether the phone of a link has used it.
+// Connected reports whether the phone of a link or of an iPhone's key has used
+// it.
 func Connected(ctx context.Context, phone int64) (bool, error) {
 	return devices(ctx).Where("id", "=", phone).Exists(ctx)
 }
@@ -223,11 +247,11 @@ func authenticate(ctx context.Context, header http.Header, action string, body [
 	if badID != nil || badTime != nil || badSignature != nil {
 		return 0, "unauthorized", nil
 	}
-	phone, err := first[device](ctx, devices(ctx).Select("id", "name", "public_key", "cards", "last_seen_at").Where("id", "=", id))
-	if err != nil || phone == nil {
+	phone, err := first[device](ctx, devices(ctx).Where("id", "=", id))
+	if err != nil || phone == nil || phone.PublicKey == nil {
 		return 0, "unauthorized", err
 	}
-	block, _ := pem.Decode([]byte(phone.PublicKey))
+	block, _ := pem.Decode([]byte(*phone.PublicKey))
 	if block == nil {
 		return 0, "unauthorized", nil
 	}

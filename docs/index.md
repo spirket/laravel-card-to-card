@@ -8,6 +8,7 @@ The bank texts you about each deposit. An app on your Android phone reads that S
 - [Install the package in Laravel for PHP, Go, or Rust](https://spirket.github.io/laravel-card-to-card/install/index.md): Add the gateway, the tables, and the routes to your application, and your card with a seeder.
 - [Install the app on the phone](https://spirket.github.io/laravel-card-to-card/app/index.md): Download the APK, open it, and draw a lock pattern.
 - [Connect the phone to your site](https://spirket.github.io/laravel-card-to-card/connect/index.md): Scan a QR code, and show the app the bank's SMS of each card.
+- [Connect an iPhone without an app](https://spirket.github.io/laravel-card-to-card/iphone/index.md): An automation in Shortcuts sends the bank's SMS to your site, which reads it.
 - [Take a card to card payment in Laravel](https://spirket.github.io/laravel-card-to-card/pay/index.md): Start and verify as with any other gateway, and deliver the order once.
 - [Confirm deposits in your own application](https://spirket.github.io/laravel-card-to-card/decide/index.md): The phone only reports, and your panel decides, with your access control and an audit log.
 - [How a deposit finds its order](https://spirket.github.io/laravel-card-to-card/match/index.md): The amount says whose deposit it is, and a person decides what the amount can't.

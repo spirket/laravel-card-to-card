@@ -3,6 +3,7 @@ module github.com/spirket/laravel-card-to-card
 go 1.27
 
 require (
+	github.com/dlclark/regexp2/v2 v2.18.0
 	github.com/spirket/laravel-pardakht v0.7.0
 	go.laravel.com v0.5.0
 	rsc.io/qr v0.2.0

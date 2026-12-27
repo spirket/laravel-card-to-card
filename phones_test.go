@@ -151,7 +151,7 @@ func TestTheManagerConnectsAndCutsOffAPhoneWithTheAPI(t *testing.T) {
 	s.pair(link.Code, key, 200)
 	c.GetJSON(one).AssertExactJSON(map[string]bool{"connected": true})
 	c.GetJSON("/admin/phones").AssertExactJSON(map[string]any{"phones": []any{
-		map[string]any{"id": link.Phone, "name": "گوشی", "cards": []string{}, "last_seen_at": noon.Unix(), "online": true},
+		map[string]any{"id": link.Phone, "name": "گوشی", "cards": []string{}, "last_seen_at": noon.Unix(), "online": true, "iphone": false, "last_sms": nil},
 	}})
 	c.DeleteJSON(one).AssertNoContent()
 	c.DeleteJSON(one).AssertNotFound()

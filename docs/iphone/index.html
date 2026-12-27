@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-code="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect an iPhone without an app | Laravel Card to Card</title>
+  <meta name="description" content="An automation in Shortcuts sends the bank's SMS to your site, which reads it.">
+  <meta name="author" content="Morteza Negahi">
+  <link rel="canonical" href="https://spirket.github.io/laravel-card-to-card/iphone/">
+  <link rel="alternate" hreflang="en" href="https://spirket.github.io/laravel-card-to-card/iphone/">
+  <link rel="alternate" hreflang="fa" href="https://spirket.github.io/laravel-card-to-card/fa/iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://spirket.github.io/laravel-card-to-card/iphone/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="laravel-card-to-card">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="fa_IR">
+  <meta property="og:title" content="Connect an iPhone without an app | Laravel Card to Card">
+  <meta property="og:description" content="An automation in Shortcuts sends the bank's SMS to your site, which reads it.">
+  <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/iphone/">
+  <meta name="twitter:card" content="summary">
+  <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/iphone/index.md">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Connect an iPhone without an app","description":"An automation in Shortcuts sends the bank's SMS to your site, which reads it.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/iphone/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Connect an iPhone without an app","item":"https://spirket.github.io/laravel-card-to-card/iphone/"}]}]}</script>
+  <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css?v=d14e6253">
+  <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
+  <script src="../site.js?v=d14e6253" defer></script>
+</head>
+<body class="docs" data-home="../">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="bar">
+    <div class="inner">
+      <div class="names"><a class="brand" href="https://spirket.github.io/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3v10c0 8 3 13 8 15M27 3v10c0 8-3 13-8 15"/><path class="day" d="M13.75 7h4.5v13h-4.5z"/></svg><span>Spirket</span></a><i aria-hidden="true">/</i><a class="name" href="../" dir="ltr">laravel-card-to-card</a></div>
+      <nav>
+        <a href="../install/" aria-current="true">Guide</a>
+        <a href="../app/">The app</a>
+        <a href="https://github.com/spirket/laravel-card-to-card">GitHub</a>
+        <spirket-packages lang="en" current="laravel-card-to-card"><a href="https://spirket.github.io/packages/">Packages</a></spirket-packages>
+      </nav>
+      <div class="tools">
+        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>
+        <button type="button" class="theme" aria-label="Switch between light and dark"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
+        <a class="other" href="../fa/iphone/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a>
+        <button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="columns">
+    <aside id="menu">
+      <div class="code-in"><span>Code in</span><div class="switch" role="group" aria-label="Code in" dir="ltr"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div></div>
+      <p class="ways"><a class="all" href="https://spirket.github.io/packages/"><svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>All packages</a><a class="other" href="../fa/iphone/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a></p>
+      <nav aria-label="Guide">
+        <strong>Get started</strong><ul><li><a href="../install/">Install</a></li><li><a href="../app/">The app</a></li><li><a href="../connect/">Connect the phone</a></li><li><a href="../iphone/" aria-current="page">Connect an iPhone</a></li></ul>
+        <strong>Payments</strong><ul><li><a href="../pay/">Take a payment</a></li><li><a href="../decide/">Confirm in your application</a></li><li><a href="../match/">How a deposit is matched</a></li><li><a href="../panel/">Your admin panel</a></li></ul>
+        <strong>Use it</strong><ul><li><a href="../daily/">Every day in the app</a></li><li><a href="../settings/">Settings</a></li><li><a href="../safety/">Safety</a></li><li><a href="../notes/">Good to know</a></li></ul>
+      </nav>
+    </aside>
+    <main id="content">
+      <p class="crumb"><a href="../" dir="ltr">laravel-card-to-card</a><i aria-hidden="true">/</i><span>Get started</span></p>
+      <h1>Connect an iPhone without an app</h1>
+      <p class="lead">An automation in Shortcuts sends the bank's SMS to your site, which reads it.</p>
+      <details class="jump"><summary>On this page</summary><ul><li><a href="#automation">The automation</a></li><li><a href="#iphone-sms">What the site does with an SMS</a></li><li><a href="#iphone-differences">What is different on an iPhone</a></li></ul></details>
+      <div class="text">
+<p>An iPhone needs no app. An automation in Apple&#39;s Shortcuts app sends each SMS of the bank to your site, and the site reads it there. The iPhone is the seller&#39;s: customers install nothing.</p>
+<p>Make a key for each card whose SMS comes to the iPhone. The command takes the card&#39;s ID, and your panel can do the same:</p>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:pair &quot;Shop iPhone&quot; --iphone=1</code></pre><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">key</span> = <span class="hljs-title function_ invoke__">pair_iphone</span>(&amp;card.id, <span class="hljs-string">&quot;Shop iPhone&quot;</span>).<span class="hljs-keyword">await</span>?; <span class="hljs-comment">// the address and the key, or None without such a card</span></code></pre><pre class="go" tabindex="0"><code dir="ltr">laravel card-to-card:pair &quot;Shop iPhone&quot; --iphone=1</code></pre><pre class="go" tabindex="0"><code dir="ltr">key, err := cardtocard.PairIPhone(r, card.ID, <span class="hljs-string">&quot;Shop iPhone&quot;</span>) <span class="hljs-comment">// key.Address and key.Key</span></code></pre><pre class="php" tabindex="0"><code dir="ltr">php artisan card-to-card:pair &quot;Shop iPhone&quot; --iphone=1</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-variable">$key</span> = <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">pairIPhone</span>(<span class="hljs-variable">$card</span>-&gt;id, <span class="hljs-string">&#x27;Shop iPhone&#x27;</span>); <span class="hljs-comment">// $key-&gt;address and $key-&gt;key, or null without such a card</span></code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+<p>The JSON API has it as <code dir="ltr">POST /iphones</code> with <code dir="ltr">card</code> and <code dir="ltr">name</code>, which answers with <code dir="ltr">phone</code>, <code dir="ltr">address</code>, <code dir="ltr">key</code>, and <code dir="ltr">expires_at</code>. The sample page for the phones shows the steps with a button to copy each value.</p>
+<p><img loading="lazy" src="../images/iphone-page.webp" alt="The sample page with the steps for the iPhone, the address, and the key" width="560"></p>
+
+<h2 id="automation"><a href="#automation">The automation</a></h2>
+<p>The site needs HTTPS. Do this once for each card:</p>
+<ol>
+<li>Open Shortcuts, go to <strong>Automation</strong>, tap <strong>+</strong>, and choose <strong>Message</strong>.</li>
+<li>In <strong>Sender</strong>, choose who the bank&#39;s SMS comes from. Choose <strong>Run Immediately</strong>, or on iOS 27 leave <strong>Confirm Before Run</strong> off and turn <strong>Automation</strong> on.</li>
+<li>Add the action <strong>Get Contents of URL</strong>, and write the address in it.</li>
+<li>Open the action&#39;s details. Set <strong>Method</strong> to <strong>POST</strong> and <strong>Request Body</strong> to <strong>JSON</strong>, and add three fields of the type <strong>Text</strong>:</li>
+</ol>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code dir="ltr">key</code></td>
+<td>The key</td>
+</tr>
+<tr>
+<td><code dir="ltr">text</code></td>
+<td><strong>Shortcut Input</strong>, and in it <strong>Content</strong></td>
+</tr>
+<tr>
+<td><code dir="ltr">sender</code></td>
+<td><strong>Shortcut Input</strong>, and in it <strong>Sender</strong></td>
+</tr>
+</tbody></table></div>
+<ol start="5">
+<li>Run it once with the play button. If the iPhone asks whether it may connect to your site, choose <strong>Always Allow</strong>. This first request connects the iPhone, and must come within 24 hours.</li>
+</ol>
+<p>If nothing comes while the iPhone is locked, open the automation&#39;s details, and turn on <strong>Allow Running When Locked</strong> under <strong>Privacy</strong>.</p>
+<h2 id="iphone-sms"><a href="#iphone-sms">What the site does with an SMS</a></h2>
+<p>A deposit is matched as from the Android app, with the same events and the same decisions. The site keeps the amount, the time, the sender, and who paid. It never keeps the text, and it passes over a message with a one-time password.</p>
+<p><code dir="ltr">last_sms</code> of a phone says what its last message was:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code dir="ltr">last_sms</code></th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code dir="ltr">test</code></td>
+<td>The automation reached the site without an SMS</td>
+</tr>
+<tr>
+<td><code dir="ltr">deposit</code>, <code dir="ltr">withdrawal</code></td>
+<td>The SMS was read</td>
+</tr>
+<tr>
+<td><code dir="ltr">another_account</code></td>
+<td>It was for another account of yours at the same bank</td>
+</tr>
+<tr>
+<td><code dir="ltr">unreadable</code></td>
+<td>It looks like a deposit, but its amount wasn&#39;t read. Add a pattern to <a href="../settings/"><code dir="ltr">sms_patterns</code></a></td>
+</tr>
+<tr>
+<td><code dir="ltr">other</code></td>
+<td>It wasn&#39;t about money in the account</td>
+</tr>
+</tbody></table></div>
+<h2 id="iphone-differences"><a href="#iphone-differences">What is different on an iPhone</a></h2>
+<ul>
+<li><strong>An SMS isn&#39;t sent again.</strong> When the iPhone is offline or your site is down at that moment, the deposit doesn&#39;t reach the site. Confirm its payment by hand in your panel, or with <code dir="ltr">card-to-card.deposits</code> of the <a href="../panel/#samples">sample pages</a>.</li>
+<li><strong>An iPhone always counts as online</strong>, because it speaks only when an SMS comes. <code dir="ltr">phone_timeout</code> isn&#39;t about it. When you take the iPhone away, cut it off.</li>
+<li><strong>The balance keeps forged messages out.</strong> A deposit whose balance doesn&#39;t follow from the message before it waits for a person, and so do the next ones until you confirm one of them. After an SMS that never came, one confirmation by hand puts it right.</li>
+<li><strong>Write the card&#39;s account number</strong> when you have several accounts at one bank. Then the SMS of the others are passed over.</li>
+<li><strong>One phone for each card.</strong> With an Android phone and an iPhone on one card, each deposit is reported twice, and the second one waits without an order.</li>
+</ul>
+<p>Whoever has the key can report deposits to its card, but can&#39;t confirm a payment, see your orders, or change anything. The site stores only the key&#39;s hash, so for a lost key cut the phone off with <code dir="ltr">card-to-card:phones --revoke=1</code> and make another.</p>
+
+      </div>
+      <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.md">Edit this page</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20iphone">Report a problem</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">Changelog</a></p>
+      <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../connect/"><span>Previous</span><strong>Connect the phone</strong></a><a class="next" href="../pay/"><span>Next</span><strong>Take a payment</strong></a></nav>
+      <footer><a class="family" href="https://spirket.github.io/">A Spirket package</a><span>Made by <a href="https://github.com/m-negahi" rel="author">Morteza Negahi</a></span><a href="https://spirket.github.io/packages/">All packages</a><a href="https://github.com/spirket/laravel-card-to-card">GitHub</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
+    </main>
+    <div class="side">
+      <button type="button" class="markdown"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg><span>Copy as Markdown</span></button>
+      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#automation">The automation</a></li><li><a href="#iphone-sms">What the site does with an SMS</a></li><li><a href="#iphone-differences">What is different on an iPhone</a></li></ul></nav>
+    </div>
+  </div>
+  <p class="unseen" role="status" data-copied="Copied"></p>
+  <dialog class="finder" aria-label="Search the guide" data-nothing="Nothing found.">
+    <form method="dialog"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><input type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off"><button aria-label="Esc">Esc</button></form>
+    <ol></ol>
+  </dialog>
+</body>
+</html>

@@ -2,17 +2,31 @@ use laravel::console::{Console, command};
 use laravel::time::Dates;
 use qrcode::{Color, QrCode};
 
-use crate::{pair, phones, revoke};
+use crate::{pair, pair_iphone, phones, revoke};
 
 /// Connect a phone that tells this site about deposits.
 #[command("card-to-card:pair")]
 pub async fn pair_phone(
     /// A name to know the phone by.
-    #[arg(default_value = "Phone")]
-    name: String,
+    name: Option<String>,
+    /// The id of a card, to connect an iPhone that gets its SMS.
+    #[arg(long, value_name = "CARD")]
+    iphone: Option<String>,
     console: &mut Console,
-) -> laravel::Result<()> {
-    let link = pair(&name).await?;
+) -> laravel::Result<u8> {
+    if let Some(card) = iphone {
+        let Some(key) = pair_iphone(&card, name.as_deref().unwrap_or("iPhone")).await? else {
+            console.error("No card has this id.");
+            return Ok(1);
+        };
+        console.line("Write these in the Shortcut on the iPhone in the next 24 hours:");
+        console.new_line();
+        console.line(format!("  URL: {}", key.address));
+        console.line(format!("  key: {}", key.key));
+
+        return Ok(0);
+    }
+    let link = pair(name.as_deref().unwrap_or("Phone")).await?;
     console.line("Open the app in the next 10 minutes, and scan this or enter the two below:");
     console.new_line();
     console.line(terminal(&link.squares()?));
@@ -20,7 +34,7 @@ pub async fn pair_phone(
     console.line(format!("  Address: {}", link.address));
     console.line(format!("  Code:    {}", link.code));
 
-    Ok(())
+    Ok(0)
 }
 
 /// Draws a QR code with two of its rows on each line. The light parts are drawn, because most terminals are dark.
