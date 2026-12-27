@@ -1,6 +1,6 @@
 [package]
 name = "laravel-card-to-card"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
 rust-version = "1.99"
 authors = ["Morteza Negahi"]
@@ -24,7 +24,7 @@ database-mysql = ["laravel-rust/database-mysql"]
 [dependencies]
 async-trait = "0.1"
 base64 = "0.22"
-laravel-pardakht = "0.7"
+laravel-pardakht = ">=0.7, <0.10"
 laravel-rust = { version = ">=0.6, <0.8", default-features = false, features = ["database"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pem", "std"] }
 qrcode = { version = "0.14", default-features = false }
