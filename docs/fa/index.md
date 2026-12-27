@@ -1,19 +1,20 @@
 # کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card
 
-پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.
+پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. گوشی اندروید یا آیفون فروشنده پیامک واریز بانک را گزارش می‌کند و سفارش خودکار تایید می‌شود. رایگان.
 
-بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.
+بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و واریز را به سایت گزارش می‌کند تا سفارش بدون دخالت شما ادامه پیدا کند.
 
 - [دانلود برنامه](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
-- [نصب پکیج در لاراول PHP، Go یا Rust](https://spirket.github.io/laravel-card-to-card/fa/install/index.md): درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت خود را بنویسید.
-- [نصب برنامه روی گوشی](https://spirket.github.io/laravel-card-to-card/fa/app/index.md): فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.
-- [اتصال گوشی به سایت](https://spirket.github.io/laravel-card-to-card/fa/connect/index.md): یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.
-- [اتصال آیفون بدون برنامه](https://spirket.github.io/laravel-card-to-card/fa/iphone/index.md): یک اتوماسیون در Shortcuts پیامک بانک را به سایت می‌فرستد و سایت آن را می‌خواند.
-- [گرفتن پرداخت کارت به کارت در لاراول](https://spirket.github.io/laravel-card-to-card/fa/pay/index.md): شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.
-- [تأیید واریز در برنامه‌ی خودتان](https://spirket.github.io/laravel-card-to-card/fa/decide/index.md): گوشی فقط خبر می‌دهد و پنل شما تصمیم می‌گیرد، با دسترسی‌های خودتان و ثبت هر تصمیم.
-- [هر واریز چطور سفارشش را پیدا می‌کند](https://spirket.github.io/laravel-card-to-card/fa/match/index.md): مبلغ نشان می‌دهد واریز برای کیست. هر جا مبلغ کافی نباشد، شما تصمیم می‌گیرید.
-- [کارت و گوشی در پنل مدیریت](https://spirket.github.io/laravel-card-to-card/fa/panel/index.md): تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.
-- [کار هر روز با برنامه](https://spirket.github.io/laravel-card-to-card/fa/daily/index.md): کارهایی که به شما نیاز دارند بالای صفحه هستند. بقیه خودشان تأیید می‌شوند.
-- [تنظیمات Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/settings/index.md): همه‌ی تنظیمات، روش دادن آن‌ها از برنامه‌ی شما، و جدول‌ها.
-- [امنیت پرداخت‌ها](https://spirket.github.io/laravel-card-to-card/fa/safety/index.md): چه چیزی از گوشی بیرون می‌رود و چه چیزی نه، و با پیامک جعلی یا گوشی گم‌شده چه می‌شود.
-- [قبل از استفاده بدانید](https://spirket.github.io/laravel-card-to-card/fa/notes/index.md): چه چیزی در هر سه زبان یکی است، چه چیزی متن‌باز است و قدم بعدی چیست.
+- [نصب Laravel Card to Card در PHP، Go یا Rust](https://spirket.github.io/laravel-card-to-card/fa/install/index.md): درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت اول را با یک seeder ثبت کنید.
+- [نصب برنامه‌ی اندروید](https://spirket.github.io/laravel-card-to-card/fa/app/index.md): برنامه را روی گوشی‌ای که پیامک بانک به آن می‌آید دانلود کنید و الگوی قفل آن را تعیین کنید.
+- [اتصال گوشی اندروید به سایت](https://spirket.github.io/laravel-card-to-card/fa/connect/index.md): کد QR را با برنامه اسکن کنید و پیامک بانک هر کارت را انتخاب کنید.
+- [اتصال آیفون بدون برنامه](https://spirket.github.io/laravel-card-to-card/fa/iphone/index.md): با یک اتوماسیون در Shortcuts پیامک بانک را به سایت خود بفرستید.
+- [دریافت پرداخت کارت به کارت در لاراول](https://spirket.github.io/laravel-card-to-card/fa/pay/index.md): پرداخت را مانند هر درگاه دیگر شروع و تایید کنید، در صفحه‌ی خودتان نشان دهید و سفارش را یک بار تحویل دهید.
+- [تایید واریز در برنامه‌ی خودتان](https://spirket.github.io/laravel-card-to-card/fa/decide/index.md): گوشی فقط واریزها را گزارش می‌کند و تایید در پنل شما، با دسترسی‌های خودتان و ثبت هر تصمیم، انجام می‌شود.
+- [روش تشخیص سفارش هر واریز](https://spirket.github.io/laravel-card-to-card/fa/match/index.md): چه چیزی پرداخت هر واریز را مشخص می‌کند و کدام واریزها منتظر تصمیم شما می‌مانند.
+- [مدیریت کارت‌ها و گوشی‌ها در پنل مدیریت](https://spirket.github.io/laravel-card-to-card/fa/panel/index.md): کارت‌ها، گوشی‌ها و واریزها را با چند تابع یا یک API مدیریت کنید، همراه با صفحه‌های نمونه.
+- [کار روزانه با برنامه‌ی اندروید](https://spirket.github.io/laravel-card-to-card/fa/daily/index.md): برنامه هر روز چه چیزی نشان می‌دهد و با واریزی که سفارش آن پیدا نشده چه باید کرد.
+- [تنظیمات Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/settings/index.md): همه‌ی گزینه‌ها، روش خواندن آن‌ها از برنامه‌ی شما و جدول‌های پکیج.
+- [امنیت پرداخت‌ها و گوشی‌ها](https://spirket.github.io/laravel-card-to-card/fa/safety/index.md): چه اطلاعاتی از گوشی خارج می‌شود، سایت چه چیزی را ذخیره می‌کند و با پیامک جعلی یا گوشی گم‌شده چه باید کرد.
+- [به‌روزرسانی Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/upgrade/index.md): تغییرهایی که هر نسخه‌ی جدید در برنامه‌ی شما لازم دارد.
+- [برنامه‌های آینده و مشارکت](https://spirket.github.io/laravel-card-to-card/fa/notes/index.md): امکانات آینده، بخش‌های متن‌باز و روش مشارکت.

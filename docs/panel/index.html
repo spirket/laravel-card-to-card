@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Add cards and phones in your admin panel | Laravel Card to Card</title>
-  <meta name="description" content="Functions and a JSON API for the cards and the phones, with sample pages.">
+  <title>Manage cards and phones in your admin panel | Laravel Card to Card</title>
+  <meta name="description" content="Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.">
   <meta name="author" content="Morteza Negahi">
   <link rel="canonical" href="https://spirket.github.io/laravel-card-to-card/panel/">
   <link rel="alternate" hreflang="en" href="https://spirket.github.io/laravel-card-to-card/panel/">
@@ -15,18 +15,18 @@
   <meta property="og:site_name" content="laravel-card-to-card">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="fa_IR">
-  <meta property="og:title" content="Add cards and phones in your admin panel | Laravel Card to Card">
-  <meta property="og:description" content="Functions and a JSON API for the cards and the phones, with sample pages.">
+  <meta property="og:title" content="Manage cards and phones in your admin panel | Laravel Card to Card">
+  <meta property="og:description" content="Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.">
   <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/panel/">
   <meta name="twitter:card" content="summary">
   <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/panel/index.md">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Add cards and phones in your admin panel","description":"Functions and a JSON API for the cards and the phones, with sample pages.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/panel/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Add cards and phones in your admin panel","item":"https://spirket.github.io/laravel-card-to-card/panel/"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Manage cards and phones in your admin panel","description":"Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/panel/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Manage cards and phones in your admin panel","item":"https://spirket.github.io/laravel-card-to-card/panel/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../style.css?v=a3bc72f9">
+  <link rel="stylesheet" href="../style.css?v=d14e6253">
   <script src="https://spirket.github.io/assets/packages-menu.js" defer></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; const code = new URLSearchParams(location.search).get("code") ?? localStorage.getItem("code"); document.documentElement.dataset.code = ['rust','go','php'].includes(code) ? code : "rust"; } catch {}</script>
-  <script src="../site.js?v=a3bc72f9" defer></script>
+  <script src="../site.js?v=d14e6253" defer></script>
 </head>
 <body class="docs" data-home="../">
   <a class="skip" href="#content">Skip to content</a>
@@ -40,7 +40,7 @@
         <spirket-packages lang="en" current="laravel-card-to-card"><a href="https://spirket.github.io/packages/">Packages</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span></button>
+        <button type="button" class="search" aria-label="Search"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.5-1.5L17 17"/></svg><span>Search</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="Switch between light and dark"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14v14Zm0 0a7 7 0 0 1 0-14"/></svg></button>
         <a class="other" href="../fa/panel/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a>
         <button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
@@ -52,19 +52,19 @@
       <div class="code-in"><span>Code in</span><div class="switch" role="group" aria-label="Code in" dir="ltr"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div></div>
       <p class="ways"><a class="all" href="https://spirket.github.io/packages/"><svg class="icon arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>All packages</a><a class="other" href="../fa/panel/" lang="fa" hreflang="fa"><svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><path fill="#239f40" d="M0 0h24v5.4H0z"/><path fill="#fff" d="M0 5.4h24v5.2H0z"/><path fill="#da0000" d="M0 10.6h24V16H0z"/><circle cx="12" cy="8" r="1.5" fill="#da0000"/></svg>فارسی</a></p>
       <nav aria-label="Guide">
-        <strong>Get started</strong><ul><li><a href="../install/">Install</a></li><li><a href="../app/">The app</a></li><li><a href="../connect/">Connect the phone</a></li><li><a href="../iphone/">Connect an iPhone</a></li></ul>
-        <strong>Payments</strong><ul><li><a href="../pay/">Take a payment</a></li><li><a href="../decide/">Confirm in your application</a></li><li><a href="../match/">How a deposit is matched</a></li><li><a href="../panel/" aria-current="page">Your admin panel</a></li></ul>
-        <strong>Use it</strong><ul><li><a href="../daily/">Every day in the app</a></li><li><a href="../settings/">Settings</a></li><li><a href="../safety/">Safety</a></li><li><a href="../notes/">Good to know</a></li></ul>
+        <strong>Get started</strong><ul><li><a href="../install/">Installation</a></li><li><a href="../app/">The Android app</a></li><li><a href="../connect/">Connecting an Android phone</a></li><li><a href="../iphone/">Connecting an iPhone</a></li></ul>
+        <strong>Payments</strong><ul><li><a href="../pay/">Taking a payment</a></li><li><a href="../decide/">Confirming in your application</a></li><li><a href="../match/">How a deposit is matched</a></li><li><a href="../panel/" aria-current="page">Admin panel</a></li></ul>
+        <strong>Reference</strong><ul><li><a href="../daily/">Daily use of the app</a></li><li><a href="../settings/">Configuration</a></li><li><a href="../safety/">Security</a></li><li><a href="../upgrade/">Upgrading</a></li><li><a href="../notes/">Roadmap and contributing</a></li></ul>
       </nav>
     </aside>
     <main id="content">
       <p class="crumb"><a href="../" dir="ltr">laravel-card-to-card</a><i aria-hidden="true">/</i><span>Payments</span></p>
-      <h1>Add cards and phones in your admin panel</h1>
-      <p class="lead">Functions and a JSON API for the cards and the phones, with sample pages.</p>
-      <details class="jump"><summary>On this page</summary><ul><li><a href="#api">The JSON API</a></li><li><a href="#samples">Sample pages</a></li><li><a href="#own-page">The link for a phone</a></li></ul></details>
+      <h1>Manage cards and phones in your admin panel</h1>
+      <p class="lead">Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.</p>
+      <details class="jump"><summary>On this page</summary><ul><li><a href="#api">JSON API</a></li><li><a href="#samples">Sample pages</a></li><li><a href="#own-page">The pairing link</a></li></ul></details>
       <div class="text">
-<p>The shop&#39;s manager can add cards and connect phones in your own panel. Call the package in your code, or add its JSON API and write only the page.</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
+<p>The manager of the shop can add cards and connect phones in your own panel. Call the package in your code, or add its <a href="../panel/#api">JSON API</a> and write only the page:</p>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
 
 <span class="hljs-keyword">let</span> <span class="hljs-variable">card</span> = <span class="hljs-title function_ invoke__">add_card</span>(Card {
     number: <span class="hljs-string">&quot;6104331234567890&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
@@ -79,7 +79,7 @@
 <span class="hljs-keyword">let</span> <span class="hljs-variable">removed</span> = <span class="hljs-title function_ invoke__">remove_card</span>(&amp;card.id).<span class="hljs-keyword">await</span>?;
 
 <span class="hljs-keyword">let</span> <span class="hljs-variable">connected</span> = <span class="hljs-title function_ invoke__">phones</span>().<span class="hljs-keyword">await</span>?;
-<span class="hljs-keyword">let</span> <span class="hljs-variable">link</span> = <span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&quot;Shop phone&quot;</span>).<span class="hljs-keyword">await</span>?; <span class="hljs-comment">// a link and a QR code</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">link</span> = <span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&quot;Shop phone&quot;</span>).<span class="hljs-keyword">await</span>?; <span class="hljs-comment">// the link and its QR code</span>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">cut</span> = <span class="hljs-title function_ invoke__">revoke</span>(connected[<span class="hljs-number">0</span>].id).<span class="hljs-keyword">await</span>?;</code></pre><pre class="go" tabindex="0"><code dir="ltr">card, err := cardtocard.AddCard(r, cardtocard.Card{Number: <span class="hljs-string">&quot;6104331234567890&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>})
 
 cards, err := cardtocard.Cards(r)
@@ -87,7 +87,7 @@ changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: <s
 removed, err := cardtocard.RemoveCard(r, card.ID)
 
 phones, err := cardtocard.Phones(r)
-link, err := cardtocard.Pair(r, <span class="hljs-string">&quot;Shop phone&quot;</span>) <span class="hljs-comment">// a link and a QR code</span>
+link, err := cardtocard.Pair(r, <span class="hljs-string">&quot;Shop phone&quot;</span>) <span class="hljs-comment">// the link and its QR code</span>
 cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">CardToCard</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">CardToCard</span>;
 
 <span class="hljs-variable">$card</span> = <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;6104331234567890&#x27;</span>, <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملت&#x27;</bdi></span>);
@@ -97,45 +97,48 @@ cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)<
 <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">removeCard</span>(<span class="hljs-variable">$card</span>-&gt;id);
 
 <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">phones</span>();
-<span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&#x27;Shop phone&#x27;</span>); <span class="hljs-comment">// a link and a QR code</span>
+<span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&#x27;Shop phone&#x27;</span>); <span class="hljs-comment">// the link and its QR code</span>
 <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">revoke</span>(<span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">phones</span>()[<span class="hljs-number">0</span>]-&gt;id);</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>A new card shows up in the app by itself, which asks for the bank&#39;s SMS of it. Customers see the card after that. A card that is removed gets no new payment, and a deposit that was on its way to it is still confirmed. The number of a card can&#39;t be changed, so for another number add another card.</p>
-<p>The cards are cached for a minute, and each of these functions clears the cache. So don&#39;t write in the table yourself.</p>
-<p>A wrong card number or Sheba is refused, with the field that is wrong: <code dir="ltr">*CardError</code> in Go, <code dir="ltr">CardError</code> in Rust, and the exception <code dir="ltr">WrongCard</code> in PHP.</p>
-<h2 id="api"><a href="#api">The JSON API</a></h2>
-<p>One line adds the API, behind your own check, here <code dir="ltr">ManageShop</code>:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/routes/web.rs"><code dir="ltr">route
+<ul>
+<li><strong>Adding a card:</strong> a new card appears in the app, which asks for the bank&#39;s SMS of the card. Customers see the card after that.</li>
+<li><strong>Removing a card:</strong> the card gets no new payments. A deposit that is already on its way is still confirmed.</li>
+<li><strong>Changing the number:</strong> the number of a card can&#39;t be changed. Add a new card instead.</li>
+<li><strong>Invalid values:</strong> a wrong card number or Sheba is an error that names the field: <code dir="ltr">*CardError</code> in Go, <code dir="ltr">CardError</code> in Rust, and the exception <code dir="ltr">WrongCard</code> in PHP.</li>
+</ul>
+<p>The cards are cached for a minute, and each of these functions clears the cache. Don&#39;t write to the table directly.</p>
+<h2 id="api"><a href="#api">JSON API</a></h2>
+<p>One line adds the API. Put it behind your own access check, which is <code dir="ltr">ManageShop</code> in this example:</p>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0" data-file="src/routes/web.rs"><code dir="ltr">route
     .<span class="hljs-title function_ invoke__">prefix</span>(<span class="hljs-string">&quot;/admin/card-to-card&quot;</span>)
     .<span class="hljs-title function_ invoke__">middleware</span>(Authenticate)
     .<span class="hljs-title function_ invoke__">middleware</span>(ManageShop)
     .<span class="hljs-title function_ invoke__">group</span>(laravel_card_to_card::routes::&lt;User&gt;); <span class="hljs-comment">// your own user, whose id is kept with each decision</span></code></pre><pre class="go" tabindex="0" data-file="routes/web.go"><code dir="ltr">cardtocard.Routes(route.Prefix(<span class="hljs-string">&quot;/admin/card-to-card&quot;</span>).Middleware(auth.Authenticate{}, middleware.ManageShop{}))</code></pre><pre class="php" tabindex="0" data-file="routes/web.php"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">CardToCard</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">CardToCard</span>;
 
 <span class="hljs-title class_">Route</span>::<span class="hljs-title function_ invoke__">prefix</span>(<span class="hljs-string">&#x27;admin/card-to-card&#x27;</span>)-&gt;<span class="hljs-title function_ invoke__">middleware</span>([<span class="hljs-string">&#x27;auth&#x27;</span>, <span class="hljs-string">&#x27;can:manage-shop&#x27;</span>])-&gt;<span class="hljs-title function_ invoke__">group</span>(fn () =&gt; <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">routes</span>());</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<blockquote>
-<p>Whoever can use this API decides where your customers&#39; money goes, and can confirm payments. A login alone isn&#39;t enough when your customers have accounts too.</p>
-</blockquote>
+<div class="callout warning" role="note"><strong>Warning</strong><p>Anyone who can use this API decides where your customers&#39; money goes, and can confirm payments. If your customers also have accounts on your site, a login isn&#39;t enough protection.</p>
+</div>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>
 <th>Request</th>
-<th>What it does</th>
+<th>Description</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code dir="ltr">GET /cards</code></td>
-<td><code dir="ltr">cards</code>, a list of what is below</td>
+<td><code dir="ltr">cards</code>, a list of the cards below</td>
 </tr>
 <tr>
 <td><code dir="ltr">POST /cards</code></td>
-<td>Adds a card from <code dir="ltr">number</code>, <code dir="ltr">holder</code>, <code dir="ltr">bank</code>, <code dir="ltr">account</code>, and <code dir="ltr">sheba</code>, and answers with it. Only the first two are required</td>
+<td>Adds a card from <code dir="ltr">number</code>, <code dir="ltr">holder</code>, <code dir="ltr">bank</code>, <code dir="ltr">account</code>, and <code dir="ltr">sheba</code>, and returns it. Only the first two are required</td>
 </tr>
 <tr>
 <td><code dir="ltr">PUT /cards/1</code></td>
-<td>Writes all of these again except the number, and answers with the card</td>
+<td>Replaces all of these except the number, and returns the card</td>
 </tr>
 <tr>
 <td><code dir="ltr">DELETE /cards/1</code></td>
-<td>Takes the card away from new payments</td>
+<td>Removes the card, so that it gets no new payments</td>
 </tr>
 <tr>
 <td><code dir="ltr">GET /phones</code></td>
@@ -143,11 +146,11 @@ cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)<
 </tr>
 <tr>
 <td><code dir="ltr">POST /phones</code></td>
-<td>Makes a link for a phone with this <code dir="ltr">name</code>: <code dir="ltr">phone</code>, <code dir="ltr">qr</code>, <code dir="ltr">url</code>, <code dir="ltr">address</code>, <code dir="ltr">code</code>, and <code dir="ltr">expires_at</code></td>
+<td>Creates a link for a phone with this <code dir="ltr">name</code>: <code dir="ltr">phone</code>, <code dir="ltr">qr</code>, <code dir="ltr">url</code>, <code dir="ltr">address</code>, <code dir="ltr">code</code>, and <code dir="ltr">expires_at</code></td>
 </tr>
 <tr>
 <td><code dir="ltr">POST /iphones</code></td>
-<td>Makes a key for <a href="../iphone/">an iPhone</a> with this <code dir="ltr">name</code> that gets the SMS of <code dir="ltr">card</code>: <code dir="ltr">phone</code>, <code dir="ltr">address</code>, <code dir="ltr">key</code>, and <code dir="ltr">expires_at</code></td>
+<td>Creates a key for <a href="../iphone/">an iPhone</a> with this <code dir="ltr">name</code> that gets the SMS of <code dir="ltr">card</code>: <code dir="ltr">phone</code>, <code dir="ltr">address</code>, <code dir="ltr">key</code>, and <code dir="ltr">expires_at</code></td>
 </tr>
 <tr>
 <td><code dir="ltr">GET /phones/1</code></td>
@@ -155,11 +158,11 @@ cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)<
 </tr>
 <tr>
 <td><code dir="ltr">DELETE /phones/1</code></td>
-<td>Cuts the phone off</td>
+<td>Disconnects the phone</td>
 </tr>
 <tr>
 <td><code dir="ltr">GET /payments</code></td>
-<td><code dir="ltr">payments</code> that wait for their money, each with <code dir="ltr">payment</code> (your own id), <code dir="ltr">gateway</code>, <code dir="ltr">amount</code>, <code dir="ltr">payable</code>, <code dir="ltr">cards</code>, <code dir="ltr">started_at</code>, <code dir="ltr">expires_at</code>, and <code dir="ltr">claimed</code></td>
+<td><code dir="ltr">payments</code> that wait for a deposit, each with <code dir="ltr">payment</code> (your own ID), <code dir="ltr">gateway</code>, <code dir="ltr">amount</code>, <code dir="ltr">payable</code>, <code dir="ltr">cards</code>, <code dir="ltr">started_at</code>, <code dir="ltr">expires_at</code>, and <code dir="ltr">claimed</code></td>
 </tr>
 <tr>
 <td><code dir="ltr">POST /payments/A-7/confirm</code></td>
@@ -171,15 +174,15 @@ cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)<
 </tr>
 <tr>
 <td><code dir="ltr">POST /deposits/3/confirm</code></td>
-<td>Confirms the payment of the deposit, or the one in <code dir="ltr">payment</code> when the deposit has none</td>
+<td>Confirms the payment of the deposit. If the deposit has no payment, send its ID in <code dir="ltr">payment</code></td>
 </tr>
 <tr>
 <td><code dir="ltr">POST /deposits/3/reject</code></td>
-<td>Rejects the deposit, with a <code dir="ltr">reason</code> if you like</td>
+<td>Rejects the deposit. The <code dir="ltr">reason</code> is optional</td>
 </tr>
 </tbody></table></div>
-<p>A change without an answer has the status 204. What isn&#39;t there is 404, and a deposit or payment that somebody decided before is 409.</p>
-<p>A card is like this:</p>
+<p>A change without a response body returns the status 204. A resource that doesn&#39;t exist returns 404, and a deposit or payment that was already decided returns 409.</p>
+<p>A card looks like this:</p>
 <figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;1&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;number&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;6037991234567893&quot;</span><span class="hljs-punctuation">,</span>
@@ -189,12 +192,33 @@ cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)<
   <span class="hljs-attr">&quot;sheba&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;phone&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;online&quot;</span>
 <span class="hljs-punctuation">}</span></code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>Its <code dir="ltr">phone</code> is <code dir="ltr">online</code> when customers see the card, <code dir="ltr">away</code> when its phone was silent for too long, and <code dir="ltr">none</code> until the bank&#39;s SMS of it is chosen in the app. A wrong card gets the status 422 with <code dir="ltr">message</code>, <code dir="ltr">field</code>, and <code dir="ltr">taken</code>, which is true when another card has the number. In web routes, send your CSRF token too, in the header <code dir="ltr">X-CSRF-TOKEN</code>.</p>
+<p>The <code dir="ltr">phone</code> field has one of these values:</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code dir="ltr">phone</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code dir="ltr">online</code></td>
+<td>Customers see the card</td>
+</tr>
+<tr>
+<td><code dir="ltr">away</code></td>
+<td>The phone hasn&#39;t contacted the site for too long</td>
+</tr>
+<tr>
+<td><code dir="ltr">none</code></td>
+<td>No phone has the bank&#39;s SMS of this card yet</td>
+</tr>
+</tbody></table></div>
+<p>An invalid card returns the status 422 with <code dir="ltr">message</code>, <code dir="ltr">field</code>, and <code dir="ltr">taken</code>. <code dir="ltr">taken</code> is <code dir="ltr">true</code> when another card has the same number. On web routes, also send the CSRF token in the <code dir="ltr">X-CSRF-TOKEN</code> header.</p>
 <h2 id="samples"><a href="#samples">Sample pages</a></h2>
-<p>Four Persian pages that only use this API come with the package, without any library: the payment page, and the manager&#39;s pages for the cards, the phones, and the deposits. One command copies them, and then they are yours to change:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:publish views</code></pre><pre class="go" tabindex="0"><code dir="ltr">laravel card-to-card:publish views</code></pre><pre class="php" tabindex="0"><code dir="ltr">php artisan vendor:publish --tag=card-to-card-views</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>The pages go to <code dir="ltr">resources/views/vendor/card-to-card</code>, as Blade in PHP, and to <code dir="ltr">resources/views/card-to-card</code> in Go, and their scripts, style, and fonts to <code dir="ltr">public/vendor/card-to-card</code>. The package itself uses none of them, so add a route for each one that you want, and put the manager&#39;s pages behind the same check as the API:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/routes/web.rs"><code dir="ltr">route.<span class="hljs-title function_ invoke__">view</span>(<span class="hljs-string">&quot;/pay/{token}&quot;</span>, <span class="hljs-string">&quot;vendor.card-to-card.pay&quot;</span>);
+<p>The package has four Persian pages that use only this API and no JavaScript library: the payment page, and the manager&#39;s pages for the cards, the phones, and the deposits. One command copies them into your application, where you may change them:</p>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">laravel card-to-card:publish views</code></pre><pre class="go" tabindex="0"><code dir="ltr">laravel card-to-card:publish views</code></pre><pre class="php" tabindex="0"><code dir="ltr">php artisan vendor:publish --tag=card-to-card-views</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+<p>The pages go to <code dir="ltr">resources/views/vendor/card-to-card</code> in PHP and Rust, and to <code dir="ltr">resources/views/card-to-card</code> in Go. Their scripts, style, and fonts go to <code dir="ltr">public/vendor/card-to-card</code>. Add a route for each page that you need, and put the manager&#39;s pages behind the same check as the API:</p>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0" data-file="src/routes/web.rs"><code dir="ltr">route.<span class="hljs-title function_ invoke__">view</span>(<span class="hljs-string">&quot;/pay/{token}&quot;</span>, <span class="hljs-string">&quot;vendor.card-to-card.pay&quot;</span>);
 route
     .<span class="hljs-title function_ invoke__">middleware</span>(Authenticate)
     .<span class="hljs-title function_ invoke__">middleware</span>(ManageShop)
@@ -203,16 +227,16 @@ route
     });</code></pre><pre class="go" tabindex="0" data-file="routes/web.go"><code dir="ltr">route.View(<span class="hljs-string">&quot;/pay/{token}&quot;</span>, <span class="hljs-string">&quot;card-to-card.pay&quot;</span>, <span class="hljs-literal">nil</span>)
 route.Middleware(auth.Authenticate{}, middleware.ManageShop{}).View(<span class="hljs-string">&quot;/admin/deposits&quot;</span>, <span class="hljs-string">&quot;card-to-card.deposits&quot;</span>, <span class="hljs-literal">nil</span>)</code></pre><pre class="php" tabindex="0" data-file="routes/web.php"><code dir="ltr"><span class="hljs-title class_">Route</span>::<span class="hljs-title function_ invoke__">view</span>(<span class="hljs-string">&#x27;pay/{token}&#x27;</span>, <span class="hljs-string">&#x27;vendor.card-to-card.pay&#x27;</span>);
 <span class="hljs-title class_">Route</span>::<span class="hljs-title function_ invoke__">view</span>(<span class="hljs-string">&#x27;admin/deposits&#x27;</span>, <span class="hljs-string">&#x27;vendor.card-to-card.deposits&#x27;</span>)-&gt;<span class="hljs-title function_ invoke__">middleware</span>([<span class="hljs-string">&#x27;auth&#x27;</span>, <span class="hljs-string">&#x27;can:manage-shop&#x27;</span>]);</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>If you gave the routes other addresses, change <code dir="ltr">base</code> in the first lines of <code dir="ltr">pay.js</code> and <code dir="ltr">api.js</code>.</p>
+<p>If your routes have other addresses, change <code dir="ltr">base</code> in the first lines of <code dir="ltr">pay.js</code> and <code dir="ltr">api.js</code>.</p>
 <p><img loading="lazy" src="../images/deposits-page.webp" alt="The sample page with the deposits that wait for a decision, and who paid each" width="560"></p>
 
 <p><img loading="lazy" src="../images/cards-page.webp" alt="The sample page with the list of cards, and the form for a new one" width="560"></p>
 
 <p><img loading="lazy" src="../images/connect-page.webp" alt="The sample page with the QR code, the address, and the code" width="560"></p>
 
-<h2 id="own-page"><a href="#own-page">The link for a phone</a></h2>
-<p>Show what you want of the link that connects a phone:</p>
-<figure class="code" dir="ltr"><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">link</span> = laravel_card_to_card::<span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&quot;Shop phone&quot;</span>).<span class="hljs-keyword">await</span>?;
+<h2 id="own-page"><a href="#own-page">The pairing link</a></h2>
+<p>To write your own page for connecting a phone, show any part of the pairing link:</p>
+<figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">let</span> <span class="hljs-variable">link</span> = laravel_card_to_card::<span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&quot;Shop phone&quot;</span>).<span class="hljs-keyword">await</span>?;
 
 link.<span class="hljs-title function_ invoke__">qr</span>()?; <span class="hljs-comment">// the QR code, as SVG</span>
 link.<span class="hljs-title function_ invoke__">url</span>(); <span class="hljs-comment">// card-to-card://pair?…, which opens the app on the phone itself</span>
@@ -234,15 +258,16 @@ link.Code  <span class="hljs-comment">// to type in the app, with link.Address</
 <span class="hljs-variable">$link</span>-&gt;code;   <span class="hljs-comment">// to type in the app, with $link-&gt;address</span>
 
 <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">response</span>()-&gt;<span class="hljs-title function_ invoke__">json</span>(<span class="hljs-variable">$link</span>)-&gt;<span class="hljs-title function_ invoke__">header</span>(<span class="hljs-string">&#x27;Cache-Control&#x27;</span>, <span class="hljs-string">&#x27;no-store&#x27;</span>); <span class="hljs-comment">// all of them, and expires_at</span></code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>It works once, for 10 minutes. <code dir="ltr">Connected</code> in Go, <code dir="ltr">connected</code> in Rust, and <code dir="ltr">CardToCard::connected($link-&gt;phone)</code> in PHP tell you when the phone has used it.</p>
+<p>The link works once, for 10 minutes. To check whether the phone has used it, call <code dir="ltr">Connected</code> in Go, <code dir="ltr">connected</code> in Rust, or <code dir="ltr">CardToCard::connected($link-&gt;phone)</code> in PHP.</p>
 
       </div>
-      <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../match/"><span>Previous</span><strong>How a deposit is matched</strong></a><a class="next" href="../daily/"><span>Next</span><strong>Every day in the app</strong></a></nav>
+      <p class="help"><a href="https://github.com/spirket/laravel-card-to-card/edit/main/README.md">Edit this page</a><a href="https://github.com/spirket/laravel-card-to-card/issues/new?title=Docs%3A%20panel">Report a problem</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md">Changelog</a></p>
+      <nav class="steps" aria-label="Previous / Next"><a class="previous" href="../match/"><span>Previous</span><strong>How a deposit is matched</strong></a><a class="next" href="../daily/"><span>Next</span><strong>Daily use of the app</strong></a></nav>
       <footer><a class="family" href="https://spirket.github.io/">A Spirket package</a><span>Made by <a href="https://github.com/m-negahi" rel="author">Morteza Negahi</a></span><a href="https://spirket.github.io/packages/">All packages</a><a href="https://github.com/spirket/laravel-card-to-card">GitHub</a><a href="https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE">MIT</a></footer>
     </main>
     <div class="side">
       <button type="button" class="markdown"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg><span>Copy as Markdown</span></button>
-      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#api">The JSON API</a></li><li><a href="#samples">Sample pages</a></li><li><a href="#own-page">The link for a phone</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#api">JSON API</a></li><li><a href="#samples">Sample pages</a></li><li><a href="#own-page">The pairing link</a></li></ul></nav>
     </div>
   </div>
   <p class="unseen" role="status" data-copied="Copied"></p>

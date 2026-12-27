@@ -1,8 +1,8 @@
-# تأیید واریز در برنامه‌ی خودتان
+# تایید واریز در برنامه‌ی خودتان
 
-گوشی فقط خبر می‌دهد و پنل شما تصمیم می‌گیرد، با دسترسی‌های خودتان و ثبت هر تصمیم.
+گوشی فقط واریزها را گزارش می‌کند و تایید در پنل شما، با دسترسی‌های خودتان و ثبت هر تصمیم، انجام می‌شود.
 
-به‌طور پیش‌فرض، واریزی که دقیقاً مبلغ یک پرداخت را دارد با خبر گوشی تأیید می‌شود. اگر تصمیم باید در پنل خودتان و با دسترسی‌های خودتان گرفته شود، در [تنظیمات](../settings/index.md) مقدار `confirm` را `application` بگذارید:
+به‌طور پیش‌فرض، واریزی که مبلغ آن دقیقاً برابر یک پرداخت است با گزارش گوشی تایید می‌شود. برای اینکه تصمیم در پنل خودتان و با دسترسی‌های خودتان گرفته شود، در [تنظیمات](../settings/index.md) مقدار `confirm` را `application` بگذارید:
 
 
 ```go
@@ -21,21 +21,21 @@ config.section_mut::<CardToCardConfig>().confirm = ConfirmedBy::Application;
 ```
 
 
-از آن به بعد برنامه‌ی گوشی فقط خبر می‌دهد. دکمه‌ی تأیید ندارد و سایت تأیید گوشی را نمی‌پذیرد. تا برنامه‌ی شما تصمیم نگیرد چیزی پرداخت‌شده نیست:
+در این حالت، برنامه‌ی گوشی فقط واریزها را گزارش می‌کند. دکمه‌ی تایید ندارد و سایت هم تایید گوشی را نمی‌پذیرد. پرداخت فقط بعد از تصمیم برنامه‌ی شما انجام‌شده حساب می‌شود:
 
-1. واریزی می‌آید که مبلغ یک پرداخت را دارد و پکیج رویداد `DepositMatched` را می‌فرستد. صفحه‌ی مشتری `review` را نشان می‌دهد.
+1. واریزی با مبلغ یک پرداخت می‌رسد و پکیج ایونت `DepositMatched` را ارسال می‌کند. صفحه‌ی مشتری `review` را نشان می‌دهد.
 2. برنامه‌ی شما به کسی که اجازه‌ی تصمیم دارد خبر می‌دهد.
-3. او تأیید یا رد می‌کند. وقتی تأیید شود، پکیج `PaymentConfirmed` را می‌فرستد.
+3. آن شخص واریز را تایید یا رد می‌کند. پس از تایید، پکیج `PaymentConfirmed` را ارسال می‌کند.
 
 
 ```go
 // listeners/tell_accountant.go
 func TellAccountant(ctx context.Context, event cardtocard.DepositMatched) error {
-	// event.Deposit حرف پیامک است و event.PaymentID همان id شماست.
+	// event.Deposit اطلاعات پیامک را دارد و event.PaymentID شناسه‌ی خود شماست.
 	return notification.Send(ctx, accountant, DepositCame{ID: event.Deposit.ID, Payment: event.PaymentID})
 }
 
-// در پنل شما، پشت دسترسی خودتان:
+// در پنل شما، پشت بررسی دسترسی خودتان:
 done, err := cardtocard.Confirm(r, id, cardtocard.Decision{By: user.Email})
 done, err := cardtocard.Reject(r, id, cardtocard.Decision{By: user.Email, Reason: "در صورت‌حساب بانک نبود"})
 ```
@@ -44,11 +44,11 @@ done, err := cardtocard.Reject(r, id, cardtocard.Decision{By: user.Email, Reason
 // src/listeners/tell_accountant.rs
 #[listener]
 pub async fn tell_accountant(event: Event<DepositMatched>) -> laravel::Result<()> {
-    // event.deposit حرف پیامک است و event.payment_id همان id شماست.
+    // event.deposit اطلاعات پیامک را دارد و event.payment_id شناسه‌ی خود شماست.
     accountant().await?.notify(DepositCame::new(&event.deposit, &event.payment_id)).await
 }
 
-// در پنل شما، پشت دسترسی خودتان:
+// در پنل شما، پشت بررسی دسترسی خودتان:
 let done = confirm(id, Decision { by: Some(user.email.clone()), ..Default::default() }).await?;
 let done = reject(id, Decision { by: Some(user.email.clone()), reason: Some("در صورت‌حساب بانک نبود".into()), ..Default::default() }).await?;
 ```
@@ -58,25 +58,26 @@ use Negahi\CardToCard\Events\DepositMatched;
 use Negahi\CardToCard\Facades\CardToCard;
 
 Event::listen(function (DepositMatched $event) {
-    // $event->deposit حرف پیامک است و $event->paymentId همان id شماست.
+    // $event->deposit اطلاعات پیامک را دارد و $event->paymentId شناسه‌ی خود شماست.
     $accountant->notify(new DepositCame($event->deposit, $event->paymentId));
 });
 
-// در پنل شما، پشت دسترسی خودتان:
+// در پنل شما، پشت بررسی دسترسی خودتان:
 $done = CardToCard::confirm($id, by: $user->email);
 $done = CardToCard::reject($id, by: $user->email, reason: 'در صورت‌حساب بانک نبود');
 ```
 
 
-اگر قبلاً کسی تصمیم گرفته باشد، جواب false است. [API](../panel/#api) و صفحه‌ی نمونه‌ی واریزها هم همین کار را می‌کنند، با id کاربری که وارد شده است.
+اگر قبلاً درباره‌ی واریز تصمیم گرفته شده باشد، این تابع‌ها `false` برمی‌گردانند. [API](../panel/#api) و صفحه‌ی نمونه‌ی واریزها هم همین کار را انجام می‌دهند و شناسه‌ی کاربر واردشده را ذخیره می‌کنند.
 
-واریزی که مبلغش با هیچ پرداختی نمی‌خواند `DepositNeedsReview` را می‌فرستد. آن را با id پرداختش تأیید کنید: `PaymentID` در Go، `payment_id` در Rust و ورودی دوم در PHP. پرداختی که هیچ پیامکی ندارد، مثل انتقال با شبا، با `ConfirmPayment`، `confirm_payment` یا `CardToCard::confirmPayment()` تأیید می‌شود.
+- **واریزی که با هیچ پرداختی مطابقت ندارد** ایونت `DepositNeedsReview` را ارسال می‌کند. آن را با شناسه‌ی پرداختش تایید کنید: `PaymentID` در Go، ‏`payment_id` در Rust و آرگومان دوم در PHP.
+- **پرداختی که پیامک ندارد،** مانند انتقال با شبا، با `ConfirmPayment` در Go، ‏`confirm_payment` در Rust یا `CardToCard::confirmPayment()` در PHP تایید می‌شود.
 
-در این حالت `review_above`، `check_balance` و کلید داخل برنامه‌ی گوشی اثری ندارند، چون برنامه‌ی شما درباره‌ی هر واریز تصمیم می‌گیرد.
+در این حالت، `review_above`، `check_balance` و کلید داخل برنامه‌ی گوشی اثری ندارند، چون برنامه‌ی شما درباره‌ی هر واریز تصمیم می‌گیرد.
 
-## اطلاعات هر واریز
+## فیلدهای واریز
 
-هر رویداد همه‌ی اطلاعات واریز را دارد، و API و تابع‌ها هم همین‌طور. چیزی که پیامک بانک نمی‌گوید `null` است، و هیچ‌وقت حذف یا حدس زده نمی‌شود:
+همه‌ی اطلاعات واریز در هر ایونت وجود دارد. API و تابع‌ها هم همین اطلاعات را برمی‌گردانند. مقداری که در پیامک بانک نباشد `null` است و هیچ‌وقت حذف یا حدس زده نمی‌شود:
 
 
 ```json
@@ -98,19 +99,21 @@ $done = CardToCard::reject($id, by: $user->email, reason: 'در صورت‌حس�
 ```
 
 
-| فیلد | چیست |
+| فیلد | توضیح |
 | --- | --- |
-| `amount` | مبلغ دقیقی که آمده، به ریال |
-| `received_at` | زمان پیامک، به ثانیه‌ی یونیکس |
+| `amount` | مبلغ دقیق واریز، به ریال |
+| `received_at` | زمان پیامک، بر حسب ثانیه‌ی یونیکس |
 | `payer_card` | چهار رقم آخر کارت واریزکننده |
-| `payer_name` | اسم واریزکننده |
-| `balance_follows` | موجودی با پیامک قبلی می‌خواند یا نه. `false` شاید پیامک جعلی باشد و `null` یعنی نمی‌شود فهمید |
-| `payment` | همان id شما برای پرداختی که این مبلغ را دارد، یا با این واریز پرداخت شده |
-| `status` | وقتی منتظر است `review` یا `unmatched`، با پرداخت یا بدون آن. `matched` پرداخت را کامل کرده، و `rejected` و `dismissed` برای هیچ پرداختی نبوده‌اند. `held` برای کارتی است که [چند فروشگاه](../connect/index.md) دارند |
+| `payer_name` | نام واریزکننده |
+| `balance_follows` | موجودی با پیامک قبلی سازگار است یا نه. `false` یعنی پیامک شاید جعلی باشد و `null` یعنی قابل تشخیص نیست |
+| `payment` | شناسه‌ی خود شما برای پرداختی که این مبلغ را دارد یا با این واریز پرداخت شده است |
+| `status` | `review` منتظر تصمیم است و پرداخت دارد. `unmatched` منتظر تصمیم است و پرداخت ندارد. `matched` پرداخت را تایید کرده است. `rejected` و `dismissed` برای هیچ پرداختی نبوده‌اند. `held` برای کارتی است که [چند فروشگاه](../connect/index.md) دارند |
 
 `payer_card` و `payer_name` به آخرین نسخه‌ی برنامه‌ی گوشی نیاز دارند.
 
 ## ثبت تصمیم‌ها
 
-هر تصمیم در دیتابیس شما می‌ماند: `decided_by`، `decided_at` و `reason` در واریز، و `decided_by` در پرداخت. تصمیمی که در برنامه‌ی گوشی گرفته شود گوشی را دارد، مثل `phone:3`. اگر گزارش خودتان را دارید، `PaymentConfirmed` هم `by`، `byHand` و واریز را دارد، که اگر پیامکی در کار نبوده `null` است.
+پکیج هر تصمیم را در دیتابیس شما ذخیره می‌کند. واریز فیلدهای `decided_by`، `decided_at` و `reason` را دارد و پرداخت فیلد `decided_by` را. اگر تصمیم در برنامه‌ی گوشی گرفته شده باشد، `decided_by` همان گوشی است، مانند `phone:3`.
+
+اگر گزارش جداگانه‌ای نگه می‌دارید، ایونت `PaymentConfirmed` هم `by`، `byHand` و واریز را دارد. اگر پیامکی وجود نداشته باشد، واریز `null` است.
 

@@ -1,16 +1,18 @@
 # Card to card payments for Laravel
 
-Card to card (کارت به کارت) payments that confirm themselves, for shops without a payment gateway. For Laravel Go, Laravel Rust, and Laravel for PHP. An app on the shop's Android phone reads the bank's deposit SMS and tells the site. The money goes straight to the shop's account, and no other server is involved.
+Laravel Card to Card accepts card to card (کارت به کارت) payments and confirms them automatically, for shops without a payment gateway. The shop's own phone gets the bank's deposit SMS and reports the deposit to your site, through an Android app or an automation on an iPhone. The money goes straight to the shop's account, with no other server in between.
 
-- [Download the app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
-- [Read the guide](https://spirket.github.io/laravel-card-to-card/)
-- [راهنمای فارسی](https://spirket.github.io/laravel-card-to-card/fa/)
+The package works with Laravel for PHP, Laravel Go, and Laravel Rust. It is a gateway for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so the code of your payment is the same as for any other gateway.
 
-If the app reads an SMS wrong, please [send it to us](https://github.com/spirket/laravel-card-to-card/issues) with your numbers changed.
+- [Read the documentation](https://spirket.github.io/laravel-card-to-card/)
+- [مستندات فارسی](https://spirket.github.io/laravel-card-to-card/fa/)
+- [Download the Android app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
 
-## Install
+If the app reads an SMS wrong, please [open an issue](https://github.com/spirket/laravel-card-to-card/issues) with the text of the SMS. Change its numbers first.
 
-It is a gateway named `card-to-card` for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so your code is the same as for Zarinpal or a bank.
+## Installation
+
+The package works with Laravel 10 to 13 on PHP 8.1 or later, Laravel Go 0.5 or later, and Laravel Rust 0.6 or later. Install it with the package manager of your language:
 
 ```shell go
 go get github.com/spirket/laravel-card-to-card
@@ -24,7 +26,7 @@ cargo add laravel-pardakht laravel-card-to-card
 composer require spirket/laravel-card-to-card
 ```
 
-In Go and Rust, list the gateway and its package in your application:
+In Go and Rust, register the gateway and the package in your application. In PHP, Laravel discovers the package, and nothing else is needed:
 
 ```go
 // bootstrap/app.go
@@ -51,13 +53,11 @@ Application::configure().with_providers(|providers| {
 })
 ```
 
-The package adds nothing to your application by itself: no table, no route, and no page. You choose what you want in the next two steps.
+The package doesn't add a table, a route, or a page by itself. Add the ones that you need in the next steps.
 
-It works with Laravel Go 0.5 or later, Laravel Rust 0.6 or later, and Laravel 10 to 13 with PHP 8.1 or later.
+### Publishing the migrations
 
-### The tables
-
-Copy the migrations into your application, look at them, and run them with your own:
+Copy the migrations into your application, review them, and run them:
 
 ```shell go rust
 laravel card-to-card:publish migrations
@@ -69,13 +69,17 @@ php artisan vendor:publish --tag=card-to-card-migrations
 php artisan migrate
 ```
 
-They go to `database/migrations`, and a file that is there stays as it is. In Go, the command shows the lines to add to `All` in `database/migrations/migrations.go`. For other names, a schema, or another connection, [change the settings](#names-and-schema-of-the-tables) before you copy them.
+The files go to `database/migrations`, and a file that already exists isn't changed. In Go, add the lines that the command prints to `All` in `database/migrations/migrations.go`. To use other table names, a schema, or another connection, [change the settings](#table-names-and-columns) before you copy the files.
 
-PHP has three tags for `vendor:publish`: `card-to-card-migrations`, `card-to-card-views` for the [sample pages](#sample-pages), and `card-to-card-config` for the [settings](#settings).
+In PHP, `vendor:publish` has three tags:
 
-### The routes
+- `card-to-card-migrations` for the migrations.
+- `card-to-card-views` for the [sample pages](#sample-pages).
+- `card-to-card-config` for the [configuration](#configuration).
 
-Add the routes that the app on the phone and the customer's page ask. They have no session and no CSRF token: the app signs its requests, and a payment is known by its long token.
+### Adding the routes
+
+The phone and the customer's page send their requests to these routes. The routes don't use a session or a CSRF token. The app signs its requests, and a payment is identified by its long token:
 
 ```go
 // bootstrap/app.go
@@ -111,11 +115,14 @@ Route::prefix('card-to-card')->group(function () {
 });
 ```
 
-The phones are connected to this address, so don't change `card-to-card` later. The routes of the [admin panel](#the-json-api) are apart from these.
+> [!WARNING]
+> The phones connect to this address. If you change `card-to-card` later, the connected phones stop working.
 
-### Your card
+The routes of the [admin panel](#json-api) are separate from these.
 
-The cards are in your database. Write a seeder for the first one:
+### Adding your card
+
+The cards are stored in your database. Write a seeder for the first one:
 
 ```go
 // database/seeders/cards.go, with {Name: "cards", Run: cards} in the list of seeders.go
@@ -169,6 +176,8 @@ class CardSeeder extends Seeder
 }
 ```
 
+Then run it:
+
 ```shell go rust
 laravel db:seed cards
 ```
@@ -177,13 +186,13 @@ laravel db:seed cards
 php artisan db:seed --class=CardSeeder
 ```
 
-It does nothing when there are cards already, so it never undoes what you change later. For more than one card, add each of them there. The customer chooses among the cards whose phone is connected.
+The seeder does nothing when a card already exists, so it doesn't undo your later changes. If you have several cards, add all of them there. The customer chooses one of the cards whose phone is connected.
 
-Then [install the app](#the-app) on the phone that gets the bank's SMS, and [connect it](#connect-the-phone). Until then the gateway takes no payment.
+The gateway takes payments only after you connect the phone that gets the bank's SMS. For Android, [install the app](#the-android-app) and [connect it](#connecting-an-android-phone). For an iPhone, [create an automation](#connecting-an-iphone).
 
-### Account number and Sheba
+### Account numbers and Sheba
 
-Some customers would rather transfer to an account. A card can have both, or neither:
+Some customers prefer to transfer the money to an account. Each card may also have an account number and a Sheba:
 
 ```go
 cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Account: "0101234567001", Sheba: "IR110620000000123456789012"}
@@ -203,23 +212,26 @@ Card {
 CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234567001', sheba: 'IR110620000000123456789012');
 ```
 
-The customer's JSON has them with the card. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits for you to confirm its order by hand.
+The JSON of the customer's page has them beside the card. The deposit goes to the same account, so the same SMS confirms it.
 
-## The app
+> [!NOTE]
+> A transfer to a Sheba can take hours. If the deposit arrives more than 15 minutes after the start of the payment, you confirm its order by hand.
 
-The app is ready to install. It needs Android 8 or later, and its screens are in Persian.
+## The Android app
+
+The app reads the bank's deposit SMS on the shop's phone. It needs Android 8 or later, and its screens are in Persian. To install it:
 
 1. On the phone that gets the bank's SMS, download [card-to-card.apk](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk).
 2. Open the file. Android asks once whether your browser may install apps. Allow it.
-3. Open the app and draw a lock pattern. The app then opens with the pattern, or with the phone's fingerprint or face.
+3. Open the app and draw a lock pattern. From then on, the app opens with this pattern, or with the phone's fingerprint or face.
 
-If the phone doesn't let the app read SMS, open the app's settings in Android, tap the three dots at the top, and choose "Allow restricted settings". Newer versions of Android ask for this when an app doesn't come from a store.
+If the phone doesn't let the app read SMS, open the app's page in the Android settings, tap the three dots at the top, and choose **Allow restricted settings**. Newer versions of Android ask for this when an app doesn't come from a store.
 
-To update, install the new file over the old one. Your shops stay in the app.
+To update the app, install the new file over the old one. Your shops stay in the app.
 
-## Connect the phone
+## Connecting an Android phone
 
-Run this on your site, and scan its QR code with the app within 10 minutes. The site needs HTTPS.
+Run this command on your site, and scan its QR code with the app within 10 minutes. Your site must use HTTPS:
 
 ```shell go rust
 laravel card-to-card:pair "Shop phone"
@@ -229,19 +241,19 @@ laravel card-to-card:pair "Shop phone"
 php artisan card-to-card:pair "Shop phone"
 ```
 
-Then show the app the bank's SMS of each card. The list of messages stays on the phone.
+The app then asks for the bank's SMS of each card. Choose one deposit SMS, and check the amount that the app reads. The list of messages stays on the phone.
 
 <p><img src="docs/images/app-choose-sms.webp" alt="The app asks which SMS is a deposit to the card" width="240"> <img src="docs/images/app-reading.webp" alt="The app shows the amount that it read in the SMS" width="240"></p>
 
-One phone can serve several shops, also when they share a card. Connect each shop in the same way.
+One phone may serve several shops, even when they share a card. Connect each shop in the same way.
 
-The command `card-to-card:phones` lists the phones, and `--revoke=1` cuts off a lost one.
+To list the phones, run `card-to-card:phones`. To disconnect a lost phone, add its ID: `card-to-card:phones --revoke=1`.
 
-## Connect an iPhone
+## Connecting an iPhone
 
-An iPhone needs no app. An automation in Apple's Shortcuts app sends each SMS of the bank to your site, and the site reads it there. The iPhone is the seller's: customers install nothing.
+An iPhone doesn't need an app. An automation in Apple's Shortcuts app sends each SMS of the bank to your site, and the site reads it. This is the seller's iPhone, and customers don't install anything.
 
-Make a key for each card whose SMS comes to the iPhone. The command takes the card's ID, and your panel can do the same:
+Create a key for each card whose SMS comes to the iPhone. The command takes the ID of the card:
 
 ```shell go rust
 laravel card-to-card:pair "Shop iPhone" --iphone=1
@@ -250,6 +262,8 @@ laravel card-to-card:pair "Shop iPhone" --iphone=1
 ```shell php
 php artisan card-to-card:pair "Shop iPhone" --iphone=1
 ```
+
+You may also create the key in your own panel:
 
 ```go
 key, err := cardtocard.PairIPhone(r, card.ID, "Shop iPhone") // key.Address and key.Key
@@ -263,18 +277,18 @@ let key = pair_iphone(&card.id, "Shop iPhone").await?; // the address and the ke
 $key = CardToCard::pairIPhone($card->id, 'Shop iPhone'); // $key->address and $key->key, or null without such a card
 ```
 
-The JSON API has it as `POST /iphones` with `card` and `name`, which answers with `phone`, `address`, `key`, and `expires_at`. The sample page for the phones shows the steps with a button to copy each value.
+In the [JSON API](#json-api), send `card` and `name` to `POST /iphones`. The sample page of the phones shows the steps below, with a button to copy each value.
 
 <p><img src="docs/images/iphone-page.webp" alt="The sample page with the steps for the iPhone, the address, and the key" width="560"></p>
 
-### The automation
+### Creating the automation
 
-The site needs HTTPS. Do this once for each card:
+Your site must use HTTPS. Do these steps once for each card:
 
 1. Open Shortcuts, go to **Automation**, tap **+**, and choose **Message**.
-2. In **Sender**, choose who the bank's SMS comes from. Choose **Run Immediately**, or on iOS 27 leave **Confirm Before Run** off and turn **Automation** on.
-3. Add the action **Get Contents of URL**, and write the address in it.
-4. Open the action's details. Set **Method** to **POST** and **Request Body** to **JSON**, and add three fields of the type **Text**:
+2. In **Sender**, choose the sender of the bank's SMS. Then choose **Run Immediately**. On iOS 27, leave **Confirm Before Run** off and turn **Automation** on.
+3. Add the action **Get Contents of URL**, and enter the address in it.
+4. Open the details of the action. Set **Method** to **POST** and **Request Body** to **JSON**, and add three fields of the type **Text**:
 
 | Field | Value |
 | --- | --- |
@@ -282,37 +296,38 @@ The site needs HTTPS. Do this once for each card:
 | `text` | **Shortcut Input**, and in it **Content** |
 | `sender` | **Shortcut Input**, and in it **Sender** |
 
-5. Run it once with the play button. If the iPhone asks whether it may connect to your site, choose **Always Allow**. This first request connects the iPhone, and must come within 24 hours.
+5. Run the automation once with the play button. If the iPhone asks whether it may connect to your site, choose **Always Allow**. This first request connects the iPhone, and it must arrive within 24 hours.
 
-If nothing comes while the iPhone is locked, open the automation's details, and turn on **Allow Running When Locked** under **Privacy**.
+If your site gets nothing while the iPhone is locked, open the details of the automation, and turn on **Allow Running When Locked** under **Privacy**.
 
-### What the site does with an SMS
+### How the site reads an SMS
 
-A deposit is matched as from the Android app, with the same events and the same decisions. The site keeps the amount, the time, the sender, and who paid. It never keeps the text, and it passes over a message with a one-time password.
+A deposit from an iPhone is matched in the same way as one from the Android app, with the same events and decisions. The site stores the amount, the time, the sender, and the payer. It never stores the text of the SMS, and it ignores a message with a one-time password.
 
-`last_sms` of a phone says what its last message was:
+The `last_sms` field of a phone shows what its last message was:
 
-| `last_sms` | What it means |
+| `last_sms` | Meaning |
 | --- | --- |
 | `test` | The automation reached the site without an SMS |
-| `deposit`, `withdrawal` | The SMS was read |
+| `deposit`, `withdrawal` | The site read the SMS |
 | `another_account` | It was for another account of yours at the same bank |
-| `unreadable` | It looks like a deposit, but its amount wasn't read. Add a pattern to [`sms_patterns`](#settings) |
-| `other` | It wasn't about money in the account |
+| `unreadable` | It looks like a deposit, but its amount wasn't read. Add a pattern to [`sms_patterns`](#configuration) |
+| `other` | It wasn't about the money in the account |
 
-### What is different on an iPhone
+### Limitations of an iPhone
 
-- **An SMS isn't sent again.** When the iPhone is offline or your site is down at that moment, the deposit doesn't reach the site. Confirm its payment by hand in your panel, or with `card-to-card.deposits` of the [sample pages](#sample-pages).
-- **An iPhone always counts as online**, because it speaks only when an SMS comes. `phone_timeout` isn't about it. When you take the iPhone away, cut it off.
-- **The balance keeps forged messages out.** A deposit whose balance doesn't follow from the message before it waits for a person, and so do the next ones until you confirm one of them. After an SMS that never came, one confirmation by hand puts it right.
-- **Write the card's account number** when you have several accounts at one bank. Then the SMS of the others are passed over.
-- **One phone for each card.** With an Android phone and an iPhone on one card, each deposit is reported twice, and the second one waits without an order.
+- **An SMS is sent once.** If the iPhone is offline or your site is down at that moment, the deposit doesn't reach your site. Confirm its payment by hand in your panel, or on the `deposits` page of the [sample pages](#sample-pages).
+- **An iPhone always counts as online**, because it only sends a request when an SMS arrives. `phone_timeout` has no effect on it. If you stop using the iPhone, disconnect it.
+- **A missed SMS holds the next deposits.** A deposit whose balance doesn't match the previous SMS waits for you, and so do the ones after it, until you confirm one of them.
+- **Several accounts at one bank need account numbers.** Add the account number to the card, so that the site ignores the SMS of your other accounts.
+- **Each card needs only one phone.** If an Android phone and an iPhone are connected to the same card, each deposit is reported twice, and the second report waits without an order.
 
-Whoever has the key can report deposits to its card, but can't confirm a payment, see your orders, or change anything. The site stores only the key's hash, so for a lost key cut the phone off with `card-to-card:phones --revoke=1` and make another.
+> [!WARNING]
+> Anyone who has the key can report deposits for its card. They can't confirm a payment, see your orders, or change anything. If a key is exposed, disconnect the phone with `card-to-card:phones --revoke=1` and create a new key.
 
-## Your admin panel
+## Admin panel
 
-The shop's manager can add cards and connect phones in your own panel. Call the package in your code, or add its JSON API and write only the page.
+The manager of the shop can add cards and connect phones in your own panel. Call the package in your code, or add its [JSON API](#json-api) and write only the page:
 
 ```go
 card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"})
@@ -322,7 +337,7 @@ changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "�
 removed, err := cardtocard.RemoveCard(r, card.ID)
 
 phones, err := cardtocard.Phones(r)
-link, err := cardtocard.Pair(r, "Shop phone") // a link and a QR code
+link, err := cardtocard.Pair(r, "Shop phone") // the link and its QR code
 cut, err := cardtocard.Revoke(r, phones[0].ID)
 ```
 
@@ -342,7 +357,7 @@ let changed = change_card(Card { bank: "ملت".into(), ..card.clone() }).await?
 let removed = remove_card(&card.id).await?;
 
 let connected = phones().await?;
-let link = pair("Shop phone").await?; // a link and a QR code
+let link = pair("Shop phone").await?; // the link and its QR code
 let cut = revoke(connected[0].id).await?;
 ```
 
@@ -356,19 +371,20 @@ CardToCard::changeCard($card->id, 'سارا احمدی', 'بانک ملت');
 CardToCard::removeCard($card->id);
 
 CardToCard::phones();
-CardToCard::pair('Shop phone'); // a link and a QR code
+CardToCard::pair('Shop phone'); // the link and its QR code
 CardToCard::revoke(CardToCard::phones()[0]->id);
 ```
 
-A new card shows up in the app by itself, which asks for the bank's SMS of it. Customers see the card after that. A card that is removed gets no new payment, and a deposit that was on its way to it is still confirmed. The number of a card can't be changed, so for another number add another card.
+- **Adding a card:** a new card appears in the app, which asks for the bank's SMS of the card. Customers see the card after that.
+- **Removing a card:** the card gets no new payments. A deposit that is already on its way is still confirmed.
+- **Changing the number:** the number of a card can't be changed. Add a new card instead.
+- **Invalid values:** a wrong card number or Sheba is an error that names the field: `*CardError` in Go, `CardError` in Rust, and the exception `WrongCard` in PHP.
 
-The cards are cached for a minute, and each of these functions clears the cache. So don't write in the table yourself.
+The cards are cached for a minute, and each of these functions clears the cache. Don't write to the table directly.
 
-A wrong card number or Sheba is refused, with the field that is wrong: `*CardError` in Go, `CardError` in Rust, and the exception `WrongCard` in PHP.
+### JSON API
 
-### The JSON API
-
-One line adds the API, behind your own check, here `ManageShop`:
+One line adds the API. Put it behind your own access check, which is `ManageShop` in this example:
 
 ```go
 // routes/web.go
@@ -392,28 +408,28 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 ```
 
 > [!CAUTION]
-> Whoever can use this API decides where your customers' money goes, and can confirm payments. A login alone isn't enough when your customers have accounts too.
+> Anyone who can use this API decides where your customers' money goes, and can confirm payments. If your customers also have accounts on your site, a login isn't enough protection.
 
-| Request | What it does |
+| Request | Description |
 | --- | --- |
-| `GET /cards` | `cards`, a list of what is below |
-| `POST /cards` | Adds a card from `number`, `holder`, `bank`, `account`, and `sheba`, and answers with it. Only the first two are required |
-| `PUT /cards/1` | Writes all of these again except the number, and answers with the card |
-| `DELETE /cards/1` | Takes the card away from new payments |
-| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, `online`, `iphone`, and [`last_sms`](#what-the-site-does-with-an-sms) |
-| `POST /phones` | Makes a link for a phone with this `name`: `phone`, `qr`, `url`, `address`, `code`, and `expires_at` |
-| `POST /iphones` | Makes a key for [an iPhone](#connect-an-iphone) with this `name` that gets the SMS of `card`: `phone`, `address`, `key`, and `expires_at` |
+| `GET /cards` | `cards`, a list of the cards below |
+| `POST /cards` | Adds a card from `number`, `holder`, `bank`, `account`, and `sheba`, and returns it. Only the first two are required |
+| `PUT /cards/1` | Replaces all of these except the number, and returns the card |
+| `DELETE /cards/1` | Removes the card, so that it gets no new payments |
+| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, `online`, `iphone`, and [`last_sms`](#how-the-site-reads-an-sms) |
+| `POST /phones` | Creates a link for a phone with this `name`: `phone`, `qr`, `url`, `address`, `code`, and `expires_at` |
+| `POST /iphones` | Creates a key for [an iPhone](#connecting-an-iphone) with this `name` that gets the SMS of `card`: `phone`, `address`, `key`, and `expires_at` |
 | `GET /phones/1` | `connected`, whether the phone has used its link |
-| `DELETE /phones/1` | Cuts the phone off |
-| `GET /payments` | `payments` that wait for their money, each with `payment` (your own id), `gateway`, `amount`, `payable`, `cards`, `started_at`, `expires_at`, and `claimed` |
+| `DELETE /phones/1` | Disconnects the phone |
+| `GET /payments` | `payments` that wait for a deposit, each with `payment` (your own ID), `gateway`, `amount`, `payable`, `cards`, `started_at`, `expires_at`, and `claimed` |
 | `POST /payments/A-7/confirm` | Confirms a payment without an SMS, such as a transfer to the Sheba |
-| `GET /deposits` | `deposits` that wait for a decision. With `?status=rejected`, or another [status](#what-a-deposit-tells), the newest 100 of those |
-| `POST /deposits/3/confirm` | Confirms the payment of the deposit, or the one in `payment` when the deposit has none |
-| `POST /deposits/3/reject` | Rejects the deposit, with a `reason` if you like |
+| `GET /deposits` | `deposits` that wait for a decision. With `?status=rejected`, or another [status](#deposit-fields), the newest 100 of those |
+| `POST /deposits/3/confirm` | Confirms the payment of the deposit. If the deposit has no payment, send its ID in `payment` |
+| `POST /deposits/3/reject` | Rejects the deposit. The `reason` is optional |
 
-A change without an answer has the status 204. What isn't there is 404, and a deposit or payment that somebody decided before is 409.
+A change without a response body returns the status 204. A resource that doesn't exist returns 404, and a deposit or payment that was already decided returns 409.
 
-A card is like this:
+A card looks like this:
 
 ```json
 {
@@ -427,11 +443,19 @@ A card is like this:
 }
 ```
 
-Its `phone` is `online` when customers see the card, `away` when its phone was silent for too long, and `none` until the bank's SMS of it is chosen in the app. A wrong card gets the status 422 with `message`, `field`, and `taken`, which is true when another card has the number. In web routes, send your CSRF token too, in the header `X-CSRF-TOKEN`.
+The `phone` field has one of these values:
+
+| `phone` | Meaning |
+| --- | --- |
+| `online` | Customers see the card |
+| `away` | The phone hasn't contacted the site for too long |
+| `none` | No phone has the bank's SMS of this card yet |
+
+An invalid card returns the status 422 with `message`, `field`, and `taken`. `taken` is `true` when another card has the same number. On web routes, also send the CSRF token in the `X-CSRF-TOKEN` header.
 
 ### Sample pages
 
-Four Persian pages that only use this API come with the package, without any library: the payment page, and the manager's pages for the cards, the phones, and the deposits. One command copies them, and then they are yours to change:
+The package has four Persian pages that use only this API and no JavaScript library: the payment page, and the manager's pages for the cards, the phones, and the deposits. One command copies them into your application, where you may change them:
 
 ```shell go rust
 laravel card-to-card:publish views
@@ -441,7 +465,7 @@ laravel card-to-card:publish views
 php artisan vendor:publish --tag=card-to-card-views
 ```
 
-The pages go to `resources/views/vendor/card-to-card`, as Blade in PHP, and to `resources/views/card-to-card` in Go, and their scripts, style, and fonts to `public/vendor/card-to-card`. The package itself uses none of them, so add a route for each one that you want, and put the manager's pages behind the same check as the API:
+The pages go to `resources/views/vendor/card-to-card` in PHP and Rust, and to `resources/views/card-to-card` in Go. Their scripts, style, and fonts go to `public/vendor/card-to-card`. Add a route for each page that you need, and put the manager's pages behind the same check as the API:
 
 ```go
 // routes/web.go
@@ -466,7 +490,7 @@ Route::view('pay/{token}', 'vendor.card-to-card.pay');
 Route::view('admin/deposits', 'vendor.card-to-card.deposits')->middleware(['auth', 'can:manage-shop']);
 ```
 
-If you gave the routes other addresses, change `base` in the first lines of `pay.js` and `api.js`.
+If your routes have other addresses, change `base` in the first lines of `pay.js` and `api.js`.
 
 <p><img src="docs/images/deposits-page.webp" alt="The sample page with the deposits that wait for a decision, and who paid each" width="560"></p>
 
@@ -474,9 +498,9 @@ If you gave the routes other addresses, change `base` in the first lines of `pay
 
 <p><img src="docs/images/connect-page.webp" alt="The sample page with the QR code, the address, and the code" width="560"></p>
 
-### The link for a phone
+### The pairing link
 
-Show what you want of the link that connects a phone:
+To write your own page for connecting a phone, show any part of the pairing link:
 
 ```go
 link, err := cardtocard.Pair(r, "Shop phone")
@@ -511,11 +535,11 @@ $link->code;   // to type in the app, with $link->address
 return response()->json($link)->header('Cache-Control', 'no-store'); // all of them, and expires_at
 ```
 
-It works once, for 10 minutes. `Connected` in Go, `connected` in Rust, and `CardToCard::connected($link->phone)` in PHP tell you when the phone has used it.
+The link works once, for 10 minutes. To check whether the phone has used it, call `Connected` in Go, `connected` in Rust, or `CardToCard::connected($link->phone)` in PHP.
 
-## Take a payment
+## Taking a payment
 
-Start and verify as with [any other gateway](https://github.com/spirket/laravel-pardakht#take-a-payment), with the gateway `card-to-card`:
+Start and verify the payment as with [any other gateway](https://github.com/spirket/laravel-pardakht#taking-a-payment), with `card-to-card` as the gateway:
 
 ```go
 payment, err := pardakht.Start(r, pardakht.Order{
@@ -566,7 +590,7 @@ return Pardakht::redirect($payment);
 
 ### The customer's page
 
-The page is your own, in your own design. One address gives all that it shows, by the payment's token, which is `Token` of the payment that you started:
+The payment page is yours, in your own design. One request returns everything that it shows. The `{token}` is the `Token` of the payment that you started:
 
 ```http
 GET /card-to-card/payments/{token}
@@ -591,24 +615,24 @@ GET /card-to-card/payments/{token}
 }
 ```
 
-The amounts are in rials, and the customer must transfer `payable` exactly. The times are Unix seconds. Ask again every few seconds, and follow the `status`:
+The amounts are in rials, and the customer must transfer exactly `payable`. The times are Unix seconds. Repeat the request every few seconds, and act on `status`:
 
-| `status` | What it means |
+| `status` | Meaning |
 | --- | --- |
 | `pending` | The customer has time to pay |
-| `review` | The money came, and waits for the shop's decision |
+| `review` | The money arrived, and the deposit waits for the shop's decision |
 | `paid` | It is confirmed. Send the customer to `back_url`, where you verify the payment |
-| `expired` | The time is over. A deposit that comes late can still pay it |
+| `expired` | The time is over. A late deposit can still confirm it |
 
-`POST /card-to-card/payments/{token}/claim` notes that the customer says they paid, which brings the payment to the top of the shop's list. In your own code, the same is `Payment` and `Claim` in Go, `payment` and `claim` in Rust, and `CardToCard::payment()` and `CardToCard::claim()` in PHP.
+When the customer says that they have paid, send `POST /card-to-card/payments/{token}/claim`. It moves the payment to the top of the shop's list. In your own code, use `Payment` and `Claim` in Go, `payment` and `claim` in Rust, or `CardToCard::payment()` and `CardToCard::claim()` in PHP.
 
-An SPA shows this in place, with the token from your own API. For a page with its own address, such as the [sample page](#sample-pages), set `pay_url` in the [settings](#settings) to `https://shop.example/pay/{token}`. The payment then redirects there, as with any other gateway.
+An SPA can show the payment in place, with the token from your own API. For a page with its own address, such as the [sample page](#sample-pages), set `pay_url` in the [configuration](#configuration) to `https://shop.example/pay/{token}`. The payment then redirects there, as with any other gateway.
 
 <p><img src="docs/images/pay-page.webp" alt="The sample payment page, with the amount and two cards" width="280"></p>
 
-### Deliver the order
+### Delivering the order
 
-The customer may close the page before the deposit is confirmed, so deliver the order in this event too:
+The customer may close the page before the deposit is confirmed. To deliver the order in that case too, listen to this event:
 
 ```go
 // listeners/deliver_order.go
@@ -655,11 +679,11 @@ Event::listen(function (PaymentConfirmed $event) {
 });
 ```
 
-`DepositNeedsReview` tells you that a deposit waits for a person. A listener runs in the request that brought the deposit, so queue what takes long.
+The package also sends `DepositNeedsReview` when a deposit waits for a person. The listeners run in the request that reported the deposit, so queue any slow work.
 
-## Confirm in your application
+## Confirming in your application
 
-By default the phone confirms a deposit that has the exact amount of a payment. When the decision belongs in your panel, with your own access control, set `confirm` to `application` in the [settings](#settings):
+By default, a deposit with the exact amount of a payment is confirmed when the phone reports it. To make that decision in your own panel, with your own access control, set `confirm` to `application` in the [configuration](#configuration):
 
 ```go
 cards := cardtocard.New(func(config *cardtocard.Config) {
@@ -676,11 +700,11 @@ config.section_mut::<CardToCardConfig>().confirm = ConfirmedBy::Application;
 'confirm' => 'application',
 ```
 
-The app then only reports. It has no button to confirm, and the site refuses a phone that tries. Nothing is paid until your application decides:
+The Android app then only reports deposits. It has no button to confirm, and the site refuses a confirmation from a phone. A payment is paid only after your application decides:
 
-1. A deposit comes that has the amount of a payment, and the package sends `DepositMatched`. The customer's page shows `review`.
-2. Your application tells the person who may decide.
-3. That person confirms or rejects it, and the package sends `PaymentConfirmed` when it is confirmed.
+1. A deposit with the amount of a payment arrives, and the package sends `DepositMatched`. The customer's page shows `review`.
+2. Your application notifies the person who may decide.
+3. That person confirms or rejects the deposit. When it is confirmed, the package sends `PaymentConfirmed`.
 
 ```go
 // listeners/tell_accountant.go
@@ -721,15 +745,16 @@ $done = CardToCard::confirm($id, by: $user->email);
 $done = CardToCard::reject($id, by: $user->email, reason: "Not in the bank's statement");
 ```
 
-They return false when somebody decided before. The [JSON API](#the-json-api) and the sample page of the deposits do the same, with the id of the signed-in user.
+These functions return `false` when the deposit was already decided. The [JSON API](#json-api) and the sample page of the deposits do the same, and store the ID of the signed-in user.
 
-A deposit whose amount fits no payment sends `DepositNeedsReview`. Confirm it with the id of its payment: `PaymentID` in Go, `payment_id` in Rust, and the second argument in PHP. A payment without any SMS, such as a transfer to the Sheba, is confirmed with `ConfirmPayment`, `confirm_payment`, or `CardToCard::confirmPayment()`.
+- **A deposit that matches no payment** sends `DepositNeedsReview`. Confirm it with the ID of its payment: `PaymentID` in Go, `payment_id` in Rust, and the second argument in PHP.
+- **A payment without an SMS**, such as a transfer to the Sheba, is confirmed with `ConfirmPayment` in Go, `confirm_payment` in Rust, or `CardToCard::confirmPayment()` in PHP.
 
-In this mode `review_above`, `check_balance`, and the switch in the app have no effect, because your application decides about every deposit.
+In this mode, `review_above`, `check_balance`, and the switch in the app have no effect, because your application decides about every deposit.
 
-### What a deposit tells
+### Deposit fields
 
-Each event has the whole deposit, and so do the API and the functions. What the bank's SMS doesn't say is `null`, never left out or guessed:
+Each event has the whole deposit, and so do the API and the functions. A value that the bank's SMS doesn't have is `null`. It is never left out or guessed:
 
 ```json
 {
@@ -749,51 +774,56 @@ Each event has the whole deposit, and so do the API and the functions. What the 
 }
 ```
 
-| Field | What it is |
+| Field | Description |
 | --- | --- |
-| `amount` | The exact amount that came, in rials |
+| `amount` | The exact amount of the deposit, in rials |
 | `received_at` | The time of the SMS, in Unix seconds |
 | `payer_card` | The last four digits of the card that paid |
 | `payer_name` | Who paid |
-| `balance_follows` | Whether the balance follows from the SMS before. `false` may be a forged SMS, and `null` means that nobody can tell |
-| `payment` | Your own id of the payment with this amount, or that it paid |
-| `status` | `review` or `unmatched` when it waits, with or without a payment. `matched` paid it, and `rejected` and `dismissed` were for none. `held` is a card that [several shops](#connect-the-phone) have |
+| `balance_follows` | Whether the balance matches the previous SMS. `false` means that the SMS may be forged, and `null` means that it can't be checked |
+| `payment` | Your own ID of the payment that has this amount, or that this deposit paid |
+| `status` | `review` waits for a decision and has a payment. `unmatched` waits and has none. `matched` confirmed its payment. `rejected` and `dismissed` were for no payment. `held` is for a card that [several shops](#connecting-an-android-phone) have |
 
-`payer_card` and `payer_name` need the newest version of the app.
+`payer_card` and `payer_name` need the latest version of the app.
 
-### The audit log
+### Audit log
 
-Each decision stays in your database: `decided_by`, `decided_at`, and `reason` of a deposit, and `decided_by` of a payment. A decision in the app has the phone, such as `phone:3`. For a log of your own, `PaymentConfirmed` has `by`, `byHand`, and the deposit, which is `null` when there was no SMS.
+The package stores each decision in your database. A deposit has `decided_by`, `decided_at`, and `reason`, and a payment has `decided_by`. For a decision in the app, `decided_by` is the phone, such as `phone:3`.
+
+If you keep a log of your own, the `PaymentConfirmed` event has `by`, `byHand`, and the deposit. The deposit is `null` when there was no SMS.
 
 ## How a deposit is matched
 
-Each payment gets 1 to 999 tomans more than its order, never less. No other payment gets the same amount for 15 minutes, so the amount alone says whose deposit it is.
+The package adds 1 to 999 tomans to the amount of each order, and never subtracts anything. For 15 minutes, no other payment gets the same amount, so the amount alone identifies the payment of a deposit.
 
 | What happens | What the package does |
 | --- | --- |
-| The customer pays the exact amount | The payment is confirmed by itself, or waits for [your application](#confirm-in-your-application) if you chose that |
+| The customer pays the exact amount | The payment is confirmed automatically, or waits for [your application](#confirming-in-your-application) if you chose that |
 | The SMS comes after the customer's 10 minutes | It is still confirmed, up to 15 minutes from the start |
-| The phone was offline | The time of the SMS decides, not the time it reached the site. The deposit is sent when the phone is back |
-| The customer rounds the amount | The deposit waits in the app, where you pick its order |
-| The balance in the SMS doesn't follow from the one before | The deposit waits for you, because the SMS may be forged |
+| The phone was offline | The time of the SMS counts, not the time it reached the site. The Android app sends the deposit when the phone is online again |
+| The customer rounds the amount | The deposit waits until you choose its order |
+| The balance doesn't match the previous SMS | The deposit waits for you, because the SMS may be forged |
 | The amount is above your own limit | It always waits for you |
 
-While no phone is connected, or the phone was silent for 60 minutes, the gateway takes no new payment. So no customer pays when nobody would notice.
+The gateway takes no new payments while no phone is connected, or when an Android phone hasn't contacted the site for 60 minutes. This way, a customer doesn't pay when no one can see the deposit.
 
-## Every day in the app
+## Daily use of the app
+
+The first screen shows what needs your attention, and then the payments that wait for a deposit.
 
 <p><img src="docs/images/app-home.webp" alt="The list of what needs you, and the payments that wait" width="240"> <img src="docs/images/app-deposit.webp" alt="A deposit without an order, and the orders that it may be for" width="240"> <img src="docs/images/app-unread.webp" alt="A tap on the amount teaches the app a new SMS" width="240"></p>
 
-- **What needs you** is at the top: a deposit without an order, an SMS that wasn't read, or a permission that is missing.
-- **Confirm by hand** any payment that waits, when you see its money in your account.
-- **Teach a new SMS** with a tap on its amount. The next ones like it are read by themselves.
-- **Turn the automatic confirmation off** for a shop to confirm each deposit yourself.
-- **A shop that confirms in its own panel** has no button to confirm here. The phone only reports its deposits.
-- **Health** of each shop shows what stops the automatic confirmation, and a button to put it right.
+- **Items that need you** are at the top: a deposit without an order, an SMS that the app couldn't read, or a missing permission.
+- **Confirm a payment by hand** when you see its money in your account.
+- **Teach the app a new SMS** by tapping its amount. The app then reads similar messages by itself.
+- **Turn off automatic confirmation** for a shop to confirm each deposit yourself.
+- **Check the health of a shop** to see what stops the automatic confirmation, with a button to fix it.
 
-## Settings
+If a shop [confirms in its own panel](#confirming-in-your-application), the app shows no button to confirm for it, and only reports its deposits.
 
-Your application gives the settings, for example from the table that an admin edits. Nothing is read from `.env`. The package calls your function in every operation and keeps nothing of it, so a change works at once, also in Octane and queue workers:
+## Configuration
+
+Your application provides the settings, for example from the table that an admin edits. The package reads nothing from `.env`. It calls your function in every operation and doesn't keep the result, so a change applies at once, also in Octane and queue workers:
 
 ```go
 // bootstrap/app.go
@@ -833,7 +863,9 @@ public function boot(): void
 }
 ```
 
-What it doesn't give comes from the fixed settings. In PHP they are in `config/card-to-card.php`, which `php artisan vendor:publish --tag=card-to-card-config` makes, and an empty value counts as not given. In Go and Rust they are in code:
+### Fixed settings
+
+A setting that your function doesn't return comes from the fixed settings. In PHP, they are in `config/card-to-card.php`. To create this file, run `php artisan vendor:publish --tag=card-to-card-config`. An empty value counts as not set. In Go and Rust, they are in your code:
 
 ```go
 // bootstrap/app.go
@@ -852,29 +884,31 @@ cards := cardtocard.New(func(config *cardtocard.Config) {
 })
 ```
 
-Rust has the names of PHP, except `pay_for` and `reserve_for`.
+### All settings
 
-| PHP | Go | Unless you set it | What it is |
+The names in Rust are the same as in PHP, except `pay_for` and `reserve_for`:
+
+| PHP | Go | Default | Description |
 | --- | --- | --- | --- |
 | `shop` | `Shop` | The name of your application | The shop's name, in the customer's JSON and in the app |
 | `logo` | `Logo` | None | The address of a square logo |
 | `pay_url` | `PayURL` | None | The page where the customer pays, with `{token}` in it |
-| `confirm` | `Confirm` | `phone` | Who confirms a deposit: `phone`, or [`application`](#confirm-in-your-application) |
+| `confirm` | `Confirm` | `phone` | Who confirms a deposit: `phone`, or [`application`](#confirming-in-your-application) |
 | `minutes` | `PayFor` | 10 minutes | The customer's time to pay |
-| `reserve_minutes` | `ReserveFor` | 15 minutes | For how long no other payment gets the same amount |
+| `reserve_minutes` | `ReserveFor` | 15 minutes | How long no other payment gets the same amount |
 | `max_extra` | `MaxExtra` | 999 | The most tomans that are added to an order |
 | `review_above` | `ReviewAbove` | None | Payments of this amount or more always wait for you. In PHP it is in tomans |
-| `check_balance` | `CheckBalance` | `true` | Whether a deposit waits when its balance doesn't follow from the SMS before |
-| `phone_timeout` | `PhoneTimeout` | 60 minutes | After how long without a word from the phone the gateway stops |
+| `check_balance` | `CheckBalance` | `true` | Whether a deposit waits when its balance doesn't match the previous SMS |
+| `phone_timeout` | `PhoneTimeout` | 60 minutes | If an Android phone doesn't contact the site for this long, the gateway takes no new payments |
 | `sms_patterns` | `SMSPatterns` | None | Regular expressions for an unusual SMS, with the groups `amount`, `balance`, `account`, `unit`, `payerCard`, and `payerName`. Only the first is required |
 | `connection` | `Connection` | Your default | The database connection of the tables |
-| `tables` | `Tables` | Below | The names of the tables |
+| `tables` | `Tables` | Next section | The names of the tables |
 
-The last two are only fixed settings, because the migrations need them too. The cards aren't here, because they are [in your database](#your-card).
+`connection` and `tables` can only be fixed settings, because the migrations need them too. The cards are [in your database](#adding-your-card), not in the settings.
 
-### Names and schema of the tables
+### Table names and columns
 
-Change the names before you copy the migrations. On PostgreSQL a name can have a schema, which must exist:
+Change the names before you copy the migrations. On PostgreSQL, a name may include a schema, which must already exist:
 
 ```go
 cards := cardtocard.New(func(config *cardtocard.Config) {
@@ -901,36 +935,60 @@ cards.tables.deposits = "payments.card_deposits".into();
 ],
 ```
 
-In PHP the migrations read these names when they run. In Go and Rust the command writes them in the files that it copies.
+In PHP, the migrations read these names when they run. In Go and Rust, the publish command writes them into the files.
 
-The three languages have the same tables. Amounts are rials, and times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
+The tables are the same in the three languages. Amounts are in rials. Times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
 
 | Table | Columns |
 | --- | --- |
-| `card_to_card_payments` | `id`, `token`, `payment_id` (your own id), `gateway`, `card`, `cards`, `amount`, `payable`, `callback_url`, `status`, `started_at`, `expires_at`, `reserved_until`, `claimed_at`, `paid_at`, `decided_by`, `created_at`, `updated_at` |
+| `card_to_card_payments` | `id`, `token`, `payment_id` (your own ID), `gateway`, `card`, `cards`, `amount`, `payable`, `callback_url`, `status`, `started_at`, `expires_at`, `reserved_until`, `claimed_at`, `paid_at`, `decided_by`, `created_at`, `updated_at` |
 | `card_to_card_deposits` | `id`, `device_id`, `sms_id`, `card`, `sender`, `amount`, `balance_follows`, `payer_card`, `payer_name`, `status`, `card_to_card_payment_id`, `received_at`, `decided_by`, `decided_at`, `reason`, `created_at`, `updated_at` |
 | `card_to_card_cards` | `id`, `number`, `holder`, `bank`, `account`, `sheba`, `removed_at`, `created_at`, `updated_at` |
 | `card_to_card_devices` | The phones: `id`, `name`, `code_hash`, `code_expires_at`, `public_key`, `key_hash`, `heard`, `cards`, `last_seen_at`, `revoked_at`, `created_at`, `updated_at` |
 | `card_to_card_amounts` | `id`, `card`, `payable`, `reserved_until`. Its unique index keeps two payments from one amount |
 | `card_to_card_options` | `name`, `value`: what the shop changes in the app |
 
-You can add columns and indexes of your own in your migrations. Keep these columns and the unique indexes, which the package needs.
+You may add columns and indexes in your own migrations. Don't remove these columns or the unique indexes, because the package needs them.
 
-## Safety
+## Security
 
-- The key that signs a phone's requests never leaves the phone. The site has only its public half.
-- Of a deposit SMS, only the amount, time, and sender go to your site, with whether its balance is right, and the last four digits of the payer's card and their name if the SMS has them. No other SMS leaves an Android phone. [An iPhone](#connect-an-iphone) sends the SMS of the bank that you choose, and the site doesn't keep their text.
-- The app opens with a pattern, or with the fingerprint or face of the phone, and locks after a minute away. It guards only the app: whoever unlocks the phone can read the bank's SMS in the SMS app, so lock the phone too.
-- The sender of an SMS can be forged. So a deposit whose balance doesn't follow from the SMS before it waits for a person. Set `review_above` to have large payments always wait, or [confirm in your application](#confirm-in-your-application).
-- When a phone is lost, cut it off at the site with the command `card-to-card:phones --revoke=1` or in your admin panel.
+- **Keys:** the key that signs the requests of an Android phone never leaves the phone. The site stores only the public key. For an iPhone, the site stores only the hash of its key.
+- **Messages:** from a deposit SMS, the app sends only the amount, the time, the sender, whether the balance matches, and the payer's name and last four card digits if the SMS has them. No other SMS leaves an Android phone. [An iPhone](#connecting-an-iphone) sends the SMS of the bank that you choose, and the site doesn't store their text.
+- **App lock:** the app opens with a pattern, or with the phone's fingerprint or face, and locks one minute after you leave it. It protects only the app. The bank's SMS are also in the phone's SMS app, so lock the phone too.
+- **Forged messages:** the sender of an SMS can be forged. For this reason, a deposit whose balance doesn't match the previous SMS waits for you. To review large payments every time, set `review_above`, or [confirm in your application](#confirming-in-your-application).
+- **Lost phones:** disconnect a lost phone with `card-to-card:phones --revoke=1`, or in your admin panel.
 
-## Good to know
+## Upgrading
 
-- The app is for Android, and [an iPhone](#connect-an-iphone) works without one. What comes next is the customer's receipt picture, a list of payments with filters, and a monthly report.
-- The three languages have the same tables, the same API, and the same sample pages, and the app works with each of them.
-- The package is open source. The app is free to use, and its source isn't public.
-- To work on the package, read [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md).
+The [changelog](https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md) has every change. These versions need a change in your application:
+
+### Upgrading to 0.8
+
+- **Migrations:** [publish the migrations](#publishing-the-migrations) again and run them. The package needs the new migration, which adds two columns to the table of the phones.
+- **Sample pages:** if you use the sample page of the phones, copy `phones`, `phones.js`, and `style.css` again to get the steps for the iPhone.
+
+If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments.
+
+### Upgrading to 0.7
+
+1. [Publish the migrations](#publishing-the-migrations) and run them. They keep their old names, so your tables stay, and only the new columns are added.
+2. Add [the routes](#adding-the-routes) of the phone and the customer. With the prefix `card-to-card`, or your old `CARD_TO_CARD_PATH`, the connected phones stay connected.
+3. Move your `CARD_TO_CARD_…` variables to the [configuration](#configuration), because the package no longer reads them. In PHP, publish the configuration file again if you have a copy.
+4. Show the payment on your own page, or publish the [sample pages](#sample-pages), and set `pay_url` to the address of the page.
+5. In Rust, use `CardToCardServiceProvider::new()`, and `routes::<User>` with your own user.
+
+### Upgrading to 0.6
+
+1. Move the cards from `.env` or the settings to [a seeder](#adding-your-card). Run the migrations, and then the seeder. The cards that a manager added in 0.5.0 stay.
+2. In the app, remove the shop, connect it again, and choose the bank's SMS of each card, because the cards have new IDs. Do this when no payment is open, or confirm that payment by hand.
+3. Replace the manager's pages of the package, such as `Phones::routes()` and `Cards::routes()`, with the [JSON API](#json-api).
+
+## Roadmap and contributing
+
+These features are planned for the next versions: a picture of the customer's receipt, a list of payments with filters, and a monthly report.
+
+The package is open source. The Android app is free to use, and its source isn't public. To work on the package, read [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+A [Spirket](https://spirket.github.io) package, made by [Morteza Negahi](https://github.com/m-negahi). [MIT](LICENSE).

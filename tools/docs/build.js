@@ -23,7 +23,7 @@ const version = require("crypto")
 const download = `${repository}/releases/download/app/card-to-card.apk`;
 
 // The pages, in the order of the "##" headings of both guides, without "License".
-const order = ["install", "app", "connect", "iphone", "panel", "pay", "decide", "match", "daily", "settings", "safety", "notes"];
+const order = ["install", "app", "connect", "iphone", "panel", "pay", "decide", "match", "daily", "settings", "safety", "upgrade", "notes"];
 // The parts of a page that "On this page" lists, in the order of its "###" headings.
 const parts = {
   install: ["tables", "routes", "cards", "account"],
@@ -31,7 +31,8 @@ const parts = {
   panel: ["api", "samples", "own-page"],
   pay: ["page", "deliver"],
   decide: ["facts", "audit"],
-  settings: ["columns"],
+  settings: ["fixed", "list", "columns"],
+  upgrade: ["to-eight", "to-seven", "to-six"],
 };
 const guides = { en: "README.md", fa: "README.fa.md" };
 const commands = { go: "go get github.com/spirket/laravel-card-to-card", rust: "cargo add laravel-pardakht laravel-card-to-card", php: "composer require spirket/laravel-card-to-card" };
@@ -41,43 +42,45 @@ const languages = {
     dir: "ltr",
     url: site,
     other: { lang: "fa", label: "فارسی" },
-    title: "Laravel Card to Card: payments that confirm themselves, for PHP, Golang, and Rust",
+    title: "Laravel Card to Card: automatic card to card payments for PHP, Golang, and Rust",
     description:
-      "Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.",
+      "Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. The shop's own Android phone or iPhone reports the bank's deposit SMS, and the order is confirmed automatically. Free to use.",
     titles: {
-      install: "Install the package in Laravel for PHP, Go, or Rust",
-      app: "Install the app on the phone",
-      connect: "Connect the phone to your site",
+      install: "Install Laravel Card to Card in PHP, Go, or Rust",
+      app: "Install the Android app",
+      connect: "Connect an Android phone to your site",
       iphone: "Connect an iPhone without an app",
-      panel: "Add cards and phones in your admin panel",
+      panel: "Manage cards and phones in your admin panel",
       pay: "Take a card to card payment in Laravel",
       decide: "Confirm deposits in your own application",
-      match: "How a deposit finds its order",
-      daily: "Every day in the app",
-      settings: "Settings of Laravel Card to Card",
-      safety: "What keeps the payments safe",
-      notes: "Good to know before you use it",
+      match: "How a deposit is matched to its order",
+      daily: "Daily use of the Android app",
+      settings: "Configure Laravel Card to Card",
+      safety: "Security of the payments and the phones",
+      upgrade: "Upgrade Laravel Card to Card",
+      notes: "Roadmap and contributing",
     },
     summaries: {
-      install: "Add the gateway, the tables, and the routes to your application, and your card with a seeder.",
-      app: "Download the APK, open it, and draw a lock pattern.",
-      connect: "Scan a QR code, and show the app the bank's SMS of each card.",
-      iphone: "An automation in Shortcuts sends the bank's SMS to your site, which reads it.",
-      panel: "Functions and a JSON API for the cards and the phones, with sample pages.",
-      pay: "Start and verify as with any other gateway, and deliver the order once.",
-      decide: "The phone only reports, and your panel decides, with your access control and an audit log.",
-      match: "The amount says whose deposit it is, and a person decides what the amount can't.",
-      daily: "What needs you is at the top. The rest confirms itself.",
-      settings: "Every setting, how your application gives it, and the tables.",
-      safety: "What leaves the phone, what doesn't, and what happens with a forged SMS or a lost phone.",
-      notes: "What the three languages share, what is open source, and what comes next.",
+      install: "Add the gateway, the tables, and the routes to your application, and add your first card with a seeder.",
+      app: "Download the app on the phone that gets the bank's SMS, and set its lock pattern.",
+      connect: "Scan a QR code with the app, and choose the bank's SMS of each card.",
+      iphone: "Use an automation in Shortcuts to send the bank's SMS to your site.",
+      panel: "Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.",
+      pay: "Start and verify a payment as with any other gateway, show it on your own page, and deliver the order once.",
+      decide: "Let the phone only report deposits, and confirm them in your own panel, with your access control and an audit log.",
+      match: "What identifies the payment of a deposit, and which deposits wait for a person.",
+      daily: "What the app shows each day, and what to do with a deposit that it can't match.",
+      settings: "Every setting, how your application provides it, and the tables of the package.",
+      safety: "What leaves the phone, what the site stores, and what to do about a forged SMS or a lost phone.",
+      upgrade: "The changes that your application needs for each new version.",
+      notes: "The planned features, what is open source, and how to contribute.",
     },
     groups: {
       "Get started": ["install", "app", "connect", "iphone"],
       Payments: ["pay", "decide", "match", "panel"],
-      "Use it": ["daily", "settings", "safety", "notes"],
+      Reference: ["daily", "settings", "safety", "upgrade", "notes"],
     },
-    headline: "Card to card that confirms itself",
+    headline: "Card to card payments, confirmed automatically",
     lead: "The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.",
     get: "Download the app",
     needs: "For Android 8 or later. An iPhone needs no app",
@@ -89,24 +92,24 @@ const languages = {
       pay: "Pay exactly this amount",
       unit: "rials",
       equal: "equal to 250,137 tomans",
-      keep: "The last digits make the payment known.",
+      keep: "The last digits identify the payment.",
       card: "To Sara Ahmadi, Bank Melli",
       sms: "The SMS on the shop's phone",
       cases: {
-        exact: ["Pays exactly", "Confirmed by itself", "The amount belongs to this order alone."],
+        exact: ["Pays exactly", "Confirmed automatically", "The amount belongs to this order alone."],
         round: ["Rounds it", "Waits for you", "No order has this amount. You pick the order in the app."],
-        late: ["SMS is late", "Confirmed by itself", "The customer's 10 minutes are over, but the amount stays theirs for 15."],
-        offline: ["Phone was offline", "Confirmed by itself", "The site hears of it at 14:10. The time of the SMS decides."],
-        forged: ["SMS is forged", "Waits for you", "The balance doesn't follow from the SMS before it."],
+        late: ["SMS is late", "Confirmed automatically", "The customer's 10 minutes are over, but the amount stays theirs for 15."],
+        offline: ["Phone was offline", "Confirmed automatically", "The site hears of it at 14:10. The time of the SMS decides."],
+        forged: ["SMS is forged", "Waits for you", "The balance doesn't match the previous SMS."],
       },
-      more: "How a deposit finds its order",
+      more: "How a deposit is matched",
     },
     ways: {
       title: "Ready in three steps",
       steps: [
         ["install", "Add the package", "It is a gateway for laravel-pardakht. Your cards are in the database.", "pay-page", "The sample payment page"],
         ["app", "Install the app", "Download it on the phone that gets the bank's SMS, and scan the QR code of your site.", "connect-page", "The page with the QR code"],
-        ["connect", "Show it one SMS", "Pick a deposit of your bank. The next ones are read by themselves.", "app-reading", "The app shows the amount that it read"],
+        ["connect", "Choose one SMS", "Choose a deposit SMS of your bank. The app reads the next ones automatically.", "app-reading", "The app shows the amount that it read"],
       ],
     },
     app: "The app",
@@ -120,20 +123,20 @@ const languages = {
         ["health", "Each shop shows what stops its confirmation, and how to put it right."],
       ],
     },
-    add: "The code of any other gateway",
+    add: "The same code as any other gateway",
     addLead: "Only the name of the gateway is new. The order comes back to you as from Zarinpal or a bank.",
-    second: "Take a payment",
+    second: "Taking a payment",
     language: "Code in",
-    does: "What you get",
+    does: "Features",
     features: [
-      ["match", "No middleman", "The money goes straight to your card. No other server and no fee of ours."],
+      ["match", "No server in between", "The money goes straight to your card. No other server and no fee of ours."],
       ["pay", "Several cards", "The customer picks one, and copies its number and the amount with a tap."],
       ["connect", "Several shops", "One phone serves them all, also when they share a card."],
       ["safety", "Your SMS stay yours", "Only what the SMS says of a deposit goes to your site."],
       ["panel", "Your own panel", "Cards, phones, and deposits, with a JSON API or a line of code."],
-      ["daily", "Your say", "By itself, by hand in the app, or in your own panel."],
+      ["daily", "You decide", "Confirm automatically, by hand in the app, or in your own panel."],
     ],
-    index: "The guide",
+    index: "Documentation",
     guide: "Guide",
     source: "GitHub",
     menuOfPackages: "Packages",
@@ -153,6 +156,11 @@ const languages = {
     copied: "Copied",
     markdown: "Copy as Markdown",
     onPage: "On this page",
+    edit: "Edit this page",
+    problem: "Report a problem",
+    changes: "Changelog",
+    note: "Note",
+    warning: "Warning",
     previousPage: "Previous",
     nextPage: "Next",
   },
@@ -162,70 +170,72 @@ const languages = {
     other: { lang: "en", label: "English" },
     title: "کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card",
     description:
-      "پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.",
+      "پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. گوشی اندروید یا آیفون فروشنده پیامک واریز بانک را گزارش می‌کند و سفارش خودکار تایید می‌شود. رایگان.",
     titles: {
-      install: "نصب پکیج در لاراول PHP، Go یا Rust",
-      app: "نصب برنامه روی گوشی",
-      connect: "اتصال گوشی به سایت",
+      install: "نصب Laravel Card to Card در PHP، Go یا Rust",
+      app: "نصب برنامه‌ی اندروید",
+      connect: "اتصال گوشی اندروید به سایت",
       iphone: "اتصال آیفون بدون برنامه",
-      panel: "کارت و گوشی در پنل مدیریت",
-      pay: "گرفتن پرداخت کارت به کارت در لاراول",
-      decide: "تأیید واریز در برنامه‌ی خودتان",
-      match: "هر واریز چطور سفارشش را پیدا می‌کند",
-      daily: "کار هر روز با برنامه",
+      panel: "مدیریت کارت‌ها و گوشی‌ها در پنل مدیریت",
+      pay: "دریافت پرداخت کارت به کارت در لاراول",
+      decide: "تایید واریز در برنامه‌ی خودتان",
+      match: "روش تشخیص سفارش هر واریز",
+      daily: "کار روزانه با برنامه‌ی اندروید",
       settings: "تنظیمات Laravel Card to Card",
-      safety: "امنیت پرداخت‌ها",
-      notes: "قبل از استفاده بدانید",
+      safety: "امنیت پرداخت‌ها و گوشی‌ها",
+      upgrade: "به‌روزرسانی Laravel Card to Card",
+      notes: "برنامه‌های آینده و مشارکت",
     },
     summaries: {
-      install: "درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت خود را بنویسید.",
-      app: "فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.",
-      connect: "یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.",
-      iphone: "یک اتوماسیون در Shortcuts پیامک بانک را به سایت می‌فرستد و سایت آن را می‌خواند.",
-      panel: "تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.",
-      pay: "شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.",
-      decide: "گوشی فقط خبر می‌دهد و پنل شما تصمیم می‌گیرد، با دسترسی‌های خودتان و ثبت هر تصمیم.",
-      match: "مبلغ نشان می‌دهد واریز برای کیست. هر جا مبلغ کافی نباشد، شما تصمیم می‌گیرید.",
-      daily: "کارهایی که به شما نیاز دارند بالای صفحه هستند. بقیه خودشان تأیید می‌شوند.",
-      settings: "همه‌ی تنظیمات، روش دادن آن‌ها از برنامه‌ی شما، و جدول‌ها.",
-      safety: "چه چیزی از گوشی بیرون می‌رود و چه چیزی نه، و با پیامک جعلی یا گوشی گم‌شده چه می‌شود.",
-      notes: "چه چیزی در هر سه زبان یکی است، چه چیزی متن‌باز است و قدم بعدی چیست.",
+      install: "درگاه، جدول‌ها و مسیرها را به برنامه‌ی خود اضافه کنید و کارت اول را با یک seeder ثبت کنید.",
+      app: "برنامه را روی گوشی‌ای که پیامک بانک به آن می‌آید دانلود کنید و الگوی قفل آن را تعیین کنید.",
+      connect: "کد QR را با برنامه اسکن کنید و پیامک بانک هر کارت را انتخاب کنید.",
+      iphone: "با یک اتوماسیون در Shortcuts پیامک بانک را به سایت خود بفرستید.",
+      panel: "کارت‌ها، گوشی‌ها و واریزها را با چند تابع یا یک API مدیریت کنید، همراه با صفحه‌های نمونه.",
+      pay: "پرداخت را مانند هر درگاه دیگر شروع و تایید کنید، در صفحه‌ی خودتان نشان دهید و سفارش را یک بار تحویل دهید.",
+      decide: "گوشی فقط واریزها را گزارش می‌کند و تایید در پنل شما، با دسترسی‌های خودتان و ثبت هر تصمیم، انجام می‌شود.",
+      match: "چه چیزی پرداخت هر واریز را مشخص می‌کند و کدام واریزها منتظر تصمیم شما می‌مانند.",
+      daily: "برنامه هر روز چه چیزی نشان می‌دهد و با واریزی که سفارش آن پیدا نشده چه باید کرد.",
+      settings: "همه‌ی گزینه‌ها، روش خواندن آن‌ها از برنامه‌ی شما و جدول‌های پکیج.",
+      safety: "چه اطلاعاتی از گوشی خارج می‌شود، سایت چه چیزی را ذخیره می‌کند و با پیامک جعلی یا گوشی گم‌شده چه باید کرد.",
+      upgrade: "تغییرهایی که هر نسخه‌ی جدید در برنامه‌ی شما لازم دارد.",
+      notes: "امکانات آینده، بخش‌های متن‌باز و روش مشارکت.",
     },
     groups: {
       شروع: ["install", "app", "connect", "iphone"],
-      پرداخت: ["pay", "decide", "match", "panel"],
-      استفاده: ["daily", "settings", "safety", "notes"],
+      پرداخت‌ها: ["pay", "decide", "match", "panel"],
+      مرجع: ["daily", "settings", "safety", "upgrade", "notes"],
     },
-    headline: "کارت به کارتی که خودش تأیید می‌شود",
-    lead: "بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.",
+    headline: "پرداخت کارت به کارت با تایید خودکار",
+    lead: "بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و واریز را به سایت گزارش می‌کند تا سفارش بدون دخالت شما ادامه پیدا کند.",
     get: "دانلود برنامه",
     needs: "برای اندروید ۸ به بالا. آیفون برنامه نمی‌خواهد",
     start: "نصب در لاراول",
     sim: {
       title: "یک پرداخت را امتحان کنید",
-      about: "مبلغ سفارش ۲٬۵۰۰٬۰۰۰ ریال است. مشتری ساعت ۱۲:۳۰ این صفحه را باز کرده.",
+      about: "مبلغ سفارش ۲٬۵۰۰٬۰۰۰ ریال است. مشتری ساعت ۱۲:۳۰ این صفحه را باز کرده است.",
       ask: "چه اتفاقی می‌افتد؟",
       pay: "دقیقاً این مبلغ را کارت به کارت کنید",
       unit: "ریال",
       equal: "برابر با ۲۵۰٬۱۳۷ تومان",
-      keep: "رقم‌های آخر، پرداخت را نشان می‌دهند.",
+      keep: "رقم‌های آخر، پرداخت شما را مشخص می‌کنند.",
       card: "به کارت سارا احمدی، بانک ملی",
       sms: "پیامک روی گوشی فروشگاه",
       cases: {
-        exact: ["دقیق واریز می‌کند", "خودکار تأیید شد", "این مبلغ فقط برای همین سفارش است."],
-        round: ["مبلغ را گرد می‌کند", "منتظر شماست", "هیچ سفارشی این مبلغ را ندارد. سفارشش را در برنامه انتخاب می‌کنید."],
-        late: ["پیامک دیر می‌رسد", "خودکار تأیید شد", "۱۰ دقیقه‌ی مشتری تمام شده، ولی این مبلغ تا ۱۵ دقیقه برای اوست."],
-        offline: ["گوشی آفلاین بوده", "خودکار تأیید شد", "سایت ساعت ۱۴:۱۰ خبردار می‌شود. زمان پیامک ملاک است."],
-        forged: ["پیامک جعلی است", "منتظر شماست", "موجودی با پیامک قبلی نمی‌خواند."],
+        exact: ["دقیق واریز می‌کند", "خودکار تایید شد", "این مبلغ فقط برای همین سفارش است."],
+        round: ["مبلغ را گرد می‌کند", "منتظر شماست", "هیچ سفارشی این مبلغ را ندارد. سفارش آن را در برنامه انتخاب می‌کنید."],
+        late: ["پیامک دیر می‌رسد", "خودکار تایید شد", "۱۰ دقیقه‌ی مشتری تمام شده است، ولی این مبلغ تا ۱۵ دقیقه برای او می‌ماند."],
+        offline: ["گوشی آفلاین بوده است", "خودکار تایید شد", "گزارش ساعت ۱۴:۱۰ به سایت می‌رسد. زمان پیامک ملاک است."],
+        forged: ["پیامک جعلی است", "منتظر شماست", "موجودی با پیامک قبلی سازگار نیست."],
       },
-      more: "هر واریز چطور سفارشش را پیدا می‌کند",
+      more: "روش تشخیص واریز",
     },
     ways: {
       title: "در سه قدم آماده است",
       steps: [
         ["install", "پکیج را اضافه کنید", "یک درگاه برای laravel-pardakht است. کارت‌ها در دیتابیس شما هستند.", "pay-page", "صفحه‌ی پرداخت نمونه"],
-        ["app", "برنامه را نصب کنید", "روی گوشی‌ای که پیامک بانک به آن می‌آید دانلودش کنید و کد QR سایت را اسکن کنید.", "connect-page", "صفحه‌ی کد QR"],
-        ["connect", "یک پیامک نشانش دهید", "یک پیامک واریز بانک خود را انتخاب کنید. بعدی‌ها خودکار خوانده می‌شوند.", "app-reading", "برنامه مبلغی را که خوانده نشان می‌دهد"],
+        ["app", "برنامه را نصب کنید", "روی گوشی‌ای که پیامک بانک به آن می‌آید آن را دانلود کنید و کد QR سایت را اسکن کنید.", "connect-page", "صفحه‌ی کد QR"],
+        ["connect", "یک پیامک را انتخاب کنید", "یک پیامک واریز بانک خود را انتخاب کنید. برنامه پیامک‌های بعدی را خودکار می‌خواند.", "app-reading", "برنامه مبلغی را که خوانده است نشان می‌دهد"],
       ],
     },
     app: "برنامه",
@@ -234,33 +244,33 @@ const languages = {
       lead: "برنامه با الگو، اثر انگشت یا چهره باز می‌شود.",
       list: [
         ["home", "اول کارهای شما، بعد پرداخت‌های منتظر."],
-        ["deposit", "واریز بدون سفارش: سفارشش را انتخاب کنید."],
+        ["deposit", "واریز بدون سفارش: سفارش آن را انتخاب کنید."],
         ["unread", "پیامک ناآشنا: روی مبلغ بزنید تا برنامه یاد بگیرد."],
-        ["health", "هر فروشگاه نشان می‌دهد چه چیزی جلوی تأیید را گرفته و چطور درست می‌شود."],
+        ["health", "هر فروشگاه نشان می‌دهد چه چیزی مانع تایید شده است و چطور برطرف می‌شود."],
       ],
     },
     add: "همان کد درگاه‌های دیگر",
-    addLead: "فقط اسم درگاه جدید است. سفارش مثل زرین‌پال یا درگاه بانک به شما برمی‌گردد.",
-    second: "گرفتن پرداخت",
+    addLead: "فقط نام درگاه جدید است. سفارش مثل زرین‌پال یا درگاه بانک به شما برمی‌گردد.",
+    second: "دریافت پرداخت",
     language: "زبان کد",
-    does: "چه چیزی به دست می‌آورید",
+    does: "امکانات",
     features: [
-      ["match", "بدون واسطه", "پول مستقیم به کارت شما می‌رود. نه سرور دیگری هست و نه کارمزدی برای ما."],
+      ["match", "بدون واسطه", "پول مستقیم به کارت شما واریز می‌شود. سرور واسطی وجود ندارد و ما کارمزدی نمی‌گیریم."],
       ["pay", "چند کارت", "مشتری یکی را انتخاب می‌کند و شماره‌ی کارت و مبلغ را با یک لمس کپی می‌کند."],
-      ["connect", "چند فروشگاه", "یک گوشی برای همه کافی است، حتی اگر کارتشان یکی باشد."],
-      ["safety", "پیامک‌ها پیش خودتان", "فقط حرف پیامک درباره‌ی همان واریز به سایت شما می‌رود."],
-      ["panel", "پنل خودتان", "کارت، گوشی و واریزها همان‌جا، با API یا یک خط کد."],
-      ["daily", "تصمیم با شما", "خودکار، دستی در برنامه‌ی گوشی، یا در پنل خودتان."],
+      ["connect", "چند فروشگاه", "یک گوشی برای همه کافی است، حتی اگر کارت آن‌ها یکی باشد."],
+      ["safety", "پیامک‌ها پیش خودتان", "فقط اطلاعات همان واریز به سایت شما فرستاده می‌شود."],
+      ["panel", "پنل خودتان", "مدیریت کارت‌ها، گوشی‌ها و واریزها در پنل خودتان، با API یا یک خط کد."],
+      ["daily", "تصمیم با شما", "تایید خودکار، تایید دستی در برنامه‌ی گوشی یا تایید در پنل خودتان."],
     ],
-    index: "راهنما",
+    index: "مستندات",
     guide: "راهنما",
     source: "گیت‌هاب",
     menuOfPackages: "پکیج‌ها",
-    packages: "همهٔ پکیج‌ها",
+    packages: "همه‌ی پکیج‌ها",
     family: "از پکیج‌های اسپرکت",
     brand: "اسپرکت",
     spirket: "https://spirket.github.io/fa/",
-    made: "ساختهٔ",
+    made: "ساخته‌ی",
     author: "مرتضی نگهی",
     skip: "رفتن به محتوا",
     search: "جست‌وجو",
@@ -272,6 +282,11 @@ const languages = {
     copied: "کپی شد",
     markdown: "کپی به‌صورت Markdown",
     onPage: "در این صفحه",
+    edit: "ویرایش این صفحه",
+    problem: "گزارش مشکل",
+    changes: "تغییرات نسخه‌ها",
+    note: "نکته",
+    warning: "هشدار",
     previousPage: "قبلی",
     nextPage: "بعدی",
   },
@@ -336,8 +351,12 @@ function panel({ language, tab, code }) {
   return `<pre${tab ? ` class="${tab}"` : ""} tabindex="0"${file ? ` data-file="${file}"` : ""}><code>${highlight(rest, language)}</code></pre>`;
 }
 
+// head is the bar above a block of code, with a tab for each language that the block has.
+const head = (ids, text) =>
+  `<div class="head" role="group" aria-label="${text.language}">${ids.map((id) => `<button type="button" data-code="${id}">${codes[id]}</button>`).join("")}</div>`;
+
 const figure = (members, text) =>
-  `<figure class="code" dir="ltr">${Object.keys(codes)
+  `<figure class="code" dir="ltr">${new Set(members.map(({ code }) => code)).size > 1 ? head(Object.keys(codes).filter((id) => members.some(({ tab }) => tab === id)), text) : ""}${Object.keys(codes)
     .flatMap((id) => members.filter(({ tab }) => tab === id))
     .concat(members.filter(({ tab }) => !tab))
     .map(panel)
@@ -352,7 +371,6 @@ function pagesOf(id) {
   const source = fs
     .readFileSync(path.join(repo, guides[id]), "utf8")
     .replace(/^<\/?div[^>]*>\n/gm, "")
-    .replace(/^> \[!CAUTION\]\n/gm, "")
     .replace(/^<a name="([^"]+)"><\/a>\n\n(#+ .*)$/gm, "$2 {#$1}");
   const found = source
     .split(/^(?=## )/m)
@@ -398,6 +416,11 @@ function article(page, text) {
   const { body: source, found } = blocks(page.body);
   const body = marked
     .parse(source)
+    // "> [!NOTE]" and "> [!WARNING]", as GitHub writes them.
+    .replace(/<blockquote>\s*<p>\[!(NOTE|WARNING|CAUTION)\]\s*([^]*?)<\/blockquote>/g, (_, mark, rest) => {
+      const kind = mark === "NOTE" ? "note" : "warning";
+      return `<div class="callout ${kind}" role="note"><strong>${text[kind]}</strong><p>${rest}</div>`;
+    })
     .replace(/<h3>(.*?) \{#([a-z-]+)\}<\/h3>/g, (_, title, anchor) => {
       contents.push({ title, anchor });
       return `<h2 id="${anchor}"><a href="#${anchor}">${title}</a></h2>`;
@@ -535,7 +558,7 @@ function layout(id, { at = "", title, headline = title, description, kind, main 
         <spirket-packages lang="${id}" current="${name}"><a href="${text.spirket}packages/">${text.menuOfPackages}</a></spirket-packages>
       </nav>
       <div class="tools">
-        <button type="button" class="search" aria-label="${text.search}">${icons.search}<span>${text.search}</span></button>
+        <button type="button" class="search" aria-label="${text.search}">${icons.search}<span>${text.search}</span><kbd aria-hidden="true">/</kbd></button>
         <button type="button" class="theme" aria-label="${text.theme}">${icons.theme}</button>
         ${other}
         ${kind === "docs" ? `<button type="button" class="menu" aria-expanded="false" aria-controls="menu" aria-label="${text.menu}">${icons.menu}</button>` : ""}
@@ -715,6 +738,7 @@ function docsPage(id, pages, index) {
       <div class="text">
 ${body}
       </div>
+      <p class="help"><a href="${repository}/edit/main/${guides[id]}">${text.edit}</a><a href="${repository}/issues/new?title=${encodeURIComponent(`Docs: ${page.id}`)}">${text.problem}</a><a href="${repository}/blob/main/CHANGELOG.md">${text.changes}</a></p>
       <nav class="steps" aria-label="${text.previousPage} / ${text.nextPage}">${step(pages[index - 1], text.previousPage, "previous")}${step(pages[index + 1], text.nextPage, "next")}</nav>
       ${footer(id)}
     </main>
@@ -794,7 +818,7 @@ fs.writeFileSync(
   <main>
     <h1>This page is not here</h1>
     <p><a class="button" href="${site}">Go to the first page${icons.forward}</a></p>
-    <p lang="fa" dir="rtl"><a href="${languages.fa.url}">این صفحه وجود ندارد. رفتن به صفحهٔ اول</a></p>
+    <p lang="fa" dir="rtl"><a href="${languages.fa.url}">این صفحه وجود ندارد. رفتن به صفحه‌ی اول</a></p>
   </main>
 </body>
 </html>

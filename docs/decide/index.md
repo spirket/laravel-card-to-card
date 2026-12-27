@@ -1,8 +1,8 @@
 # Confirm deposits in your own application
 
-The phone only reports, and your panel decides, with your access control and an audit log.
+Let the phone only report deposits, and confirm them in your own panel, with your access control and an audit log.
 
-By default the phone confirms a deposit that has the exact amount of a payment. When the decision belongs in your panel, with your own access control, set `confirm` to `application` in the [settings](../settings/index.md):
+By default, a deposit with the exact amount of a payment is confirmed when the phone reports it. To make that decision in your own panel, with your own access control, set `confirm` to `application` in the [configuration](../settings/index.md):
 
 ```go
 cards := cardtocard.New(func(config *cardtocard.Config) {
@@ -19,11 +19,11 @@ config.section_mut::<CardToCardConfig>().confirm = ConfirmedBy::Application;
 'confirm' => 'application',
 ```
 
-The app then only reports. It has no button to confirm, and the site refuses a phone that tries. Nothing is paid until your application decides:
+The Android app then only reports deposits. It has no button to confirm, and the site refuses a confirmation from a phone. A payment is paid only after your application decides:
 
-1. A deposit comes that has the amount of a payment, and the package sends `DepositMatched`. The customer's page shows `review`.
-2. Your application tells the person who may decide.
-3. That person confirms or rejects it, and the package sends `PaymentConfirmed` when it is confirmed.
+1. A deposit with the amount of a payment arrives, and the package sends `DepositMatched`. The customer's page shows `review`.
+2. Your application notifies the person who may decide.
+3. That person confirms or rejects the deposit. When it is confirmed, the package sends `PaymentConfirmed`.
 
 ```go
 // listeners/tell_accountant.go
@@ -64,15 +64,16 @@ $done = CardToCard::confirm($id, by: $user->email);
 $done = CardToCard::reject($id, by: $user->email, reason: "Not in the bank's statement");
 ```
 
-They return false when somebody decided before. The [JSON API](../panel/#api) and the sample page of the deposits do the same, with the id of the signed-in user.
+These functions return `false` when the deposit was already decided. The [JSON API](../panel/#api) and the sample page of the deposits do the same, and store the ID of the signed-in user.
 
-A deposit whose amount fits no payment sends `DepositNeedsReview`. Confirm it with the id of its payment: `PaymentID` in Go, `payment_id` in Rust, and the second argument in PHP. A payment without any SMS, such as a transfer to the Sheba, is confirmed with `ConfirmPayment`, `confirm_payment`, or `CardToCard::confirmPayment()`.
+- **A deposit that matches no payment** sends `DepositNeedsReview`. Confirm it with the ID of its payment: `PaymentID` in Go, `payment_id` in Rust, and the second argument in PHP.
+- **A payment without an SMS**, such as a transfer to the Sheba, is confirmed with `ConfirmPayment` in Go, `confirm_payment` in Rust, or `CardToCard::confirmPayment()` in PHP.
 
-In this mode `review_above`, `check_balance`, and the switch in the app have no effect, because your application decides about every deposit.
+In this mode, `review_above`, `check_balance`, and the switch in the app have no effect, because your application decides about every deposit.
 
-## What a deposit tells
+## Deposit fields
 
-Each event has the whole deposit, and so do the API and the functions. What the bank's SMS doesn't say is `null`, never left out or guessed:
+Each event has the whole deposit, and so do the API and the functions. A value that the bank's SMS doesn't have is `null`. It is never left out or guessed:
 
 ```json
 {
@@ -92,19 +93,21 @@ Each event has the whole deposit, and so do the API and the functions. What the 
 }
 ```
 
-| Field | What it is |
+| Field | Description |
 | --- | --- |
-| `amount` | The exact amount that came, in rials |
+| `amount` | The exact amount of the deposit, in rials |
 | `received_at` | The time of the SMS, in Unix seconds |
 | `payer_card` | The last four digits of the card that paid |
 | `payer_name` | Who paid |
-| `balance_follows` | Whether the balance follows from the SMS before. `false` may be a forged SMS, and `null` means that nobody can tell |
-| `payment` | Your own id of the payment with this amount, or that it paid |
-| `status` | `review` or `unmatched` when it waits, with or without a payment. `matched` paid it, and `rejected` and `dismissed` were for none. `held` is a card that [several shops](../connect/index.md) have |
+| `balance_follows` | Whether the balance matches the previous SMS. `false` means that the SMS may be forged, and `null` means that it can't be checked |
+| `payment` | Your own ID of the payment that has this amount, or that this deposit paid |
+| `status` | `review` waits for a decision and has a payment. `unmatched` waits and has none. `matched` confirmed its payment. `rejected` and `dismissed` were for no payment. `held` is for a card that [several shops](../connect/index.md) have |
 
-`payer_card` and `payer_name` need the newest version of the app.
+`payer_card` and `payer_name` need the latest version of the app.
 
-## The audit log
+## Audit log
 
-Each decision stays in your database: `decided_by`, `decided_at`, and `reason` of a deposit, and `decided_by` of a payment. A decision in the app has the phone, such as `phone:3`. For a log of your own, `PaymentConfirmed` has `by`, `byHand`, and the deposit, which is `null` when there was no SMS.
+The package stores each decision in your database. A deposit has `decided_by`, `decided_at`, and `reason`, and a payment has `decided_by`. For a decision in the app, `decided_by` is the phone, such as `phone:3`.
+
+If you keep a log of your own, the `PaymentConfirmed` event has `by`, `byHand`, and the deposit. The deposit is `null` when there was no SMS.
 

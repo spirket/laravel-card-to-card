@@ -1,8 +1,8 @@
 # Take a card to card payment in Laravel
 
-Start and verify as with any other gateway, and deliver the order once.
+Start and verify a payment as with any other gateway, show it on your own page, and deliver the order once.
 
-Start and verify as with [any other gateway](https://github.com/spirket/laravel-pardakht#take-a-payment), with the gateway `card-to-card`:
+Start and verify the payment as with [any other gateway](https://github.com/spirket/laravel-pardakht#taking-a-payment), with `card-to-card` as the gateway:
 
 ```go
 payment, err := pardakht.Start(r, pardakht.Order{
@@ -53,7 +53,7 @@ return Pardakht::redirect($payment);
 
 ## The customer's page
 
-The page is your own, in your own design. One address gives all that it shows, by the payment's token, which is `Token` of the payment that you started:
+The payment page is yours, in your own design. One request returns everything that it shows. The `{token}` is the `Token` of the payment that you started:
 
 ```http
 GET /card-to-card/payments/{token}
@@ -78,24 +78,24 @@ GET /card-to-card/payments/{token}
 }
 ```
 
-The amounts are in rials, and the customer must transfer `payable` exactly. The times are Unix seconds. Ask again every few seconds, and follow the `status`:
+The amounts are in rials, and the customer must transfer exactly `payable`. The times are Unix seconds. Repeat the request every few seconds, and act on `status`:
 
-| `status` | What it means |
+| `status` | Meaning |
 | --- | --- |
 | `pending` | The customer has time to pay |
-| `review` | The money came, and waits for the shop's decision |
+| `review` | The money arrived, and the deposit waits for the shop's decision |
 | `paid` | It is confirmed. Send the customer to `back_url`, where you verify the payment |
-| `expired` | The time is over. A deposit that comes late can still pay it |
+| `expired` | The time is over. A late deposit can still confirm it |
 
-`POST /card-to-card/payments/{token}/claim` notes that the customer says they paid, which brings the payment to the top of the shop's list. In your own code, the same is `Payment` and `Claim` in Go, `payment` and `claim` in Rust, and `CardToCard::payment()` and `CardToCard::claim()` in PHP.
+When the customer says that they have paid, send `POST /card-to-card/payments/{token}/claim`. It moves the payment to the top of the shop's list. In your own code, use `Payment` and `Claim` in Go, `payment` and `claim` in Rust, or `CardToCard::payment()` and `CardToCard::claim()` in PHP.
 
-An SPA shows this in place, with the token from your own API. For a page with its own address, such as the [sample page](../panel/#samples), set `pay_url` in the [settings](../settings/index.md) to `https://shop.example/pay/{token}`. The payment then redirects there, as with any other gateway.
+An SPA can show the payment in place, with the token from your own API. For a page with its own address, such as the [sample page](../panel/#samples), set `pay_url` in the [configuration](../settings/index.md) to `https://shop.example/pay/{token}`. The payment then redirects there, as with any other gateway.
 
 <p><img src="https://spirket.github.io/laravel-card-to-card/images/pay-page.webp" alt="The sample payment page, with the amount and two cards" width="280"></p>
 
-## Deliver the order
+## Delivering the order
 
-The customer may close the page before the deposit is confirmed, so deliver the order in this event too:
+The customer may close the page before the deposit is confirmed. To deliver the order in that case too, listen to this event:
 
 ```go
 // listeners/deliver_order.go
@@ -142,5 +142,5 @@ Event::listen(function (PaymentConfirmed $event) {
 });
 ```
 
-`DepositNeedsReview` tells you that a deposit waits for a person. A listener runs in the request that brought the deposit, so queue what takes long.
+The package also sends `DepositNeedsReview` when a deposit waits for a person. The listeners run in the request that reported the deposit, so queue any slow work.
 

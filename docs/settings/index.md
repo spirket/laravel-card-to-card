@@ -1,8 +1,8 @@
-# Settings of Laravel Card to Card
+# Configure Laravel Card to Card
 
-Every setting, how your application gives it, and the tables.
+Every setting, how your application provides it, and the tables of the package.
 
-Your application gives the settings, for example from the table that an admin edits. Nothing is read from `.env`. The package calls your function in every operation and keeps nothing of it, so a change works at once, also in Octane and queue workers:
+Your application provides the settings, for example from the table that an admin edits. The package reads nothing from `.env`. It calls your function in every operation and doesn't keep the result, so a change applies at once, also in Octane and queue workers:
 
 ```go
 // bootstrap/app.go
@@ -42,7 +42,9 @@ public function boot(): void
 }
 ```
 
-What it doesn't give comes from the fixed settings. In PHP they are in `config/card-to-card.php`, which `php artisan vendor:publish --tag=card-to-card-config` makes, and an empty value counts as not given. In Go and Rust they are in code:
+## Fixed settings
+
+A setting that your function doesn't return comes from the fixed settings. In PHP, they are in `config/card-to-card.php`. To create this file, run `php artisan vendor:publish --tag=card-to-card-config`. An empty value counts as not set. In Go and Rust, they are in your code:
 
 ```go
 // bootstrap/app.go
@@ -61,29 +63,31 @@ cards := cardtocard.New(func(config *cardtocard.Config) {
 })
 ```
 
-Rust has the names of PHP, except `pay_for` and `reserve_for`.
+## All settings
 
-| PHP | Go | Unless you set it | What it is |
+The names in Rust are the same as in PHP, except `pay_for` and `reserve_for`:
+
+| PHP | Go | Default | Description |
 | --- | --- | --- | --- |
 | `shop` | `Shop` | The name of your application | The shop's name, in the customer's JSON and in the app |
 | `logo` | `Logo` | None | The address of a square logo |
 | `pay_url` | `PayURL` | None | The page where the customer pays, with `{token}` in it |
 | `confirm` | `Confirm` | `phone` | Who confirms a deposit: `phone`, or [`application`](../decide/index.md) |
 | `minutes` | `PayFor` | 10 minutes | The customer's time to pay |
-| `reserve_minutes` | `ReserveFor` | 15 minutes | For how long no other payment gets the same amount |
+| `reserve_minutes` | `ReserveFor` | 15 minutes | How long no other payment gets the same amount |
 | `max_extra` | `MaxExtra` | 999 | The most tomans that are added to an order |
 | `review_above` | `ReviewAbove` | None | Payments of this amount or more always wait for you. In PHP it is in tomans |
-| `check_balance` | `CheckBalance` | `true` | Whether a deposit waits when its balance doesn't follow from the SMS before |
-| `phone_timeout` | `PhoneTimeout` | 60 minutes | After how long without a word from the phone the gateway stops |
+| `check_balance` | `CheckBalance` | `true` | Whether a deposit waits when its balance doesn't match the previous SMS |
+| `phone_timeout` | `PhoneTimeout` | 60 minutes | If an Android phone doesn't contact the site for this long, the gateway takes no new payments |
 | `sms_patterns` | `SMSPatterns` | None | Regular expressions for an unusual SMS, with the groups `amount`, `balance`, `account`, `unit`, `payerCard`, and `payerName`. Only the first is required |
 | `connection` | `Connection` | Your default | The database connection of the tables |
-| `tables` | `Tables` | Below | The names of the tables |
+| `tables` | `Tables` | Next section | The names of the tables |
 
-The last two are only fixed settings, because the migrations need them too. The cards aren't here, because they are [in your database](../install/#cards).
+`connection` and `tables` can only be fixed settings, because the migrations need them too. The cards are [in your database](../install/#cards), not in the settings.
 
-## Names and schema of the tables
+## Table names and columns
 
-Change the names before you copy the migrations. On PostgreSQL a name can have a schema, which must exist:
+Change the names before you copy the migrations. On PostgreSQL, a name may include a schema, which must already exist:
 
 ```go
 cards := cardtocard.New(func(config *cardtocard.Config) {
@@ -110,18 +114,18 @@ cards.tables.deposits = "payments.card_deposits".into();
 ],
 ```
 
-In PHP the migrations read these names when they run. In Go and Rust the command writes them in the files that it copies.
+In PHP, the migrations read these names when they run. In Go and Rust, the publish command writes them into the files.
 
-The three languages have the same tables. Amounts are rials, and times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
+The tables are the same in the three languages. Amounts are in rials. Times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
 
 | Table | Columns |
 | --- | --- |
-| `card_to_card_payments` | `id`, `token`, `payment_id` (your own id), `gateway`, `card`, `cards`, `amount`, `payable`, `callback_url`, `status`, `started_at`, `expires_at`, `reserved_until`, `claimed_at`, `paid_at`, `decided_by`, `created_at`, `updated_at` |
+| `card_to_card_payments` | `id`, `token`, `payment_id` (your own ID), `gateway`, `card`, `cards`, `amount`, `payable`, `callback_url`, `status`, `started_at`, `expires_at`, `reserved_until`, `claimed_at`, `paid_at`, `decided_by`, `created_at`, `updated_at` |
 | `card_to_card_deposits` | `id`, `device_id`, `sms_id`, `card`, `sender`, `amount`, `balance_follows`, `payer_card`, `payer_name`, `status`, `card_to_card_payment_id`, `received_at`, `decided_by`, `decided_at`, `reason`, `created_at`, `updated_at` |
 | `card_to_card_cards` | `id`, `number`, `holder`, `bank`, `account`, `sheba`, `removed_at`, `created_at`, `updated_at` |
 | `card_to_card_devices` | The phones: `id`, `name`, `code_hash`, `code_expires_at`, `public_key`, `key_hash`, `heard`, `cards`, `last_seen_at`, `revoked_at`, `created_at`, `updated_at` |
 | `card_to_card_amounts` | `id`, `card`, `payable`, `reserved_until`. Its unique index keeps two payments from one amount |
 | `card_to_card_options` | `name`, `value`: what the shop changes in the app |
 
-You can add columns and indexes of your own in your migrations. Keep these columns and the unique indexes, which the package needs.
+You may add columns and indexes in your own migrations. Don't remove these columns or the unique indexes, because the package needs them.
 

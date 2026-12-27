@@ -1,8 +1,8 @@
 # تنظیمات Laravel Card to Card
 
-همه‌ی تنظیمات، روش دادن آن‌ها از برنامه‌ی شما، و جدول‌ها.
+همه‌ی گزینه‌ها، روش خواندن آن‌ها از برنامه‌ی شما و جدول‌های پکیج.
 
-تنظیمات را برنامه‌ی شما می‌دهد، مثلاً از جدولی که مدیر ویرایش می‌کند. هیچ چیزی از `.env` خوانده نمی‌شود. پکیج در هر عملیات تابع شما را صدا می‌زند و چیزی از آن را نگه نمی‌دارد، پس هر تغییری همان لحظه اثر دارد، در Octane و queue workerها هم:
+تنظیمات را برنامه‌ی شما می‌دهد، مثلاً از جدولی که مدیر سایت ویرایش می‌کند. پکیج چیزی از `.env` نمی‌خواند. در هر عملیات، پکیج تابع شما را فراخوانی می‌کند و نتیجه‌ی آن را نگه نمی‌دارد. بنابراین هر تغییر بلافاصله اعمال می‌شود، حتی در Octane و workerهای صف:
 
 
 ```go
@@ -44,7 +44,9 @@ public function boot(): void
 ```
 
 
-هر چه این تابع ندهد از تنظیمات ثابت می‌آید. در PHP این‌ها در `config/card-to-card.php` هستند که دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد، و مقدار خالی یعنی داده نشده است. در Go و Rust در کد هستند:
+## تنظیمات ثابت
+
+هر تنظیمی که تابع شما برنگرداند از تنظیمات ثابت خوانده می‌شود. در PHP، این تنظیمات در `config/card-to-card.php` هستند. برای ساختن این فایل، دستور `php artisan vendor:publish --tag=card-to-card-config` را اجرا کنید. مقدار خالی یعنی آن گزینه تنظیم نشده است. در Go و Rust، این تنظیمات در کد هستند:
 
 
 ```go
@@ -65,29 +67,31 @@ cards := cardtocard.New(func(config *cardtocard.Config) {
 ```
 
 
-اسم‌ها در Rust همان اسم‌های PHP هستند، جز `pay_for` و `reserve_for`.
+## همه‌ی گزینه‌ها
 
-| PHP | Go | مقدار پیش‌فرض | کارش |
+نام‌ها در Rust مانند PHP هستند، به جز `pay_for` و `reserve_for`:
+
+| PHP | Go | پیش‌فرض | کاربرد |
 | --- | --- | --- | --- |
-| `shop` | `Shop` | اسم برنامه‌ی لاراول | اسم فروشگاه در JSON مشتری و برنامه‌ی گوشی |
+| `shop` | `Shop` | نام برنامه‌ی لاراول | نام فروشگاه در JSON مشتری و برنامه‌ی گوشی |
 | `logo` | `Logo` | ندارد | آدرس یک لوگوی مربع |
 | `pay_url` | `PayURL` | ندارد | صفحه‌ای که مشتری در آن پرداخت می‌کند، با `{token}` |
-| `confirm` | `Confirm` | `phone` | چه کسی واریز را تأیید می‌کند: `phone` یا [`application`](../decide/index.md) |
+| `confirm` | `Confirm` | `phone` | چه کسی واریز را تایید می‌کند: `phone` یا [`application`](../decide/index.md) |
 | `minutes` | `PayFor` | ۱۰ دقیقه | مهلت پرداخت مشتری |
-| `reserve_minutes` | `ReserveFor` | ۱۵ دقیقه | تا کی پرداخت دیگری همان مبلغ را نمی‌گیرد |
+| `reserve_minutes` | `ReserveFor` | ۱۵ دقیقه | مدتی که پرداخت دیگری همان مبلغ را نمی‌گیرد |
 | `max_extra` | `MaxExtra` | 999 | بیشترین مبلغی که به سفارش اضافه می‌شود، به تومان |
 | `review_above` | `ReviewAbove` | ندارد | پرداخت از این مبلغ به بالا همیشه منتظر شما می‌ماند. در PHP به تومان است |
-| `check_balance` | `CheckBalance` | `true` | واریزی که موجودی‌اش با پیامک قبلی نمی‌خواند منتظر بماند یا نه |
-| `phone_timeout` | `PhoneTimeout` | ۶۰ دقیقه | بعد از چه مدت بی‌خبری از گوشی، درگاه پرداخت تازه نمی‌گیرد |
-| `sms_patterns` | `SMSPatterns` | ندارد | عبارت‌های منظم برای پیامک‌های غیرمعمول، با گروه‌های `amount`، `balance`، `account`، `unit`، `payerCard` و `payerName`. فقط اولی لازم است |
+| `check_balance` | `CheckBalance` | `true` | واریزی که موجودی آن با پیامک قبلی سازگار نیست منتظر بماند یا نه |
+| `phone_timeout` | `PhoneTimeout` | ۶۰ دقیقه | اگر گوشی اندروید این مدت با سایت تماس نگیرد، درگاه پرداخت جدید نمی‌پذیرد |
+| `sms_patterns` | `SMSPatterns` | ندارد | عبارت‌های منظم برای پیامک‌های غیرمعمول، با گروه‌های `amount`، `balance`، `account`، `unit`، `payerCard` و `payerName`. فقط اولی الزامی است |
 | `connection` | `Connection` | پیش‌فرض برنامه | اتصال دیتابیس جدول‌ها |
-| `tables` | `Tables` | پایین | اسم جدول‌ها |
+| `tables` | `Tables` | بخش بعد | نام جدول‌ها |
 
-دو تای آخر فقط در تنظیمات ثابت هستند، چون migrationها هم به آن‌ها نیاز دارند. کارت‌ها اینجا نیستند، چون [در دیتابیس شما](../install/#cards) هستند.
+`connection` و `tables` فقط در تنظیمات ثابت قرار می‌گیرند، چون مایگریشن‌ها هم به آن‌ها نیاز دارند. کارت‌ها در تنظیمات نیستند و [در دیتابیس شما](../install/#cards) ذخیره می‌شوند.
 
-## اسم و ساختار جدول‌ها
+## نام و ستون‌های جدول‌ها
 
-اسم‌ها را قبل از کپی کردن migrationها عوض کنید. در PostgreSQL اسم می‌تواند schema هم داشته باشد، که باید از قبل ساخته شده باشد:
+نام‌ها را پیش از کپی کردن مایگریشن‌ها تغییر دهید. در PostgreSQL، نام جدول می‌تواند schema هم داشته باشد. این schema باید از قبل وجود داشته باشد:
 
 
 ```go
@@ -116,18 +120,18 @@ cards.tables.deposits = "payments.card_deposits".into();
 ```
 
 
-در PHP، migrationها همین اسم‌ها را موقع اجرا می‌خوانند. در Go و Rust، دستور کپی آن‌ها را در فایل‌ها می‌نویسد.
+در PHP، مایگریشن‌ها این نام‌ها را هنگام اجرا می‌خوانند. در Go و Rust، دستور انتشار آن‌ها را در فایل‌ها می‌نویسد.
 
-جدول‌ها در هر سه زبان یکی هستند. مبلغ‌ها به ریال هستند و زمان‌هایی که به `_at` ختم می‌شوند ثانیه‌ی یونیکس، جز `created_at` و `updated_at`.
+جدول‌ها در هر سه زبان یکسان هستند. مبلغ‌ها به ریال هستند. زمان‌هایی که نامشان به `_at` ختم می‌شود بر حسب ثانیه‌ی یونیکس هستند، به جز `created_at` و `updated_at`.
 
 | جدول | ستون‌ها |
 | --- | --- |
-| `card_to_card_payments` | `id`، `token`، `payment_id` (همان id شما)، `gateway`، `card`، `cards`، `amount`، `payable`، `callback_url`، `status`، `started_at`، `expires_at`، `reserved_until`، `claimed_at`، `paid_at`، `decided_by`، `created_at`، `updated_at` |
+| `card_to_card_payments` | `id`، `token`، `payment_id` (شناسه‌ی خود شما)، `gateway`، `card`، `cards`، `amount`، `payable`، `callback_url`، `status`، `started_at`، `expires_at`، `reserved_until`، `claimed_at`، `paid_at`، `decided_by`، `created_at`، `updated_at` |
 | `card_to_card_deposits` | `id`، `device_id`، `sms_id`، `card`، `sender`، `amount`، `balance_follows`، `payer_card`، `payer_name`، `status`، `card_to_card_payment_id`، `received_at`، `decided_by`، `decided_at`، `reason`، `created_at`، `updated_at` |
 | `card_to_card_cards` | `id`، `number`، `holder`، `bank`، `account`، `sheba`، `removed_at`، `created_at`، `updated_at` |
 | `card_to_card_devices` | گوشی‌ها: `id`، `name`، `code_hash`، `code_expires_at`، `public_key`، `key_hash`، `heard`، `cards`، `last_seen_at`، `revoked_at`، `created_at`، `updated_at` |
-| `card_to_card_amounts` | `id`، `card`، `payable`، `reserved_until`. اندیس یکتای آن نمی‌گذارد دو پرداخت یک مبلغ داشته باشند |
-| `card_to_card_options` | `name`، `value`: چیزی که فروشنده در برنامه‌ی گوشی عوض می‌کند |
+| `card_to_card_amounts` | `id`، `card`، `payable`، `reserved_until`. ایندکس یکتای آن نمی‌گذارد دو پرداخت یک مبلغ داشته باشند |
+| `card_to_card_options` | `name`، `value`: چیزی که فروشنده در برنامه‌ی گوشی تغییر می‌دهد |
 
-می‌توانید در migrationهای خودتان ستون و اندیس اضافه کنید. این ستون‌ها و اندیس‌های یکتا را نگه دارید، چون پکیج به آن‌ها نیاز دارد.
+می‌توانید در مایگریشن‌های خودتان ستون و ایندکس اضافه کنید. این ستون‌ها و ایندکس‌های یکتا را حذف نکنید، چون پکیج به آن‌ها نیاز دارد.
 

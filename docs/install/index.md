@@ -1,8 +1,8 @@
-# Install the package in Laravel for PHP, Go, or Rust
+# Install Laravel Card to Card in PHP, Go, or Rust
 
-Add the gateway, the tables, and the routes to your application, and your card with a seeder.
+Add the gateway, the tables, and the routes to your application, and add your first card with a seeder.
 
-It is a gateway named `card-to-card` for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so your code is the same as for Zarinpal or a bank.
+The package works with Laravel 10 to 13 on PHP 8.1 or later, Laravel Go 0.5 or later, and Laravel Rust 0.6 or later. Install it with the package manager of your language:
 
 ```shell
 go get github.com/spirket/laravel-card-to-card
@@ -16,7 +16,7 @@ cargo add laravel-pardakht laravel-card-to-card
 composer require spirket/laravel-card-to-card
 ```
 
-In Go and Rust, list the gateway and its package in your application:
+In Go and Rust, register the gateway and the package in your application. In PHP, Laravel discovers the package, and nothing else is needed:
 
 ```go
 // bootstrap/app.go
@@ -43,13 +43,11 @@ Application::configure().with_providers(|providers| {
 })
 ```
 
-The package adds nothing to your application by itself: no table, no route, and no page. You choose what you want in the next two steps.
+The package doesn't add a table, a route, or a page by itself. Add the ones that you need in the next steps.
 
-It works with Laravel Go 0.5 or later, Laravel Rust 0.6 or later, and Laravel 10 to 13 with PHP 8.1 or later.
+## Publishing the migrations
 
-## The tables
-
-Copy the migrations into your application, look at them, and run them with your own:
+Copy the migrations into your application, review them, and run them:
 
 ```shell
 laravel card-to-card:publish migrations
@@ -61,13 +59,17 @@ php artisan vendor:publish --tag=card-to-card-migrations
 php artisan migrate
 ```
 
-They go to `database/migrations`, and a file that is there stays as it is. In Go, the command shows the lines to add to `All` in `database/migrations/migrations.go`. For other names, a schema, or another connection, [change the settings](../settings/#columns) before you copy them.
+The files go to `database/migrations`, and a file that already exists isn't changed. In Go, add the lines that the command prints to `All` in `database/migrations/migrations.go`. To use other table names, a schema, or another connection, [change the settings](../settings/#columns) before you copy the files.
 
-PHP has three tags for `vendor:publish`: `card-to-card-migrations`, `card-to-card-views` for the [sample pages](../panel/#samples), and `card-to-card-config` for the [settings](../settings/index.md).
+In PHP, `vendor:publish` has three tags:
 
-## The routes
+- `card-to-card-migrations` for the migrations.
+- `card-to-card-views` for the [sample pages](../panel/#samples).
+- `card-to-card-config` for the [configuration](../settings/index.md).
 
-Add the routes that the app on the phone and the customer's page ask. They have no session and no CSRF token: the app signs its requests, and a payment is known by its long token.
+## Adding the routes
+
+The phone and the customer's page send their requests to these routes. The routes don't use a session or a CSRF token. The app signs its requests, and a payment is identified by its long token:
 
 ```go
 // bootstrap/app.go
@@ -103,11 +105,14 @@ Route::prefix('card-to-card')->group(function () {
 });
 ```
 
-The phones are connected to this address, so don't change `card-to-card` later. The routes of the [admin panel](../panel/#api) are apart from these.
+> [!WARNING]
+> The phones connect to this address. If you change `card-to-card` later, the connected phones stop working.
 
-## Your card
+The routes of the [admin panel](../panel/#api) are separate from these.
 
-The cards are in your database. Write a seeder for the first one:
+## Adding your card
+
+The cards are stored in your database. Write a seeder for the first one:
 
 ```go
 // database/seeders/cards.go, with {Name: "cards", Run: cards} in the list of seeders.go
@@ -161,6 +166,8 @@ class CardSeeder extends Seeder
 }
 ```
 
+Then run it:
+
 ```shell
 laravel db:seed cards
 ```
@@ -169,13 +176,13 @@ laravel db:seed cards
 php artisan db:seed --class=CardSeeder
 ```
 
-It does nothing when there are cards already, so it never undoes what you change later. For more than one card, add each of them there. The customer chooses among the cards whose phone is connected.
+The seeder does nothing when a card already exists, so it doesn't undo your later changes. If you have several cards, add all of them there. The customer chooses one of the cards whose phone is connected.
 
-Then [install the app](../app/index.md) on the phone that gets the bank's SMS, and [connect it](../connect/index.md). Until then the gateway takes no payment.
+The gateway takes payments only after you connect the phone that gets the bank's SMS. For Android, [install the app](../app/index.md) and [connect it](../connect/index.md). For an iPhone, [create an automation](../iphone/index.md).
 
-## Account number and Sheba
+## Account numbers and Sheba
 
-Some customers would rather transfer to an account. A card can have both, or neither:
+Some customers prefer to transfer the money to an account. Each card may also have an account number and a Sheba:
 
 ```go
 cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Account: "0101234567001", Sheba: "IR110620000000123456789012"}
@@ -195,5 +202,8 @@ Card {
 CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234567001', sheba: 'IR110620000000123456789012');
 ```
 
-The customer's JSON has them with the card. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits for you to confirm its order by hand.
+The JSON of the customer's page has them beside the card. The deposit goes to the same account, so the same SMS confirms it.
+
+> [!NOTE]
+> A transfer to a Sheba can take hours. If the deposit arrives more than 15 minutes after the start of the payment, you confirm its order by hand.
 
