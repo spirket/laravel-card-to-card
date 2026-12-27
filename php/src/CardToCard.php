@@ -5,6 +5,8 @@ namespace Negahi\CardToCard;
 use Closure;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Negahi\CardToCard\Events\DepositMatched;
@@ -187,8 +189,13 @@ final class CardToCard
      */
     public function deposits(?DepositStatus $status = null): array
     {
-        $query = $status === null ? $this->openDeposits() : Tables::query('deposits')->where('status', $status->value);
-        $rows = $query->orderByDesc('received_at')->orderByDesc('id')->limit(100)->get();
+        // The index has the newest of one status, so each is asked for by itself, and not all that are open are read. A
+        // held deposit can go to review, so in this order none is read twice.
+        $rows = collect($status === null ? [DepositStatus::Review, DepositStatus::Held, DepositStatus::Unmatched] : [$status])
+            ->flatMap(static fn (DepositStatus $one): Collection => Tables::query('deposits')->where('status', $one->value)
+                ->orderByDesc('received_at')->orderByDesc('id')->limit(100)->get())
+            ->sort(static fn (stdClass $a, stdClass $b): int => [(int) $b->received_at, (int) $b->id] <=> [(int) $a->received_at, (int) $a->id])
+            ->take(100);
         $payments = Tables::query('payments')->whereIn('id', $rows->pluck('card_to_card_payment_id')->filter()->unique()->all())->pluck('payment_id', 'id');
 
         return array_values($rows->map(static fn (stdClass $row): Deposit => Deposit::of($row, $payments[$row->card_to_card_payment_id] ?? null))->all());
@@ -266,25 +273,33 @@ final class CardToCard
             throw new PaymentException(Code::GatewayUnreachable, '', 'no phone is connected');
         }
         $now = $this->now();
-        $payable = $this->uniqueAmount($settings, $amount, $now)
+        [$payable, $before] = $this->uniqueAmount($settings, $amount, $now)
             ?? throw new PaymentException(Code::TooManyRequests, '', 'every amount near this one is taken for some minutes');
         $token = Str::random(40);
-        Tables::query('payments')->insert([
-            'token' => $token,
-            'payment_id' => $paymentId,
-            'gateway' => $gateway,
-            'card' => $cards[0]->id,
-            'cards' => json_encode(array_map(static fn (Card $card): string => $card->id, $cards)),
-            'amount' => $amount,
-            'payable' => $payable,
-            'callback_url' => $callbackUrl,
-            'status' => 'pending',
-            'started_at' => $now,
-            'expires_at' => $now + $settings->payFor,
-            'reserved_until' => $now + $settings->reserveFor,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            // In a transaction of its own, because the application may have one, which must survive a duplicate.
+            Tables::connection()->transaction(static fn (): bool => Tables::query('payments')->insert([
+                'token' => $token,
+                'payment_id' => $paymentId,
+                'gateway' => $gateway,
+                'card' => $cards[0]->id,
+                'cards' => json_encode(array_map(static fn (Card $card): string => $card->id, $cards)),
+                'amount' => $amount,
+                'payable' => $payable,
+                'callback_url' => $callbackUrl,
+                'status' => 'pending',
+                'started_at' => $now,
+                'expires_at' => $now + $settings->payFor,
+                'reserved_until' => $now + $settings->reserveFor,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]));
+        } catch (QueryException $e) {
+            // Nobody saw the amount, so it goes back to what it was. If this fails too, it is only free some minutes later.
+            rescue(static fn (): int => Tables::query('amounts')->where(['card' => self::ANY, 'payable' => $payable])->update(['reserved_until' => $before]), report: false);
+
+            throw $e instanceof UniqueConstraintViolationException ? new PaymentException(Code::DuplicateOrder) : $e; // the same order at the same time
+        }
 
         return $this->row($token) ?? throw new PaymentException(Code::GatewayError);
     }
@@ -342,9 +357,9 @@ final class CardToCard
      *
      * @internal
      */
-    public function deposit(int $deviceId, array $deposit, bool $hold = false): DepositStatus
+    public function deposit(Settings $settings, int $deviceId, array $deposit, bool $hold = false): DepositStatus
     {
-        [$status, $event] = Tables::connection()->transaction(fn (): array => $this->store($this->settings(), $deviceId, $deposit, $hold), 3);
+        [$status, $event] = Tables::connection()->transaction(fn (): array => $this->store($settings, $deviceId, $deposit, $hold), 3);
         $this->tell($event);
 
         return $status;
@@ -712,32 +727,59 @@ final class CardToCard
         return array_values(array_filter($this->cards(), static fn (Card $card): bool => in_array($card->id, $connected, true)));
     }
 
-    /** Takes an amount of 1 to max_extra tomans more than the order's, or returns null when none is free. */
-    private function uniqueAmount(Settings $settings, int $amount, int $now): ?int
+    /**
+     * Takes an amount of 1 to max_extra tomans more than the order's, or returns null when none is free.
+     *
+     * @return array{int, int}|null with until when it was reserved before, to give it back
+     */
+    private function uniqueAmount(Settings $settings, int $amount, int $now): ?array
     {
-        $most = $amount + $settings->maxExtra * 10;
-        $table = fn (): Builder => Tables::query('amounts')->where('card', self::ANY);
-        $taken = $table()->whereBetween('payable', [$amount, $most])->where('reserved_until', '>=', $now)->pluck('payable')
-            ->mapWithKeys(static fn (mixed $payable): array => [(int) $payable => true])->all();
-
-        // The amounts of the last days come after the others, because a transfer to a Sheba can take hours, and it must
-        // not pay for somebody else's order.
-        $late = $table()->whereBetween('payable', [$amount, $most])->where('reserved_until', '>=', $now - self::LATE)->pluck('payable')
-            ->mapWithKeys(static fn (mixed $payable): array => [(int) $payable => true])->all();
-
-        $free = [];
-        for ($payable = $amount + 10; $payable <= $most; $payable += 10) {
+        $range = [$amount, $amount + $settings->maxExtra * 10];
+        $late = array_map(intval(...), Tables::query('amounts')->where('card', self::ANY)->whereBetween('payable', $range)
+            ->where('reserved_until', '>=', $now - self::LATE)->pluck('reserved_until', 'payable')->all());
+        $free = $again = [];
+        for ($payable = $amount + 10; $payable <= $range[1]; $payable += 10) {
             // People round to hundreds of tomans, so such an amount could be another person's transfer.
-            if (! isset($taken[$payable]) && ($payable % 1000 !== 0 || $settings->maxExtra < 100)) {
+            if ($payable % 1000 === 0 && $settings->maxExtra >= 100) {
+                continue;
+            }
+            if (! isset($late[$payable])) {
                 $free[] = $payable;
+            } elseif ($late[$payable] < $now) {
+                $again[$payable] = $late[$payable];
             }
         }
         shuffle($free);
-        usort($free, static fn (int $a, int $b): int => isset($late[$a]) <=> isset($late[$b]));
-        foreach ($free as $payable) {
-            $until = $now + $settings->reserveFor;
-            if (Tables::query('amounts')->insertOrIgnore(['card' => self::ANY, 'payable' => $payable, 'reserved_until' => $until]) === 1
-                || $table()->where('payable', $payable)->where('reserved_until', '<', $now)->update(['reserved_until' => $until]) === 1) {
+        $payable = $this->take($free, $now, $settings->reserveFor);
+        if ($payable !== null) {
+            return [$payable, 0];
+        }
+
+        // The amounts of the last days come after the others, because a transfer to a Sheba can take hours, and it must
+        // not pay for somebody else's order. The one that was used the longest ago comes first, and last are those whose
+        // customers say that they paid.
+        $claimed = Tables::query('payments')->whereBetween('payable', $range)->where('status', 'pending')
+            ->where('started_at', '>=', $now - self::LATE)->where('claimed_at', '>=', $now - self::CLAIM)->pluck('payable', 'payable')->all();
+        asort($again);
+        $quiet = array_keys(array_diff_key($again, $claimed));
+        // Payments that start together don't all ask for the same amount.
+        $first = array_splice($quiet, 0, intdiv(count($quiet), 10));
+        shuffle($first);
+        $payable = $this->take([...$first, ...$quiet, ...array_keys(array_intersect_key($again, $claimed))], $now, $settings->reserveFor);
+
+        return $payable === null ? null : [$payable, $late[$payable]];
+    }
+
+    /**
+     * Reserves the first of the amounts that nobody else took.
+     *
+     * @param  list<int>  $payables
+     */
+    private function take(array $payables, int $now, int $seconds): ?int
+    {
+        foreach ($payables as $payable) {
+            if (Tables::query('amounts')->insertOrIgnore(['card' => self::ANY, 'payable' => $payable, 'reserved_until' => $now + $seconds]) === 1
+                || Tables::query('amounts')->where(['card' => self::ANY, 'payable' => $payable])->where('reserved_until', '<', $now)->update(['reserved_until' => $now + $seconds]) === 1) {
                 return $payable;
             }
         }

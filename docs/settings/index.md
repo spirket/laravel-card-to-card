@@ -116,7 +116,7 @@ cards.tables.deposits = "payments.card_deposits".into();
 
 In PHP, the migrations read these names when they run. In Go and Rust, the publish command writes them into the files.
 
-The tables are the same in the three languages. Amounts are in rials. Times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
+The tables of Go and Rust are the same. Those of PHP differ from them: only PHP has `card` in `card_to_card_amounts`. An application in PHP and one in Go or Rust can't share these tables, even though the migrations have the same names. To move a shop to another language, create new tables in it. Amounts are in rials. Times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
 
 | Table | Columns |
 | --- | --- |
@@ -124,8 +124,63 @@ The tables are the same in the three languages. Amounts are in rials. Times that
 | `card_to_card_deposits` | `id`, `device_id`, `sms_id`, `card`, `sender`, `amount`, `balance_follows`, `payer_card`, `payer_name`, `status`, `card_to_card_payment_id`, `received_at`, `decided_by`, `decided_at`, `reason`, `created_at`, `updated_at` |
 | `card_to_card_cards` | `id`, `number`, `holder`, `bank`, `account`, `sheba`, `removed_at`, `created_at`, `updated_at` |
 | `card_to_card_devices` | The phones: `id`, `name`, `code_hash`, `code_expires_at`, `public_key`, `key_hash`, `heard`, `cards`, `last_seen_at`, `revoked_at`, `created_at`, `updated_at` |
-| `card_to_card_amounts` | `id`, `card`, `payable`, `reserved_until`. Its unique index keeps two payments from one amount |
+| `card_to_card_amounts` | `id`, `payable`, `reserved_until`, and `card` in PHP. Its unique index keeps two payments from one amount |
 | `card_to_card_options` | `name`, `value`: what the shop changes in the app |
 
 You may add columns and indexes in your own migrations. Don't remove these columns or the unique indexes, because the package needs them.
+
+## Deleting old rows
+
+The package never deletes payments or deposits. In a large shop, delete the old ones on a schedule. This example keeps one year, and uses the indexes of the tables:
+
+```go
+// In laravel.Options of your main.go. It needs "go.laravel.com/schedule" and "go.laravel.com/db".
+Schedule: func(_ context.Context, s *schedule.Schedule) {
+	s.Call("delete-old-payments", func(ctx context.Context) error {
+		old := time.Now().AddDate(-1, 0, 0).Unix()
+		if _, err := db.Table("card_to_card_payments").WhereIn("status", []string{"pending", "paid"}).
+			Where("started_at", "<", old).Delete(ctx); err != nil {
+			return err
+		}
+		_, err := db.Table("card_to_card_deposits").WhereIn("status", []string{"matched", "unmatched", "review", "held", "dismissed", "rejected"}).
+			Where("received_at", "<", old).Delete(ctx)
+
+		return err
+	}).Hourly()
+},
+```
+
+```rust
+use laravel::db::{self, col};
+use laravel::time::ToSpan;
+
+// In the ApplicationBuilder of your application:
+.with_schedule(|schedule, _| {
+    schedule.call(|| async {
+        let old = (laravel::now() - 1.year()).timestamp().as_second();
+        db::table("card_to_card_payments")
+            .filter(col("status").is_in(["pending", "paid"]) & col("started_at").lt(old))
+            .delete()
+            .await?;
+        db::table("card_to_card_deposits")
+            .filter(col("status").is_in(["matched", "unmatched", "review", "held", "dismissed", "rejected"]) & col("received_at").lt(old))
+            .delete()
+            .await?;
+
+        laravel::Result::Ok(())
+    }).hourly();
+})
+```
+
+```php
+// routes/console.php
+Schedule::call(function () {
+    $old = now()->subYear()->getTimestamp();
+    DB::table('card_to_card_payments')->whereIn('status', ['pending', 'paid'])->where('started_at', '<', $old)->delete();
+    DB::table('card_to_card_deposits')->whereIn('status', ['matched', 'unmatched', 'review', 'held', 'dismissed', 'rejected'])
+        ->where('received_at', '<', $old)->delete();
+})->hourly();
+```
+
+If the tables already have millions of old rows, first delete them in parts, such as one month at a time. A deleted payment can't be verified again, so keep the result in your own order. Keep the other tables, which stay small.
 

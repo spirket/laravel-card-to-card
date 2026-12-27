@@ -4,9 +4,10 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use app::{NOON, begin, id, order, payable, phone, sha256, show, site, site_with, verified, verified_with};
+use laravel::db;
 use laravel::event::{self, Event};
 use laravel::testing::prelude::*;
-use laravel_card_to_card::{Card, DepositNeedsReview, DepositStatus, PaymentConfirmed, change_card};
+use laravel_card_to_card::{Card, DepositNeedsReview, DepositStatus, PaymentConfirmed, change_card, claim, deposits};
 use laravel_pardakht::{Callback, Code, Money, Status, available, verify};
 
 fn extra(tomans: i64) -> Application {
@@ -418,4 +419,83 @@ async fn an_amount_of_the_last_days_is_used_last(app: Application) {
         assert_ne!(payable(&begin(250_000).await), first);
     }
     assert_eq!(payable(&begin(250_000).await), first);
+}
+
+fn extra_of_4() -> Application {
+    extra(4)
+}
+
+#[laravel::test(app = extra_of_4)]
+async fn the_amount_of_the_longest_ago_is_used_again_first(app: Application) {
+    let app = Arc::new(app);
+    let phone = phone(&app, &["main"]).await;
+    let mut used = Vec::new();
+    for _ in 0..3 {
+        used.push(begin(250_000).await);
+        app.travel(1.minute());
+    }
+    claim(&used[0].token).await.unwrap();
+    app.travel(20.minutes());
+    phone.sync(&["main"]).await;
+
+    // First the one that nobody had, then the one of the longest ago, and last the one whose customer says that they paid.
+    let fresh = payable(&begin(250_000).await);
+    assert!(used.iter().all(|payment| payable(payment) != fresh));
+    for payment in [&used[1], &used[2], &used[0]] {
+        assert_eq!(payable(&begin(250_000).await), payable(payment));
+    }
+    assert_eq!(refused(250_000).await, Code::TooManyRequests);
+}
+
+#[laravel::test(app = extra_of_5)]
+async fn the_same_order_at_the_same_time_keeps_no_amount(app: Application) {
+    phone(&Arc::new(app), &["main"]).await;
+    let (first, second) = tokio::join!(order(250_000, "a"), order(250_000, "a"));
+    let refused = if first.is_ok() { second } else { first };
+    assert_eq!(refused.unwrap_err().code, Code::DuplicateOrder);
+    let reserved = db::table("card_to_card_amounts")
+        .filter(db::col("reserved_until").ge(app::now()))
+        .count()
+        .await
+        .unwrap();
+    assert_eq!(reserved, 1);
+}
+
+#[laravel::test(app = site)]
+async fn the_open_deposits_of_all_statuses_are_in_the_order_of_their_time(app: Application) {
+    let phone = phone(&Arc::new(app), &["main"]).await;
+    let rials = payable(&begin(250_000).await);
+    phone.deposit(1230, json!({ "received_at": NOON + 3 })).await;
+    phone
+        .deposit(rials, json!({ "received_at": NOON + 2, "balance_follows": false }))
+        .await;
+    phone.deposit(4560, json!({ "received_at": NOON + 1 })).await;
+    phone
+        .deposit(rials, json!({ "received_at": NOON + 4, "hold": true }))
+        .await;
+
+    let statuses: Vec<_> = deposits(None)
+        .await
+        .unwrap()
+        .iter()
+        .map(|deposit| deposit.status)
+        .collect();
+    assert_eq!(
+        statuses,
+        [
+            DepositStatus::Held,
+            DepositStatus::Unmatched,
+            DepositStatus::Review,
+            DepositStatus::Unmatched
+        ]
+    );
+}
+
+#[laravel::test(app = site)]
+async fn an_unstorable_character_does_not_keep_back_the_other_deposits(app: Application) {
+    let phone = phone(&Arc::new(app), &["main"]).await;
+    let with = json!({ "sender": "Bank\0", "payer_name": "Sara\0" });
+    assert_eq!(phone.deposit(1230, with).await, "unmatched");
+    let stored = deposits(None).await.unwrap().remove(0);
+    assert_eq!((&*stored.sender, stored.payer_name.as_deref()), ("Bank", Some("Sara")));
 }

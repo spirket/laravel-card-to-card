@@ -9,7 +9,7 @@ The [changelog](https://github.com/spirket/laravel-card-to-card/blob/main/CHANGE
 - **Migrations:** [publish the migrations](../install/#tables) again and run them. The package needs the new migration, which adds two columns to the table of the phones.
 - **Sample pages:** if you use the sample page of the phones, copy `phones`, `phones.js`, and `style.css` again to get the steps for the iPhone.
 
-If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments.
+If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments. While it runs on PostgreSQL, no payment can start or be confirmed, which took 11 seconds with 5 million payments in one measurement. In a large shop, run it at a quiet hour.
 
 ## Upgrading to 0.7
 

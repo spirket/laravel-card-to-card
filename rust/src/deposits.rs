@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use laravel::db::{self, Transaction, col, values};
 use laravel::event::Event;
 use laravel::prelude::Enum;
@@ -185,8 +187,11 @@ fn all_deposits() -> db::Builder {
     table(|tables| tables.deposits)
 }
 
+/// The statuses that wait for a decision. A held deposit can go to review, so in this order none is read twice.
+const OPEN: [DepositStatus; 3] = [Review, Held, Unmatched];
+
 pub fn open_deposits() -> db::Builder {
-    all_deposits().filter(col("status").is_in([Unmatched, Review, Held]))
+    all_deposits().filter(col("status").is_in(OPEN))
 }
 
 /// The newest 100 deposits with this status, or without one those that wait for a decision.
@@ -195,16 +200,20 @@ pub fn open_deposits() -> db::Builder {
 ///
 /// Returns the errors of the database.
 pub async fn deposits(status: Option<DepositStatus>) -> laravel::Result<Vec<Deposit>> {
-    let query = match status {
-        Some(status) => all_deposits().filter(col("status").eq(status)),
-        None => open_deposits(),
-    };
-    let rows: Vec<StoredDeposit> = query
-        .order_by(col("received_at").desc())
-        .order_by(col("id").desc())
-        .limit(100)
-        .get()
-        .await?;
+    // The index has the newest of one status, so each is asked for by itself, and not all that are open are read.
+    let mut rows: Vec<StoredDeposit> = Vec::new();
+    for one in status.map_or(OPEN.to_vec(), |status| vec![status]) {
+        let newest: Vec<StoredDeposit> = all_deposits()
+            .filter(col("status").eq(one))
+            .order_by(col("received_at").desc())
+            .order_by(col("id").desc())
+            .limit(100)
+            .get()
+            .await?;
+        rows.extend(newest);
+    }
+    rows.sort_by_key(|row| Reverse((row.received_at, row.id)));
+    rows.truncate(100);
     let ids: Vec<i64> = rows.iter().filter_map(|row| row.card_to_card_payment_id).collect();
     let found: Vec<StoredPayment> = if ids.is_empty() {
         Vec::new()

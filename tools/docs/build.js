@@ -31,7 +31,7 @@ const parts = {
   panel: ["api", "samples", "own-page"],
   pay: ["page", "deliver"],
   decide: ["facts", "audit"],
-  settings: ["fixed", "list", "columns"],
+  settings: ["fixed", "list", "columns", "prune"],
   upgrade: ["to-eight", "to-seven", "to-six"],
 };
 const guides = { en: "README.md", fa: "README.fa.md" };

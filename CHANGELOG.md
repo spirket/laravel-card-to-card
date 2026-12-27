@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Correct and fast in a shop that has been busy for a long time. You don't need to change anything.
+
+- **A late transfer is much less likely to pay the order of another customer.** When all the amounts near a price were used in the last three days, the package chose any of them, even one that had just become free. Now it chooses the one that has been free the longest, and the amounts of customers who said that they paid come last. If your shop has more than about 300 orders a day at one price, also raise `max_extra`. A high `max_extra` no longer slows down the start of a payment in Go and Rust.
+- The list of the deposits that wait for a decision, in the functions and in `GET /deposits`, read all of them to show the newest 100. It now stays fast in a large table.
+- Two requests that start the same order at the same moment took two amounts for 15 minutes. Now they take one. In PHP, the second one gets `duplicate_order` in place of an error of the database. On PostgreSQL, it no longer cancels the transaction that your application started the payment in.
+- On PostgreSQL, a deposit with a NUL character in the name of its sender or payer failed, and kept back the deposits that the phone sent with it. The character is now removed.
+- PHP asks `settingsUsing()` once for all the deposits that a phone sends together.
+- The guide said that the tables are the same in the three languages. Those of PHP differ, so an application in PHP can't share them with one in Go or Rust.
+- The guide shows how to [delete old rows](https://spirket.github.io/laravel-card-to-card/settings/#prune).
+- If you upgrade from a version before 0.7.2 and have millions of payments on PostgreSQL, run the migration that adds the two indexes at a quiet hour. No payment can start or be confirmed while it runs.
+
 ## 0.8.0
 
 **An iPhone can confirm payments too,** without an app: an automation in Shortcuts sends the bank's SMS of a card to your site, and the package reads it. [The guide](https://spirket.github.io/laravel-card-to-card/iphone/) has the steps. A new migration adds two columns to the table of the phones, and the package needs it, so do these when you update:

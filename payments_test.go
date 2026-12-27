@@ -1,12 +1,14 @@
 package cardtocard_test
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/db"
 	"go.laravel.com/eventtest"
 
 	cardtocard "github.com/spirket/laravel-card-to-card"
@@ -287,4 +289,50 @@ func TestAnIDIsUsedOnce(t *testing.T) {
 	}
 	_, err := s.order(1000, "a")
 	s.wantCode(err, pardakht.DuplicateOrder)
+}
+
+func TestTheAmountOfTheLongestAgoIsUsedAgainFirst(t *testing.T) {
+	s := newSite(t, extra(4))
+	p := s.phone()
+	used := make([]pardakht.Payment, 3)
+	for i := range used {
+		used[i] = s.start(250_000)
+		s.Travel(time.Minute)
+	}
+	want(t, cardtocard.Claim(s.Context(), used[0].Token), nil)
+	s.Travel(20 * time.Minute)
+	p.ask("sync", map[string]any{"cards": []string{s.main}})
+
+	// First the one that nobody had, then the one of the longest ago, and last
+	// the one whose customer says that they paid.
+	fresh := payable(s.start(250_000))
+	for _, payment := range used {
+		want(t, payable(payment) != fresh, true)
+	}
+	for _, payment := range []pardakht.Payment{used[1], used[2], used[0]} {
+		want(t, payable(s.start(250_000)), payable(payment))
+	}
+	_, err := s.order(250_000, "more")
+	s.wantCode(err, pardakht.TooManyRequests)
+}
+
+func TestTheSameOrderAtTheSameTimeKeepsNoAmount(t *testing.T) {
+	first := true
+	s := listeningSite(t, cardtocard.New(extra(1)), func(ctx context.Context, query db.ExecutedQuery) {
+		if !first || !strings.HasPrefix(query.SQL, "insert") || !strings.Contains(query.SQL, "card_to_card_amounts") {
+			return
+		}
+		first = false // the other request is faster
+		if err := db.Table("card_to_card_payments").Insert(ctx, db.Values{
+			"token": "other", "payment_id": "a", "gateway": "card-to-card", "card": "1", "cards": "[]", "amount": 10, "payable": 10,
+			"callback_url": "", "status": "pending", "started_at": 1, "expires_at": 1, "reserved_until": 1,
+		}); err != nil {
+			t.Error(err)
+		}
+	})
+	s.phone()
+	_, err := s.order(250_000, "a")
+	s.wantCode(err, pardakht.DuplicateOrder)
+	want(t, first, false)
+	s.start(250_000) // the only amount is free
 }

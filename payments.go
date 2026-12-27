@@ -1,6 +1,7 @@
 package cardtocard
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -109,23 +110,32 @@ func reserve(ctx context.Context, cfg Config, order pardakht.Order) (payment, er
 		return payment{}, pardakht.Fail(pardakht.GatewayUnreachable, "", "no phone is connected")
 	}
 	at := date.Now(ctx)
-	payable, err := uniqueAmount(ctx, cfg, order.Amount.Rial(), at.Unix())
+	ids, err := json.Marshal(cards)
 	if err != nil {
 		return payment{}, err
 	}
-	ids, err := json.Marshal(cards)
+	payable, before, err := uniqueAmount(ctx, cfg, order.Amount.Rial(), at.Unix())
 	if err != nil {
 		return payment{}, err
 	}
 	row := payment{
 		Token: rand.Text() + rand.Text(), Payable: payable, ExpiresAt: at.Unix() + seconds(cfg.PayFor),
 	}
-	err = paymentsTable(ctx).Insert(ctx, db.Values{
-		"token": row.Token, "payment_id": order.ID, "gateway": name, "card": cards[0], "cards": string(ids),
-		"amount": order.Amount.Rial(), "payable": payable, "callback_url": order.CallbackURL, "status": pending,
-		"started_at": at.Unix(), "expires_at": row.ExpiresAt, "reserved_until": at.Unix() + seconds(cfg.ReserveFor),
-		"created_at": at, "updated_at": at,
+	// In a transaction of its own, because the application may have one, which
+	// must survive a duplicate.
+	err = db.Transaction(within(ctx), func(ctx context.Context) error {
+		return paymentsTable(ctx).Insert(ctx, db.Values{
+			"token": row.Token, "payment_id": order.ID, "gateway": name, "card": cards[0], "cards": string(ids),
+			"amount": order.Amount.Rial(), "payable": payable, "callback_url": order.CallbackURL, "status": pending,
+			"started_at": at.Unix(), "expires_at": row.ExpiresAt, "reserved_until": at.Unix() + seconds(cfg.ReserveFor),
+			"created_at": at, "updated_at": at,
+		})
 	})
+	if err != nil {
+		// Nobody saw the amount, so it goes back to what it was. If this fails
+		// too, it is only free some minutes later.
+		_, _ = amountsTable(ctx).Where("payable", "=", payable).Update(ctx, db.Values{"reserved_until": before})
+	}
 	if db.IsUniqueViolation(err) { // the same order at the same time
 		return payment{}, pardakht.Fail(pardakht.DuplicateOrder, "", "")
 	}
@@ -133,51 +143,79 @@ func reserve(ctx context.Context, cfg Config, order pardakht.Order) (payment, er
 	return row, err
 }
 
-// uniqueAmount takes an amount of 1 to MaxExtra tomans more than the order's.
-func uniqueAmount(ctx context.Context, cfg Config, amount, at int64) (int64, error) {
+// uniqueAmount takes an amount of 1 to MaxExtra tomans more than the order's. It
+// returns also until when the amount was reserved before, to give it back.
+func uniqueAmount(ctx context.Context, cfg Config, amount, at int64) (payable, before int64, err error) {
 	most := amount + int64(cfg.MaxExtra)*10
 	amounts := amountsTable(ctx)
-	used := amounts.WhereBetween("payable", amount, most)
-	taken, err := used.Where("reserved_until", ">=", at).Pluck[int64](ctx, "payable")
+	rows, err := amounts.Select("payable", "reserved_until").WhereBetween("payable", amount, most).
+		Where("reserved_until", ">=", at-lateLife).Get[struct{ Payable, ReservedUntil int64 }](ctx)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	// The amounts of the last days come after the others, because a transfer to
-	// a Sheba can take hours, and it must not pay for somebody else's order.
-	late, err := used.Where("reserved_until", ">=", at-lateLife).Pluck[int64](ctx, "payable")
-	if err != nil {
-		return 0, err
+	late := make(map[int64]int64, len(rows))
+	for _, row := range rows {
+		late[row.Payable] = row.ReservedUntil
 	}
 	var free, again []int64
 	for payable := amount + 10; payable <= most; payable += 10 {
 		// People round to hundreds of tomans, so such an amount could be
 		// another person's transfer.
-		if !slices.Contains(taken, payable) && (payable%1000 != 0 || cfg.MaxExtra < 100) {
-			if slices.Contains(late, payable) {
-				again = append(again, payable)
-			} else {
-				free = append(free, payable)
+		if payable%1000 == 0 && cfg.MaxExtra >= 100 {
+			continue
+		}
+		if until, used := late[payable]; !used {
+			free = append(free, payable)
+		} else if until < at {
+			again = append(again, payable)
+		}
+	}
+	shuffle(free)
+	take := func(payables []int64) (int64, error) {
+		until := at + seconds(cfg.ReserveFor)
+		for _, payable := range payables {
+			took, err := amounts.InsertOrIgnore(ctx, db.Values{"payable": payable, "reserved_until": until})
+			if err == nil && took == 0 {
+				took, err = amounts.Where("payable", "=", payable).Where("reserved_until", "<", at).Update(ctx, db.Values{"reserved_until": until})
+			}
+			if err != nil || took == 1 {
+				return payable, err
 			}
 		}
+
+		return 0, nil
 	}
-	for _, amounts := range [][]int64{free, again} {
-		mathrand.Shuffle(len(amounts), func(i, j int) { amounts[i], amounts[j] = amounts[j], amounts[i] })
-	}
-	for _, payable := range slices.Concat(free, again) {
-		until := at + seconds(cfg.ReserveFor)
-		took, err := amounts.InsertOrIgnore(ctx, db.Values{"payable": payable, "reserved_until": until})
-		if err == nil && took == 0 {
-			took, err = amounts.Where("payable", "=", payable).Where("reserved_until", "<", at).Update(ctx, db.Values{"reserved_until": until})
-		}
-		if err != nil {
-			return 0, err
-		}
-		if took == 1 {
-			return payable, nil
-		}
+	if payable, err = take(free); err != nil || payable != 0 {
+		return payable, 0, err
 	}
 
-	return 0, pardakht.Fail(pardakht.TooManyRequests, "", "every amount near this one is taken for some minutes")
+	// The amounts of the last days come after the others, because a transfer to
+	// a Sheba can take hours, and it must not pay for somebody else's order. The
+	// one that was used the longest ago comes first, and last are those whose
+	// customers say that they paid.
+	claimed, err := payments(ctx).WhereBetween("payable", amount, most).Where("status", "=", pending).
+		Where("started_at", ">=", at-lateLife).Where("claimed_at", ">=", at-claimLife).Pluck[int64](ctx, "payable")
+	if err != nil {
+		return 0, 0, err
+	}
+	waits := make(map[int64]bool, len(claimed))
+	for _, payable := range claimed {
+		waits[payable] = true
+	}
+	slices.SortFunc(again, func(a, b int64) int { return cmp.Compare(late[a], late[b]) })
+	quiet := slices.DeleteFunc(slices.Clone(again), func(payable int64) bool { return waits[payable] })
+	again = slices.DeleteFunc(again, func(payable int64) bool { return !waits[payable] })
+	// Payments that start together don't all ask for the same amount.
+	shuffle(quiet[:len(quiet)/10])
+	if payable, err = take(slices.Concat(quiet, again)); err != nil || payable != 0 {
+		return payable, late[payable], err
+	}
+
+	return 0, 0, pardakht.Fail(pardakht.TooManyRequests, "", "every amount near this one is taken for some minutes")
+}
+
+func shuffle(amounts []int64) {
+	mathrand.Shuffle(len(amounts), func(i, j int) { amounts[i], amounts[j] = amounts[j], amounts[i] })
 }
 
 // check returns the payment as paid, or why it isn't.
