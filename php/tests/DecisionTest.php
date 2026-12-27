@@ -20,6 +20,7 @@ final class DecisionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-27 12:00:00');
         config(['card-to-card.confirm' => 'application']);
         Event::fake([DepositMatched::class, DepositNeedsReview::class, PaymentConfirmed::class]);
     }

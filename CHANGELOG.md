@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 The package only has an API now. It adds no table, route, or page by itself, and your application gives its settings. Do these when you update:
 
