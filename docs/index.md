@@ -5,12 +5,12 @@ Card to card payments for shops without a payment gateway, in Laravel PHP, Larav
 The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.
 
 - [Download the app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
-- [Install the package in Laravel for PHP, Go, or Rust](https://spirket.github.io/laravel-card-to-card/install/index.md): Add the gateway to your application, and write your card.
+- [Install the package in Laravel for PHP, Go, or Rust](https://spirket.github.io/laravel-card-to-card/install/index.md): Add the gateway to your application, and your card with a seeder.
 - [Install the app on the phone](https://spirket.github.io/laravel-card-to-card/app/index.md): Download the APK, open it, and draw a lock pattern.
 - [Connect the phone to your site](https://spirket.github.io/laravel-card-to-card/connect/index.md): Scan a QR code, and show the app the bank's SMS of each card.
 - [Take a card to card payment in Laravel](https://spirket.github.io/laravel-card-to-card/pay/index.md): Start and verify as with any other gateway, and deliver the order once.
 - [How a deposit finds its order](https://spirket.github.io/laravel-card-to-card/match/index.md): The amount says whose deposit it is, and a person decides what the amount can't.
-- [Connect phones from your admin panel](https://spirket.github.io/laravel-card-to-card/panel/index.md): A ready page for the manager, or a link and a QR code for a page of your own.
+- [Add cards and phones in your admin panel](https://spirket.github.io/laravel-card-to-card/panel/index.md): Functions and a JSON API for the cards and the phones, with sample pages.
 - [Every day in the app](https://spirket.github.io/laravel-card-to-card/daily/index.md): What needs you is at the top. The rest confirms itself.
 - [Settings of Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/settings/index.md): Every variable of the package, and what it is unless you set it.
 - [What keeps the payments safe](https://spirket.github.io/laravel-card-to-card/safety/index.md): What leaves the phone, what doesn't, and what happens with a forged SMS or a lost phone.

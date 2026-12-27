@@ -16,7 +16,7 @@ use JsonSerializable;
 final class PairingLink implements Arrayable, JsonSerializable
 {
     /**
-     * @param  int  $phone  the phone's id, for Phones::connected()
+     * @param  int  $phone  the phone's id, for CardToCard::connected()
      * @param  int  $expiresAt  in Unix seconds
      */
     public function __construct(

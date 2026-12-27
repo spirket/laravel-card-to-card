@@ -55,71 +55,97 @@ Application::configure().with_providers(|providers| {
 
 It works with Laravel Go 0.5 or later, Laravel Rust 0.6 or later, and Laravel 10 to 13 with PHP 8.1 or later.
 
-Write your card in `.env`:
+### Your card
 
-```ini
-CARD_TO_CARD_CARD=6037991234567893
-CARD_TO_CARD_HOLDER="سارا احمدی"
-CARD_TO_CARD_BANK="بانک ملی"
-CARD_TO_CARD_LOGO=https://shop.example/logo.png
-```
-
-The logo is optional. Then [install the app](#the-app) on the phone that gets the bank's SMS, and [connect it](#connect-the-phone). Until then the gateway takes no payment.
-
-### More than one card
-
-`.env` has one card. For more, the manager can add them [in your admin panel](#cards-in-the-panel), as many as the shop has and without a change in the code. Then you need no card in `.env`.
-
-Or write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in `.env`:
+The cards are in your database. Write a seeder for the first one:
 
 ```go
-// bootstrap/app.go
-cards := cardtocard.New(func(config *cardtocard.Config) {
-	config.Cards = []cardtocard.Card{
-		{ID: "melli", Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"},
-		{ID: "mellat", Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"},
+// database/seeders/cards.go, with {Name: "cards", Run: cards} in the list of seeders.go
+func cards(ctx context.Context) error {
+	have, err := cardtocard.Cards(ctx)
+	if err != nil || len(have) > 0 {
+		return err
 	}
-})
+	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"})
+
+	return err
+}
 ```
 
 ```rust
-// src/app.rs
-.with_config(|config, _env| {
-    config.section_mut::<CardToCardConfig>().cards = [
-        ("melli", "6037991234567893", "بانک ملی"),
-        ("mellat", "6104331234567890", "بانک ملت"),
-    ]
-    .map(|(id, number, bank)| Card {
-        id: id.into(),
-        number: number.into(),
-        holder: "سارا احمدی".into(),
-        bank: bank.into(),
-        ..Default::default()
-    })
-    .into();
-})
+// database/seeders/cards.rs, with "mod cards;" in mod.rs
+use laravel::db::seeder;
+use laravel_card_to_card::Card;
+
+#[seeder]
+pub async fn cards() -> laravel::Result<()> {
+    if laravel_card_to_card::cards().await?.is_empty() {
+        laravel_card_to_card::add_card(Card {
+            number: "6037991234567893".into(),
+            holder: "سارا احمدی".into(),
+            bank: "بانک ملی".into(),
+            ..Default::default()
+        })
+        .await??;
+    }
+
+    Ok(())
+}
 ```
 
 ```php
-// config/card-to-card.php
-'cards' => [
-    'melli' => ['number' => '6037991234567893', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملی'],
-    'mellat' => ['number' => '6104331234567890', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملت'],
-],
+// database/seeders/CardSeeder.php
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Negahi\CardToCard\Facades\CardToCard;
+
+class CardSeeder extends Seeder
+{
+    public function run(): void
+    {
+        if (CardToCard::cards() === []) {
+            CardToCard::addCard('6037991234567893', 'سارا احمدی', 'بانک ملی');
+        }
+    }
+}
 ```
 
-In PHP, `php artisan vendor:publish --tag=card-to-card-config` makes the file first. The customer chooses among the cards whose phone is connected.
+```shell go rust
+laravel db:seed cards
+```
+
+```shell php
+php artisan db:seed --class=CardSeeder
+```
+
+It does nothing when there are cards already, so it never undoes what you change later. For more than one card, add each of them there. The customer chooses among the cards whose phone is connected.
+
+Then [install the app](#the-app) on the phone that gets the bank's SMS, and [connect it](#connect-the-phone). Until then the gateway takes no payment.
 
 ### Account number and Sheba
 
-Some customers would rather transfer to an account. Both are optional:
+Some customers would rather transfer to an account. A card can have both, or neither:
 
-```ini
-CARD_TO_CARD_ACCOUNT=0101234567001
-CARD_TO_CARD_SHEBA=IR110620000000123456789012
+```go
+cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Account: "0101234567001", Sheba: "IR110620000000123456789012"}
 ```
 
-In a list, each card can have its own `account` and `sheba` (`Account` and `Sheba` in Go). The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
+```rust
+Card {
+    number: "6037991234567893".into(),
+    holder: "سارا احمدی".into(),
+    account: "0101234567001".into(),
+    sheba: "IR110620000000123456789012".into(),
+    ..Default::default()
+}
+```
+
+```php
+CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234567001', sheba: 'IR110620000000123456789012');
+```
+
+The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
 
 ## The app
 
@@ -155,71 +181,126 @@ The command `card-to-card:phones` lists the phones, and `--revoke=1` cuts off a 
 
 ## Your admin panel
 
-The package has a page where a manager connects phones and cuts them off, without the command line. Add it behind your own check, here `ManageShop`:
+The shop's manager can add cards and connect phones in your own panel. Call the package in your code, or add its JSON API and write only the page.
+
+```go
+card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"})
+
+cards, err := cardtocard.Cards(r)
+changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "سارا احمدی", Bank: "بانک ملت"})
+removed, err := cardtocard.RemoveCard(r, card.ID)
+
+phones, err := cardtocard.Phones(r)
+link, err := cardtocard.Pair(r, "Shop phone") // a link and a QR code
+cut, err := cardtocard.Revoke(r, phones[0].ID)
+```
+
+```rust
+use laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
+
+let card = add_card(Card {
+    number: "6104331234567890".into(),
+    holder: "سارا احمدی".into(),
+    bank: "بانک ملت".into(),
+    ..Default::default()
+})
+.await??;
+
+let list = cards().await?;
+let changed = change_card(Card { bank: "ملت".into(), ..card.clone() }).await??;
+let removed = remove_card(&card.id).await?;
+
+let connected = phones().await?;
+let link = pair("Shop phone").await?; // a link and a QR code
+let cut = revoke(connected[0].id).await?;
+```
+
+```php
+use Negahi\CardToCard\Facades\CardToCard;
+
+$card = CardToCard::addCard('6104331234567890', 'سارا احمدی', 'بانک ملت');
+
+CardToCard::cards();
+CardToCard::changeCard($card->id, 'سارا احمدی', 'بانک ملت');
+CardToCard::removeCard($card->id);
+
+CardToCard::phones();
+CardToCard::pair('Shop phone'); // a link and a QR code
+CardToCard::revoke(CardToCard::phones()[0]->id);
+```
+
+A new card shows up in the app by itself, which asks for the bank's SMS of it. Customers see the card after that. A card that is removed gets no new payment, and a deposit that was on its way to it is still confirmed. The number of a card can't be changed, so for another number add another card.
+
+The cards are cached for a minute, and each of these functions clears the cache. So don't write in the table yourself.
+
+A wrong card number or Sheba is refused, with the field that is wrong: `*CardError` in Go, `CardError` in Rust, and the exception `WrongCard` in PHP.
+
+### The JSON API
+
+One line adds the API, behind your own check, here `ManageShop`:
 
 ```go
 // routes/web.go
-route.Prefix("/admin/phones").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.PhonesPage)
+cardtocard.Routes(route.Prefix("/admin/card-to-card").Middleware(auth.Authenticate{}, middleware.ManageShop{}))
 ```
 
 ```rust
 // src/routes/web.rs
 route
-    .prefix("/admin/phones")
+    .prefix("/admin/card-to-card")
     .middleware(Authenticate)
     .middleware(ManageShop)
-    .group(laravel_card_to_card::phones_page);
+    .group(laravel_card_to_card::routes);
 ```
 
 ```php
 // routes/web.php
-use Negahi\CardToCard\Phones;
+use Negahi\CardToCard\Facades\CardToCard;
 
-Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('admin/phones'));
+Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->group(fn () => CardToCard::routes());
 ```
 
 > [!CAUTION]
-> Whoever opens this page can confirm payments. A login alone isn't enough when your customers have accounts too.
+> Whoever can use this API decides where your customers' money goes, and can confirm payments. A login alone isn't enough when your customers have accounts too.
 
-<p><img src="docs/images/connect-page.webp" alt="The page with the QR code, the address, and the code" width="560"></p>
+| Request | What it does |
+| --- | --- |
+| `GET /cards` | `cards`, a list of what is below |
+| `POST /cards` | Adds a card from `number`, `holder`, `bank`, `account`, and `sheba`, and answers with it. Only the first two are required |
+| `PUT /cards/1` | Writes all of these again except the number, and answers with `done` |
+| `DELETE /cards/1` | Takes the card away from new payments, and answers with `done` |
+| `GET /phones` | `phones`, each with `id`, `name`, `cards`, `last_seen_at`, and `online` |
+| `POST /phones` | Makes a link for a phone with this `name`: `phone`, `qr`, `url`, `address`, `code`, and `expires_at` |
+| `GET /phones/1` | `connected`, whether the phone has used its link |
+| `DELETE /phones/1` | Cuts the phone off, and answers with `done` |
 
-### Cards in the panel
+A card is like this:
 
-This page is for the manager to add cards, change them, and remove them:
-
-```go
-// routes/web.go
-route.Prefix("/admin/cards").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.CardsPage)
+```json
+{
+  "id": "1",
+  "number": "6037991234567893",
+  "holder": "سارا احمدی",
+  "bank": "بانک ملی",
+  "account": "",
+  "sheba": "",
+  "phone": "online"
+}
 ```
 
-```rust
-// src/routes/web.rs
-route
-    .prefix("/admin/cards")
-    .middleware(Authenticate)
-    .middleware(ManageShop)
-    .group(laravel_card_to_card::cards_page);
-```
+Its `phone` is `online` when customers see the card, `away` when its phone was silent for too long, and `none` until the bank's SMS of it is chosen in the app. A wrong card gets the status 422 with `message`, `field`, and `taken`, which is true when another card has the number. In web routes, send your CSRF token too, in the header `X-CSRF-TOKEN`.
 
-```php
-// routes/web.php
-use Negahi\CardToCard\Cards;
+### Sample pages
 
-Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Cards::routes('admin/cards'));
-```
+Two pages that use this API are in [examples/admin](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin), in Persian, without any library. Open them in a browser to see how they work, and copy them or only the idea.
 
-> [!CAUTION]
-> Whoever opens this page decides where your customers' money goes. Let only the shop's managers in.
+<p><img src="docs/images/cards-page.webp" alt="The sample page with the list of cards, and the form for a new one" width="560"></p>
 
-<p><img src="docs/images/cards-page.webp" alt="The page with the list of cards, and the form for a new one" width="560"></p>
+<p><img src="docs/images/connect-page.webp" alt="The sample page with the QR code, the address, and the code" width="560"></p>
 
-A new card shows up in the app by itself, which asks for the bank's SMS of it. Customers see the card after that. A card that is removed gets no new payment, and a deposit that was on its way to it is still confirmed. The cards of `.env` and of the settings are in the list too, but only you can change them, in the code.
+### The link for a phone
 
-For a page of your own, use `Cards`, `AddCard`, `ChangeCard`, and `RemoveCard` in Go, `cards`, `add_card`, `change_card`, and `remove_card` in Rust, and `all`, `add`, `change`, and `remove` of `app(Cards::class)` in PHP.
-
-### A page of your own
-
-Make the link that connects a phone yourself, and show what you want of it:
+Show what you want of the link that connects a phone:
 
 ```go
 link, err := cardtocard.Pair(r, "Shop phone")
@@ -245,7 +326,7 @@ Ok(Json(link).with_header("cache-control", "no-store").into_response()) // all o
 ```
 
 ```php
-$link = app(Phones::class)->link('Shop phone');
+$link = CardToCard::pair('Shop phone');
 
 $link->qr();   // the QR code, as SVG
 $link->url();  // card-to-card://pair?…, which opens the app on the phone itself
@@ -254,15 +335,15 @@ $link->code;   // to type in the app, with $link->address
 return response()->json($link)->header('Cache-Control', 'no-store'); // all of them, and expires_at
 ```
 
-It works once, for 10 minutes. `Connected` in Go, `connected` in Rust, and `app(Phones::class)->connected($link->phone)` in PHP tell you when the phone has used it.
+It works once, for 10 minutes. `Connected` in Go, `connected` in Rust, and `CardToCard::connected($link->phone)` in PHP tell you when the phone has used it.
 
 ### Change the look
 
-Put your own copy of a page in `resources/views/vendor/card-to-card`, and it takes the place of the package's page: `pay` for the customer, and `phones` and `cards` for the manager.
+Put your own copy of the payment page in `resources/views/vendor/card-to-card`, and it takes the place of the package's page.
 
 - **Go:** `laravel vendor:publish card-to-card pay` copies `pay.html`.
 - **Rust:** copy `pay.html` from the [views of the crate](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views).
-- **PHP:** `php artisan vendor:publish --tag=card-to-card-views` copies `pay.blade.php`, `phones.blade.php`, and `cards.blade.php`.
+- **PHP:** `php artisan vendor:publish --tag=card-to-card-views` copies `pay.blade.php`.
 
 ## Take a payment
 
@@ -409,10 +490,9 @@ Each one has a variable in `.env`:
 | `CARD_TO_CARD_REVIEW_ABOVE` | None | Payments of this many tomans or more always wait for you |
 | `CARD_TO_CARD_CHECK_BALANCE` | `true` | Whether a deposit waits when its balance doesn't follow from the SMS before |
 | `CARD_TO_CARD_PHONE_TIMEOUT` | 60 | After how many silent minutes of the phone the gateway stops |
-| `CARD_TO_CARD_APP_URL` | The guide's page about the app | Where your admin page sends a manager to download the app |
 | `CARD_TO_CARD_PATH` | `card-to-card` | Where the payment page is on your site |
 
-The variables of the cards are in [install](#install). Patterns for an unusual SMS are set in code: `SMSPatterns` in Go, and `sms_patterns` in Rust and in PHP's `config/card-to-card.php`. That file comes from `php artisan vendor:publish --tag=card-to-card-config`. In Go and Rust, change the settings like this:
+The cards aren't here, because they are [in your database](#your-card). Patterns for an unusual SMS are set in code: `SMSPatterns` in Go, and `sms_patterns` in Rust and in PHP's `config/card-to-card.php`. That file comes from `php artisan vendor:publish --tag=card-to-card-config`. In Go and Rust, change the settings like this:
 
 ```go
 // bootstrap/app.go
@@ -435,7 +515,7 @@ cards := cardtocard.New(func(config *cardtocard.Config) {
 - Only the amount, time, and sender of a deposit SMS go to your site, with whether its balance is right. No other SMS leaves the phone.
 - The app opens with a pattern, or with the fingerprint or face of the phone, and locks after a minute away. It guards only the app: whoever unlocks the phone can read the bank's SMS in the SMS app, so lock the phone too.
 - The sender of an SMS can be forged. So a deposit whose balance doesn't follow from the SMS before it waits for a person. Set `CARD_TO_CARD_REVIEW_ABOVE` to have large payments always wait.
-- When a phone is lost, cut it off at the site with the command `card-to-card:phones --revoke=1` or in your admin page.
+- When a phone is lost, cut it off at the site with the command `card-to-card:phones --revoke=1` or in your admin panel.
 
 ## Good to know
 

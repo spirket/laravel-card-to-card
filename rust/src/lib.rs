@@ -17,14 +17,14 @@
 //! ```
 //!
 //! A payment starts and is verified as with every other gateway. Listen for [`PaymentConfirmed`] to deliver the order of a
-//! customer who closed the page. [`phones_page`] adds the page that connects a phone,
-//! and [`cards_page`] the one where a manager adds cards.
+//! customer who closed the page. [`add_card`] adds a card, [`pair`] connects a phone, and
+//! [`routes`] adds both to a manager's panel as a JSON API.
 
 #![warn(missing_docs)]
 
+mod api;
 mod card;
 mod cards;
-mod cards_page;
 mod commands;
 mod config;
 mod gateway;
@@ -32,17 +32,15 @@ mod pay_page;
 mod payments;
 mod phone_api;
 mod phones;
-mod phones_page;
 mod provider;
 
+pub use api::routes;
 pub use card::{Card, CardError};
 pub use cards::{add_card, cards, change_card, remove_card};
-pub use cards_page::cards_page;
 pub use config::CardToCardConfig;
 pub use gateway::CardToCard;
 pub use payments::{DepositNeedsReview, PaymentConfirmed, automatic, ready, set_automatic};
 pub use phones::{PairingLink, Phone, connected, pair, phones, revoke};
-pub use phones_page::phones_page;
 pub use provider::CardToCardServiceProvider;
 
 /// The gateway's name, and also the namespace of the views.

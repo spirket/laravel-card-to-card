@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Negahi\CardToCard\CardToCardServiceProvider;
-use Negahi\CardToCard\Phones;
+use Negahi\CardToCard\Facades\CardToCard;
 use Negahi\Pardakht\Money;
 use Negahi\Pardakht\Order;
 use Negahi\Pardakht\Pardakht;
@@ -19,6 +19,11 @@ use Orchestra\Testbench\TestCase as Testbench;
 abstract class TestCase extends Testbench
 {
     use RefreshDatabase;
+
+    /** The ids of the two cards that every test starts with. */
+    protected string $main;
+
+    protected string $second;
 
     /** @return list<class-string> */
     protected function getPackageProviders($app): array
@@ -34,10 +39,13 @@ abstract class TestCase extends Testbench
         if (is_string($url) && $url !== '') {
             $app['config']->set('database.connections.testing', ['driver' => explode(':', $url)[0], 'url' => $url]);
         }
-        $app['config']->set('card-to-card.cards', [
-            'main' => ['number' => '6037-9912-3456-7893', 'holder' => 'سارا احمدی', 'bank' => 'ملی'],
-            'second' => ['number' => '6104331234567890', 'holder' => 'سارا احمدی', 'bank' => 'ملت'],
-        ]);
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->main = CardToCard::addCard('6037-9912-3456-7893', 'سارا احمدی', 'ملی')->id;
+        $this->second = CardToCard::addCard('6104331234567890', 'سارا احمدی', 'ملت')->id;
     }
 
     protected function pardakht(): Pardakht
@@ -55,15 +63,15 @@ abstract class TestCase extends Testbench
     /**
      * Pairs a phone that gets the SMS of the cards.
      *
-     * @param  list<string>  $cards
+     * @param  list<string>|null  $cards  the first card when it is null
      * @return array{int, OpenSSLAsymmetricKey}
      */
-    protected function phone(array $cards = ['main']): array
+    protected function phone(?array $cards = null): array
     {
         [$key, $public] = self::key();
-        $id = $this->postJson('card-to-card/app/pair', ['code' => $this->app->make(Phones::class)->link('test')->code, 'public_key' => $public])->assertOk()->json('device');
+        $id = $this->postJson('card-to-card/app/pair', ['code' => CardToCard::pair('test')->code, 'public_key' => $public])->assertOk()->json('device');
         $this->app->forgetScopedInstances();
-        $this->ask([$id, $key], 'sync', ['cards' => $cards])->assertOk();
+        $this->ask([$id, $key], 'sync', ['cards' => $cards ?? [$this->main]])->assertOk();
 
         return [$id, $key];
     }
@@ -107,7 +115,7 @@ abstract class TestCase extends Testbench
     {
         return $this->ask($phone, 'deposits', ['deposits' => [$with + [
             'sms_id' => hash('sha256', Str::random()),
-            'card' => 'main',
+            'card' => $this->main,
             'sender' => '+989830009417',
             'amount' => $rials,
             'balance_follows' => true,

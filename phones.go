@@ -34,7 +34,8 @@ const (
 	phoneClock = 300
 )
 
-// Phone is a connected phone, which may tell this site about deposits.
+// Phone is a connected phone, which may tell this site about deposits. Its JSON
+// has the time in Unix seconds.
 type Phone struct {
 	ID         int64
 	Name       string
@@ -75,6 +76,13 @@ func Phones(ctx context.Context) ([]Phone, error) {
 	}
 
 	return phones, nil
+}
+
+// MarshalJSON writes the phone as the JSON API has it.
+func (p Phone) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]any{
+		"id": p.ID, "name": p.Name, "cards": p.Cards, "last_seen_at": p.LastSeenAt.Unix(), "online": p.Online,
+	})
 }
 
 // PairingLink is what connects one phone to this site, once, in the next ten

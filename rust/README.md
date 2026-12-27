@@ -7,20 +7,24 @@ providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
 providers.add(CardToCardServiceProvider);
 ```
 
-Write your card in `.env`, and run `laravel migrate`:
+Run `laravel migrate`, and add your card in a seeder:
 
-```ini
-CARD_TO_CARD_CARD=6037991234567893
-CARD_TO_CARD_HOLDER="سارا احمدی"
-CARD_TO_CARD_BANK="بانک ملی"
+```rust,ignore
+laravel_card_to_card::add_card(Card {
+    number: "6037991234567893".into(),
+    holder: "سارا احمدی".into(),
+    bank: "بانک ملی".into(),
+    ..Default::default()
+})
+.await??;
 ```
 
-The manager can also add cards in your admin panel, with `cards_page`.
+The manager can add cards in your admin panel too, with the JSON API of `routes`.
 
 Then install the [app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk) on the phone that gets the bank's SMS, and connect it with `laravel card-to-card:pair "Shop phone"`.
 
 This is a first version for trying out. It hasn't been used yet with a real bank SMS on a real phone, so begin with small payments to your own card.
 
-The [guide](https://spirket.github.io/laravel-card-to-card/install/?code=rust) has the payments, the page for your admin panel, and the settings, in Persian too.
+The [guide](https://spirket.github.io/laravel-card-to-card/install/?code=rust) has the payments, the API for your admin panel, and the settings, in Persian too.
 
 A [Spirket](https://spirket.github.io) package, made by [Morteza Negahi](https://github.com/m-negahi). [MIT](https://github.com/spirket/laravel-card-to-card/blob/main/LICENSE).

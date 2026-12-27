@@ -5,10 +5,7 @@ namespace Negahi\CardToCard\Tests;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use InvalidArgumentException;
-use Negahi\CardToCard\CardToCard;
-use Negahi\CardToCard\Phones;
-use Negahi\CardToCard\Settings;
+use Negahi\CardToCard\Facades\CardToCard;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class PhoneTest extends TestCase
@@ -17,7 +14,7 @@ final class PhoneTest extends TestCase
 
     public function test_a_code_pairs_one_phone(): void
     {
-        $code = $this->app->make(Phones::class)->link('test')->code;
+        $code = CardToCard::pair('test')->code;
         $body = ['code' => strtolower(substr($code, 0, 5).'-'.substr($code, 5)), 'public_key' => self::key()[1]];
 
         $answer = $this->postJson('card-to-card/app/pair', $body)->assertOk();
@@ -28,14 +25,14 @@ final class PhoneTest extends TestCase
 
     public function test_a_code_ends_after_ten_minutes(): void
     {
-        $code = $this->app->make(Phones::class)->link('test')->code;
+        $code = CardToCard::pair('test')->code;
         $this->travel(11)->minutes();
         $this->postJson('card-to-card/app/pair', ['code' => $code, 'public_key' => self::key()[1]])->assertStatus(422);
     }
 
     public function test_only_a_p256_key_pairs(): void
     {
-        $code = $this->app->make(Phones::class)->link('test')->code;
+        $code = CardToCard::pair('test')->code;
         foreach (['', 'nonsense', self::key('secp384r1')[1]] as $key) {
             $this->postJson('card-to-card/app/pair', ['code' => $code, 'public_key' => $key])->assertStatus(422);
         }
@@ -81,7 +78,7 @@ final class PhoneTest extends TestCase
     public function test_a_wrong_deposit_is_refused(array $with): void
     {
         $phone = $this->phone();
-        $deposit = $with + ['sms_id' => hash('sha256', 'a'), 'card' => 'main', 'sender' => 'bank', 'amount' => 1000, 'balance_follows' => null, 'received_at' => now()->getTimestamp()];
+        $deposit = $with + ['sms_id' => hash('sha256', 'a'), 'card' => $this->main, 'sender' => 'bank', 'amount' => 1000, 'balance_follows' => null, 'received_at' => now()->getTimestamp()];
         $this->ask($phone, 'deposits', ['deposits' => [$deposit]])->assertStatus(422);
         self::assertSame(0, DB::table('card_to_card_deposits')->count());
     }
@@ -102,38 +99,39 @@ final class PhoneTest extends TestCase
 
     public function test_a_link_connects_one_phone_once(): void
     {
-        $link = $this->app->make(Phones::class)->link('Shop phone');
+        $link = CardToCard::pair('Shop phone');
         $this->assertSame('card-to-card://pair?site=http%3A%2F%2Flocalhost%2Fcard-to-card&code='.$link->code, $link->url());
         $this->assertStringStartsWith('data:image/svg+xml;base64,', $link->toArray()['qr']);
         $this->assertNotFalse(simplexml_load_string($link->qr()));
-        $this->assertFalse($this->app->make(Phones::class)->connected($link->phone));
+        $this->assertFalse(CardToCard::connected($link->phone));
 
         $this->postJson('card-to-card/app/pair', ['code' => $link->code, 'public_key' => self::key()[1]])->assertOk()->assertJson(['device' => $link->phone]);
-        $this->assertTrue($this->app->make(Phones::class)->connected($link->phone));
+        $this->assertTrue(CardToCard::connected($link->phone));
         $this->postJson('card-to-card/app/pair', ['code' => $link->code, 'public_key' => self::key()[1]])->assertStatus(422);
     }
 
-    public function test_the_page_of_the_phones_is_only_there_when_the_site_adds_it(): void
+    public function test_the_manager_connects_and_cuts_off_a_phone_with_the_api(): void
     {
-        $this->assertFalse(Route::has('card-to-card.phones.index'));
-        Route::middleware('web')->group(static fn () => Phones::routes('admin/phones'));
+        $this->getJson('admin/phones')->assertNotFound();
+        Route::prefix('admin')->middleware('web')->group(static fn () => CardToCard::routes());
 
-        $this->get('admin/phones')->assertForbidden();
+        $this->getJson('admin/phones')->assertForbidden();
         $this->postJson('admin/phones')->assertForbidden();
+        $this->getJson('admin/phones/1')->assertForbidden();
         $this->deleteJson('admin/phones/1')->assertForbidden();
         $this->assertDatabaseCount('card_to_card_devices', 0);
 
         $this->actingAs(new User);
-        $this->get('admin/phones')->assertOk()->assertSee('هنوز گوشی‌ای وصل نیست');
-        $link = $this->postJson('admin/phones', ['name' => '<b>گوشی</b>'])->assertCreated()->json();
-        $this->assertStringContainsString('no-store', (string) $this->postJson('admin/phones')->headers->get('Cache-Control'));
-        $this->getJson("admin/phones/{$link['phone']}")->assertExactJson(['connected' => false]);
-        $this->postJson('card-to-card/app/pair', ['code' => $link['code'], 'public_key' => self::key()[1]])->assertOk();
-        $this->getJson("admin/phones/{$link['phone']}")->assertExactJson(['connected' => true]);
-        $this->get('admin/phones')->assertSee('<b>گوشی</b>')->assertDontSee('<b>گوشی</b></b>', false)->assertDontSee($link['code']);
-        $this->getJson('admin/phones')->assertJsonPath('phones.0.online', true);
+        $this->getJson('admin/phones')->assertExactJson(['phones' => []]);
+        $answer = $this->postJson('admin/phones', ['name' => ' گوشی '])->assertCreated();
+        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $id = $answer->json('phone');
+        $this->getJson("admin/phones/$id")->assertExactJson(['connected' => false]);
+        $this->postJson('card-to-card/app/pair', ['code' => $answer->json('code'), 'public_key' => self::key()[1]])->assertOk();
+        $this->getJson("admin/phones/$id")->assertExactJson(['connected' => true]);
+        $this->getJson('admin/phones')->assertExactJson(['phones' => [['id' => $id, 'name' => 'گوشی', 'cards' => [], 'last_seen_at' => now()->getTimestamp(), 'online' => true]]]);
 
-        $this->deleteJson("admin/phones/{$link['phone']}")->assertExactJson(['done' => true]);
+        $this->deleteJson("admin/phones/$id")->assertExactJson(['done' => true]);
         $this->getJson('admin/phones')->assertExactJson(['phones' => []]);
     }
 
@@ -198,67 +196,24 @@ final class PhoneTest extends TestCase
         $phone = $this->phone();
         $this->ask($phone, 'leave')->assertJson(['done' => true]);
         $this->ask($phone, 'inbox')->assertStatus(401);
-        self::assertFalse($this->app->make(CardToCard::class)->ready());
+        self::assertFalse(CardToCard::ready());
     }
 
     public function test_the_logo_is_on_the_page_and_in_the_app(): void
     {
         $phone = $this->phone();
-        self::assertSame('', $this->ask($phone, 'sync', ['cards' => ['main']])->json('logo'));
+        self::assertSame('', $this->ask($phone, 'sync', ['cards' => [$this->main]])->json('logo'));
         config(['card-to-card.logo' => 'https://shop.test/logo.png']);
-        self::assertSame('https://shop.test/logo.png', $this->ask($phone, 'sync', ['cards' => ['main']])->json('logo'));
+        self::assertSame('https://shop.test/logo.png', $this->ask($phone, 'sync', ['cards' => [$this->main]])->json('logo'));
         $this->get($this->start()->redirectUrl)->assertSee('src="https://shop.test/logo.png"', false);
-    }
-
-    public function test_a_wrong_card_number_is_an_error(): void
-    {
-        $config = config('card-to-card');
-        $config['cards'] = ['main' => ['number' => '6037991234567890', 'holder' => 'x']];
-        $this->expectException(InvalidArgumentException::class);
-        Settings::fromConfig($config);
-    }
-
-    public function test_the_environment_has_a_card(): void
-    {
-        $set = [
-            'CARD_TO_CARD_CARD' => '6037991234567893', 'CARD_TO_CARD_HOLDER' => 'سارا', 'CARD_TO_CARD_ACCOUNT' => '0101234567001',
-            'CARD_TO_CARD_SHEBA' => self::SHEBA,
-        ];
-        foreach ($set as $name => $value) {
-            $_ENV[$name] = $_SERVER[$name] = $value;
-        }
-        try {
-            $cards = Settings::fromConfig(require __DIR__.'/../config/card-to-card.php')->cards;
-        } finally {
-            foreach (array_keys($set) as $name) {
-                unset($_ENV[$name], $_SERVER[$name]);
-            }
-        }
-        self::assertSame(['main'], array_keys($cards));
-        self::assertSame('0101234567001', $cards['main']->account);
-        self::assertSame(self::SHEBA, $cards['main']->sheba);
     }
 
     public function test_the_page_shows_the_account_and_the_sheba(): void
     {
         $this->phone();
         $this->get($this->start()->redirectUrl)->assertDontSee('<details>', false);
-        config(['card-to-card.cards.main.account' => '0101-234567.001', 'card-to-card.cards.main.sheba' => '11 0620 0000 0012 3456 7890 12']);
+        CardToCard::changeCard($this->main, 'سارا احمدی', 'ملی', '0101-234567.001', '11 0620 0000 0012 3456 7890 12');
         $this->get($this->start()->redirectUrl)->assertSee('data-copy="0101-234567.001"', false)->assertSee('data-copy="'.self::SHEBA.'"', false)
             ->assertSee('شماره حساب و شبا</summary>', false)->assertSee('IR۱۱ ۰۶۲۰');
-    }
-
-    #[DataProvider('wrongAccounts')]
-    public function test_a_wrong_sheba_or_account_is_an_error(string $what, string $number): void
-    {
-        config(["card-to-card.cards.main.$what" => $number]);
-        $this->expectException(InvalidArgumentException::class);
-        Settings::fromConfig(config('card-to-card'));
-    }
-
-    /** @return list<array{string, string}> */
-    public static function wrongAccounts(): array
-    {
-        return [['sheba', 'IR120620000000123456789012'], ['sheba', 'IR1106'], ['account', '12-a']];
     }
 }

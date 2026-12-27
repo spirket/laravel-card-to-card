@@ -5,7 +5,7 @@ use laravel::http::middleware::Throttle;
 use laravel_pardakht::Money;
 
 use crate::config::{Settings, settings};
-use crate::{Card, CardToCardConfig, NAME, pay_page, phone_api};
+use crate::{CardToCardConfig, NAME, pay_page, phone_api};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -18,18 +18,6 @@ impl ServiceProvider for CardToCardServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
         let settings = config.section_mut::<CardToCardConfig>();
-        let read = |name: &str| env.get::<String>(name).unwrap_or_default();
-        let number = read("CARD_TO_CARD_CARD");
-        if !number.is_empty() {
-            settings.cards = vec![Card {
-                id: "main".into(),
-                number,
-                holder: read("CARD_TO_CARD_HOLDER"),
-                bank: read("CARD_TO_CARD_BANK"),
-                account: read("CARD_TO_CARD_ACCOUNT"),
-                sheba: read("CARD_TO_CARD_SHEBA"),
-            }];
-        }
         settings.review_above = env
             .get("CARD_TO_CARD_REVIEW_ABOVE")
             .filter(|tomans| *tomans > 0)
@@ -37,8 +25,10 @@ impl ServiceProvider for CardToCardServiceProvider {
     }
 
     fn register(&self, app: &mut Registrar) {
-        let config = app.config().section::<CardToCardConfig>().clone();
-        let config = config.cleaned(&app.config().app.name);
+        let mut config = app.config().section::<CardToCardConfig>().clone();
+        if config.shop.is_empty() {
+            config.shop.clone_from(&app.config().app.name);
+        }
         let path = format!("/{}", config.path.trim_matches('/'));
         app.instance(Settings(config));
         app.migrations().add(migrations());

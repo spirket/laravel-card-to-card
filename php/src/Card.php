@@ -2,19 +2,45 @@
 
 namespace Negahi\CardToCard;
 
-/** A card that customers pay to. */
-final class Card
+use Illuminate\Contracts\Support\Arrayable;
+use JsonSerializable;
+
+/**
+ * A card that customers pay to.
+ *
+ * @implements Arrayable<string, string>
+ */
+final class Card implements Arrayable, JsonSerializable
 {
     public function __construct(
         public readonly string $id,
         public readonly string $number,
         public readonly string $holder,
         public readonly string $bank,
-        /** The number of the card's account, as it is written in the config, or an empty text. */
+        /** The number of the card's account, as the manager wrote it, or an empty text. */
         public readonly string $account = '',
         /** The account's Sheba (IBAN) with its IR, or an empty text. */
         public readonly string $sheba = '',
     ) {}
+
+    /** @return array{id: string, number: string, holder: string, bank: string, account: string, sheba: string} */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'number' => $this->number,
+            'holder' => $this->holder,
+            'bank' => $this->bank,
+            'account' => $this->account,
+            'sheba' => $this->sheba,
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
+    }
 
     /** A number in groups of four, to read. */
     public static function grouped(string $number): string

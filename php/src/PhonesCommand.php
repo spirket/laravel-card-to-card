@@ -4,7 +4,6 @@ namespace Negahi\CardToCard;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use stdClass;
 
 /** Lists the connected phones, or cuts one off. */
 final class PhonesCommand extends Command
@@ -26,12 +25,12 @@ final class PhonesCommand extends Command
 
             return self::SUCCESS;
         }
-        $this->table(['Id', 'Name', 'Cards', 'Last seen'], $phones->all()->map(static fn (stdClass $phone): array => [
+        $this->table(['Id', 'Name', 'Cards', 'Last seen'], array_map(static fn (Phone $phone): array => [
             $phone->id,
             $phone->name,
-            implode(', ', (array) json_decode($phone->cards, true)),
-            Carbon::createFromTimestamp((int) $phone->last_seen_at)->diffForHumans(),
-        ])->all());
+            implode(', ', $phone->cards),
+            Carbon::createFromTimestamp($phone->lastSeenAt)->diffForHumans(),
+        ], $phones->all()));
 
         return self::SUCCESS;
     }

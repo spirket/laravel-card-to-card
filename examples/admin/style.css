@@ -1,14 +1,15 @@
-/* The style of the manager's two pages, the phones and the cards, which the views of the three languages share. */
+@font-face { font-family: Vazirmatn; src: url("../../resources/fonts/vazirmatn.woff2"); font-weight: 100 900; font-display: swap }
 :root { color-scheme: dark; --night: #0a0b0d; --deep: #15171b; --line: #2c3037; --edge: #666d79; --soft: #a4a9b2; --cream: #f6e3c5; --lamp: #ff9d45; --red: #ff8a75 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body { margin: 0; background: var(--night); color: var(--cream); font: 16px/1.7 Vazirmatn, "Segoe UI", Tahoma, sans-serif }
 main { max-width: 860px; margin: 0 auto; padding: 24px 20px 48px }
 p, h1, h2, ul, ol { margin: 0 }
-h1 { font-size: 18px; line-height: 1.5; overflow-wrap: anywhere }
-h2 { font-size: 22px; line-height: 1.5; text-wrap: balance }
-.shop { display: flex; align-items: center; gap: 12px; margin-bottom: 36px }
-.shop img { flex: none; border-radius: 4px; object-fit: cover; background: var(--cream) }
+
+h1, h2 { font-size: 22px; line-height: 1.5; text-wrap: balance }
+#none { margin: 8px 0 28px }
+#error, #said { margin-top: 16px }
+
 .soft { color: var(--soft) }
 .small { font-size: 14px }
 .digits { direction: ltr; unicode-bidi: isolate; white-space: nowrap }

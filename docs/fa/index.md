@@ -10,7 +10,7 @@
 - [اتصال گوشی به سایت](https://spirket.github.io/laravel-card-to-card/fa/connect/index.md): یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.
 - [گرفتن پرداخت کارت به کارت در لاراول](https://spirket.github.io/laravel-card-to-card/fa/pay/index.md): شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.
 - [هر واریز چطور سفارشش را پیدا می‌کند](https://spirket.github.io/laravel-card-to-card/fa/match/index.md): مبلغ نشان می‌دهد واریز برای کیست. هر جا مبلغ کافی نباشد، شما تصمیم می‌گیرید.
-- [اتصال گوشی از پنل مدیریت](https://spirket.github.io/laravel-card-to-card/fa/panel/index.md): یک صفحه‌ی آماده برای مدیر، یا لینک و کد QR برای صفحه‌ی خودتان.
+- [کارت و گوشی در پنل مدیریت](https://spirket.github.io/laravel-card-to-card/fa/panel/index.md): تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.
 - [کار هر روز با برنامه](https://spirket.github.io/laravel-card-to-card/fa/daily/index.md): کارهایی که به شما نیاز دارند بالای صفحه هستند. بقیه خودشان تأیید می‌شوند.
 - [تنظیمات Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/settings/index.md): همه‌ی متغیرهای پکیج و مقدار پیش‌فرض هر کدام.
 - [امنیت پرداخت‌ها](https://spirket.github.io/laravel-card-to-card/fa/safety/index.md): چه چیزی از گوشی بیرون می‌رود و چه چیزی نه، و با پیامک جعلی یا گوشی گم‌شده چه می‌شود.

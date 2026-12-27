@@ -1,9 +1,11 @@
 use std::fmt;
 
+use serde::Serialize;
+
 /// A card that customers pay to.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Card {
-    /// A short name that never changes, such as `main`.
+    /// It never changes. [`add_card`](crate::add_card) gives it.
     pub id: String,
     /// The number, with or without spaces and dashes.
     pub number: String,

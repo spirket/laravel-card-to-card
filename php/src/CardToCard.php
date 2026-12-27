@@ -15,8 +15,8 @@ use Negahi\Pardakht\Status;
 use stdClass;
 
 /**
- * Gives each payment an amount of its own, and finds the payment of a deposit
- * by that amount.
+ * What the facade CardToCard has. It gives each payment an amount of its own,
+ * and finds the payment of a deposit by that amount.
  */
 final class CardToCard
 {
@@ -38,7 +38,77 @@ final class CardToCard
         private readonly Dispatcher $events,
         public readonly Settings $settings,
         private readonly Cards $cards,
+        private readonly Phones $phones,
     ) {}
+
+    /**
+     * The cards that customers pay to. They are cached for a minute, and a
+     * change here clears the cache.
+     *
+     * @return list<Card>
+     */
+    public function cards(): array
+    {
+        return $this->cards->all();
+    }
+
+    /**
+     * Adds a card, or brings back one that was removed. Customers see it when
+     * the bank's SMS of the card is chosen in the app.
+     *
+     * @throws WrongCard
+     */
+    public function addCard(string $number, string $holder, string $bank = '', string $account = '', string $sheba = ''): Card
+    {
+        return $this->cards->add($number, $holder, $bank, $account, $sheba);
+    }
+
+    /**
+     * Changes what is written of a card. Its number stays, because the phone
+     * knows the card by it: for another number, add another card.
+     *
+     * @return bool false when no card has the id
+     *
+     * @throws WrongCard
+     */
+    public function changeCard(string $id, string $holder, string $bank = '', string $account = '', string $sheba = ''): bool
+    {
+        return $this->cards->change($id, $holder, $bank, $account, $sheba);
+    }
+
+    /** Takes a card away from new payments. A deposit to it still confirms the payment that it was shown for. */
+    public function removeCard(string $id): bool
+    {
+        return $this->cards->remove($id);
+    }
+
+    /** @return list<Phone> the connected phones */
+    public function phones(): array
+    {
+        return $this->phones->all();
+    }
+
+    /**
+     * Makes a link, a QR code, and a code that connect one phone in the next
+     * ten minutes. Whoever has it can confirm payments, so show it only to the
+     * shop's manager.
+     */
+    public function pair(string $name = 'Phone'): PairingLink
+    {
+        return $this->phones->link($name);
+    }
+
+    /** Whether the phone of a link has used it. */
+    public function connected(int $phone): bool
+    {
+        return $this->phones->connected($phone);
+    }
+
+    /** Cuts a phone off, for example a lost one. */
+    public function revoke(int $phone): bool
+    {
+        return $this->phones->revoke($phone);
+    }
 
     /** Whether a card has a connected phone, so that a payment can start. */
     public function ready(): bool
@@ -364,39 +434,26 @@ final class CardToCard
 
         // A phone that was offline may still bring the deposit.
         $heard = [];
-        foreach ($this->devices() as $device) {
-            if ($device->last_seen_at > $row->reserved_until) {
-                $heard = [...$heard, ...$device->cards];
+        foreach ($this->phones() as $phone) {
+            if ($phone->lastSeenAt > $row->reserved_until) {
+                $heard = [...$heard, ...$phone->cards];
             }
         }
 
         return array_diff(self::cardsOf($row), $heard) !== [] && $now <= $row->reserved_until + self::CLAIM;
     }
 
-    /** @return list<Card> the cards that have a phone which spoke lately, in the order of Cards::all() */
+    /** @return list<Card> the cards that have a phone which spoke lately */
     private function connectedCards(): array
     {
-        $since = $this->now() - $this->settings->phoneTimeout;
         $connected = [];
-        foreach ($this->devices() as $device) {
-            if ($device->last_seen_at >= $since) {
-                $connected = [...$connected, ...$device->cards];
+        foreach ($this->phones() as $phone) {
+            if ($phone->online) {
+                $connected = [...$connected, ...$phone->cards];
             }
         }
 
-        return array_values(array_filter($this->cards->all(), static fn (Card $card): bool => in_array($card->id, $connected, true)));
-    }
-
-    /** @return list<stdClass> the paired phones, with their cards as a list */
-    private function devices(): array
-    {
-        return array_values($this->db->table('card_to_card_devices')->whereNotNull('public_key')->whereNull('revoked_at')->get()
-            ->map(static function (stdClass $device): stdClass {
-                $device->cards = (array) json_decode($device->cards, true);
-                $device->last_seen_at = (int) $device->last_seen_at;
-
-                return $device;
-            })->all());
+        return array_values(array_filter($this->cards(), static fn (Card $card): bool => in_array($card->id, $connected, true)));
     }
 
     /** Takes an amount of 1 to max_extra tomans more than the order's, or returns null when none is free. */

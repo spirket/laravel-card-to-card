@@ -1,74 +1,132 @@
-# اتصال گوشی از پنل مدیریت
+# کارت و گوشی در پنل مدیریت
 
-یک صفحه‌ی آماده برای مدیر، یا لینک و کد QR برای صفحه‌ی خودتان.
+تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.
 
-پکیج یک صفحه‌ی آماده دارد که مدیر در آن بدون دستور، گوشی وصل یا قطع می‌کند. آن را پشت دسترسی مدیر بگذارید که اینجا `ManageShop` است:
+مدیر فروشگاه می‌تواند در پنل خودتان کارت اضافه کند و گوشی وصل کند. یا پکیج را در کد خود صدا بزنید، یا API آن را اضافه کنید و فقط صفحه را بنویسید.
+
+
+```go
+card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"})
+
+cards, err := cardtocard.Cards(r)
+changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "سارا احمدی", Bank: "بانک ملت"})
+removed, err := cardtocard.RemoveCard(r, card.ID)
+
+phones, err := cardtocard.Phones(r)
+link, err := cardtocard.Pair(r, "گوشی فروشگاه") // لینک و کد QR
+cut, err := cardtocard.Revoke(r, phones[0].ID)
+```
+
+```rust
+use laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
+
+let card = add_card(Card {
+    number: "6104331234567890".into(),
+    holder: "سارا احمدی".into(),
+    bank: "بانک ملت".into(),
+    ..Default::default()
+})
+.await??;
+
+let list = cards().await?;
+let changed = change_card(Card { bank: "ملت".into(), ..card.clone() }).await??;
+let removed = remove_card(&card.id).await?;
+
+let connected = phones().await?;
+let link = pair("گوشی فروشگاه").await?; // لینک و کد QR
+let cut = revoke(connected[0].id).await?;
+```
+
+```php
+use Negahi\CardToCard\Facades\CardToCard;
+
+$card = CardToCard::addCard('6104331234567890', 'سارا احمدی', 'بانک ملت');
+
+CardToCard::cards();
+CardToCard::changeCard($card->id, 'سارا احمدی', 'بانک ملت');
+CardToCard::removeCard($card->id);
+
+CardToCard::phones();
+CardToCard::pair('گوشی فروشگاه'); // لینک و کد QR
+CardToCard::revoke(CardToCard::phones()[0]->id);
+```
+
+
+کارت تازه خودش در برنامه‌ی گوشی پیدا می‌شود و برنامه پیامک بانکش را می‌خواهد. مشتری‌ها کارت را بعد از آن می‌بینند. کارتی که برداشته شود پرداخت تازه‌ای نمی‌گیرد، ولی واریزی که در راه بوده باز هم تأیید می‌شود. شماره‌ی کارت عوض نمی‌شود. برای شماره‌ی دیگر، کارت تازه اضافه کنید.
+
+کارت‌ها یک دقیقه کش می‌شوند و هر کدام از این تابع‌ها کش را پاک می‌کند. پس خودتان مستقیم در جدول چیزی ننویسید.
+
+شماره کارت یا شبای اشتباه پذیرفته نمی‌شود و خطا می‌گوید کدام فیلد اشتباه است: `*CardError` در Go، `CardError` در Rust و استثنای `WrongCard` در PHP.
+
+## API
+
+یک خط این API را اضافه می‌کند. آن را پشت دسترسی مدیر بگذارید که اینجا `ManageShop` است:
 
 
 ```go
 // routes/web.go
-route.Prefix("/admin/phones").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.PhonesPage)
+cardtocard.Routes(route.Prefix("/admin/card-to-card").Middleware(auth.Authenticate{}, middleware.ManageShop{}))
 ```
 
 ```rust
 // src/routes/web.rs
 route
-    .prefix("/admin/phones")
+    .prefix("/admin/card-to-card")
     .middleware(Authenticate)
     .middleware(ManageShop)
-    .group(laravel_card_to_card::phones_page);
+    .group(laravel_card_to_card::routes);
 ```
 
 ```php
 // routes/web.php
-use Negahi\CardToCard\Phones;
+use Negahi\CardToCard\Facades\CardToCard;
 
-Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('admin/phones'));
+Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->group(fn () => CardToCard::routes());
 ```
 
 
-**هر کس این صفحه را باز کند می‌تواند پرداخت‌ها را تأیید کند.** اگر مشتری‌ها هم در سایت حساب دارند، ورود به حساب به‌تنهایی کافی نیست.
+**هر کس به این API دسترسی داشته باشد تعیین می‌کند پول مشتری‌ها کجا برود و می‌تواند پرداخت‌ها را تأیید کند.** اگر مشتری‌ها هم در سایت حساب دارند، ورود به حساب به‌تنهایی کافی نیست.
 
-<p><img src="https://spirket.github.io/laravel-card-to-card/images/connect-page.webp" alt="صفحه‌ی اتصال با کد QR، آدرس و کد" width="560"></p>
+| درخواست | کارش |
+| --- | --- |
+| `GET /cards` | فهرست `cards`، به شکلی که پایین آمده |
+| `POST /cards` | کارتی با `number`، `holder`، `bank`، `account` و `sheba` اضافه می‌کند و همان را برمی‌گرداند. فقط دو تای اول لازم هستند |
+| `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و `done` برمی‌گرداند |
+| `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد و `done` برمی‌گرداند |
+| `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at` و `online` |
+| `POST /phones` | برای گوشی‌ای با این `name` لینک می‌سازد: `phone`، `qr`، `url`، `address`، `code` و `expires_at` |
+| `GET /phones/1` | با `connected` می‌گوید گوشی وصل شده است یا نه |
+| `DELETE /phones/1` | گوشی را قطع می‌کند و `done` برمی‌گرداند |
 
-## کارت‌ها در پنل
-
-در این صفحه مدیر کارت اضافه می‌کند، تغییر می‌دهد و برمی‌دارد:
+هر کارت به این شکل است:
 
 
-```go
-// routes/web.go
-route.Prefix("/admin/cards").Middleware(auth.Authenticate{}, middleware.ManageShop{}).Group(cardtocard.CardsPage)
+```json
+{
+  "id": "1",
+  "number": "6037991234567893",
+  "holder": "سارا احمدی",
+  "bank": "بانک ملی",
+  "account": "",
+  "sheba": "",
+  "phone": "online"
+}
 ```
 
-```rust
-// src/routes/web.rs
-route
-    .prefix("/admin/cards")
-    .middleware(Authenticate)
-    .middleware(ManageShop)
-    .group(laravel_card_to_card::cards_page);
-```
 
-```php
-// routes/web.php
-use Negahi\CardToCard\Cards;
+مقدار `phone` وقتی مشتری‌ها کارت را می‌بینند `online` است، وقتی گوشی‌اش مدتی خبری نداده `away`، و تا وقتی پیامک بانکش در برنامه انتخاب نشده `none`. برای کارت اشتباه، جواب 422 است با `message`، `field` و `taken`. اگر کارت دیگری همین شماره را داشته باشد `taken` برابر true است. در مسیرهای وب، توکن CSRF را هم در هدر `X-CSRF-TOKEN` بفرستید.
 
-Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Cards::routes('admin/cards'));
-```
+## صفحه‌های نمونه
 
+دو صفحه که با همین API کار می‌کنند در [examples/admin](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin) هستند، به فارسی و بدون هیچ کتابخانه‌ای. آن‌ها را در مرورگر باز کنید تا ببینید چطور کار می‌کنند، بعد کپی کنید یا فقط ایده بگیرید.
 
-**هر کس این صفحه را باز کند تعیین می‌کند پول مشتری‌ها کجا برود.** فقط مدیرهای فروشگاه را راه بدهید.
+<p><img src="https://spirket.github.io/laravel-card-to-card/images/cards-page.webp" alt="صفحه‌ی نمونه‌ی کارت‌ها، با فهرست و فرم کارت تازه" width="560"></p>
 
-<p><img src="https://spirket.github.io/laravel-card-to-card/images/cards-page.webp" alt="صفحه‌ی کارت‌ها، با فهرست و فرم کارت تازه" width="560"></p>
+<p><img src="https://spirket.github.io/laravel-card-to-card/images/connect-page.webp" alt="صفحه‌ی نمونه‌ی اتصال با کد QR، آدرس و کد" width="560"></p>
 
-کارت تازه خودش در برنامه‌ی گوشی پیدا می‌شود و برنامه پیامک بانکش را می‌خواهد. مشتری‌ها کارت را بعد از آن می‌بینند. کارتی که برداشته شود پرداخت تازه‌ای نمی‌گیرد، ولی واریزی که در راه بوده باز هم تأیید می‌شود. کارت‌های `.env` و تنظیمات هم در این فهرست هستند، ولی فقط خودتان می‌توانید آن‌ها را در کد عوض کنید.
+## لینک اتصال گوشی
 
-برای صفحه‌ی خودتان، در Go از `Cards`، `AddCard`، `ChangeCard` و `RemoveCard`، در Rust از `cards`، `add_card`، `change_card` و `remove_card`، و در PHP از `all`، `add`، `change` و `remove` روی `app(Cards::class)` استفاده کنید.
-
-## صفحه‌ی خودتان
-
-لینک اتصال گوشی را خودتان بسازید و هر بخشش را که خواستید نشان دهید:
+هر بخش از لینک اتصال را که خواستید نشان دهید:
 
 
 ```go
@@ -95,7 +153,7 @@ Ok(Json(link).with_header("cache-control", "no-store").into_response()) // هم�
 ```
 
 ```php
-$link = app(Phones::class)->link('گوشی فروشگاه');
+$link = CardToCard::pair('گوشی فروشگاه');
 
 $link->qr();   // کد QR به شکل SVG
 $link->url();  // لینکی که برنامه را روی همان گوشی باز می‌کند
@@ -105,13 +163,13 @@ return response()->json($link)->header('Cache-Control', 'no-store'); // همه�
 ```
 
 
-لینک یک بار و تا ۱۰ دقیقه کار می‌کند. تابع `Connected` در Go، `connected` در Rust و `app(Phones::class)->connected($link->phone)` در PHP می‌گویند که گوشی وصل شده است یا نه.
+لینک یک بار و تا ۱۰ دقیقه کار می‌کند. تابع `Connected` در Go، `connected` در Rust و `CardToCard::connected($link->phone)` در PHP می‌گویند که گوشی وصل شده است یا نه.
 
 ## تغییر ظاهر
 
-نسخه‌ی خودتان از هر صفحه را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید: `pay` برای مشتری، و `phones` و `cards` برای مدیر.
+نسخه‌ی خودتان از صفحه‌ی پرداخت را در `resources/views/vendor/card-to-card` بگذارید تا به جای صفحه‌ی پکیج بیاید.
 
 - **Go:** دستور `laravel vendor:publish card-to-card pay` فایل `pay.html` را کپی می‌کند.
 - **Rust:** فایل `pay.html` را از [صفحه‌های کریت](https://github.com/spirket/laravel-card-to-card/tree/main/rust/views) کپی کنید.
-- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل‌های `pay.blade.php`، `phones.blade.php` و `cards.blade.php` را کپی می‌کند.
+- **PHP:** دستور `php artisan vendor:publish --tag=card-to-card-views` فایل `pay.blade.php` را کپی می‌کند.
 

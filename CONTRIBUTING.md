@@ -4,8 +4,9 @@
 | --- | --- |
 | `*.go`, `views/` | The Go package |
 | `rust/` | The Rust crate |
-| `resources/` | The styles, scripts, and fonts of the pages, for the three languages. The crate has a copy in `rust/resources/`, and a test compares them |
+| `resources/` | The style, script, and fonts of the payment page, for the three languages. The crate has a copy in `rust/resources/`, and a test compares them |
 | `php/` | The Laravel package. Its settings are in `php/config/card-to-card.php` |
+| `examples/admin/` | Sample pages for a manager's panel, which no package has |
 | `tools/docs/` | `build.js`, which makes the site from `README.md` and `README.fa.md`: each `##` heading is a page |
 | `docs/` | The site on GitHub Pages. Only `style.css`, `site.js`, `fonts/`, and `images/` are written by hand |
 

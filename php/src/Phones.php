@@ -4,12 +4,13 @@ namespace Negahi\CardToCard;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Route;
-use Negahi\CardToCard\Http\PhonesController;
 use stdClass;
 
-/** The phones that may tell this site about deposits. */
+/**
+ * The phones that may tell this site about deposits.
+ *
+ * @internal use the facade CardToCard
+ */
 final class Phones
 {
     /** Without the letters and digits that look alike. */
@@ -20,26 +21,7 @@ final class Phones
     /** How far a phone's clock may be from the server's. The app corrects its own after a refusal. */
     private const CLOCK = 300;
 
-    public function __construct(private readonly ConnectionInterface $db) {}
-
-    /**
-     * Adds the page where a manager connects phones and cuts them off, for
-     * example in routes/web.php:
-     *
-     *     Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('admin/phones'));
-     *
-     * Everyone who can open it can confirm payments, so "auth" alone isn't
-     * enough on a site whose customers sign in.
-     */
-    public static function routes(string $path): void
-    {
-        Route::prefix($path)->name('card-to-card.phones.')->group(static function (): void {
-            Route::get('/', [PhonesController::class, 'index'])->name('index');
-            Route::post('/', [PhonesController::class, 'store'])->middleware('throttle:card-to-card-pair')->name('store');
-            Route::get('{phone}', [PhonesController::class, 'show'])->whereNumber('phone')->name('show');
-            Route::delete('{phone}', [PhonesController::class, 'destroy'])->whereNumber('phone')->name('destroy');
-        });
-    }
+    public function __construct(private readonly ConnectionInterface $db, private readonly Settings $settings) {}
 
     /** Makes a link, a QR code, and a code that connect one phone in the next ten minutes. Only the code's hash is stored. */
     public function link(string $name): PairingLink
@@ -127,9 +109,18 @@ final class Phones
             ->update(['revoked_at' => now()->getTimestamp(), 'updated_at' => now()]) === 1;
     }
 
-    /** @return Collection<int, stdClass> */
-    public function all(): Collection
+    /** @return list<Phone> the connected phones */
+    public function all(): array
     {
-        return $this->db->table('card_to_card_devices')->whereNotNull('public_key')->whereNull('revoked_at')->orderBy('id')->get();
+        $since = now()->getTimestamp() - $this->settings->phoneTimeout;
+
+        return array_values($this->db->table('card_to_card_devices')->whereNotNull('public_key')->whereNull('revoked_at')->orderBy('id')->get()
+            ->map(static fn (stdClass $row): Phone => new Phone(
+                (int) $row->id,
+                $row->name,
+                array_values((array) json_decode($row->cards, true)),
+                (int) $row->last_seen_at,
+                (int) $row->last_seen_at >= $since,
+            ))->all());
     }
 }

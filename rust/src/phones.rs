@@ -80,6 +80,19 @@ pub async fn phones() -> laravel::Result<Vec<Phone>> {
         .collect()
 }
 
+/// Writes the phone as the JSON API has it, with the time in Unix seconds.
+impl Serialize for Phone {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut phone = serializer.serialize_struct("Phone", 5)?;
+        phone.serialize_field("id", &self.id)?;
+        phone.serialize_field("name", &self.name)?;
+        phone.serialize_field("cards", &self.cards)?;
+        phone.serialize_field("last_seen_at", &self.last_seen_at.as_second())?;
+        phone.serialize_field("online", &self.online)?;
+        phone.end()
+    }
+}
+
 /// What connects one phone to this site, once, in the next ten minutes. Whoever has it can confirm payments, so show it
 /// only to the shop's manager. Its JSON has everything that a page needs, with the QR code as the address of a picture.
 #[derive(Clone, Debug, PartialEq, Eq)]

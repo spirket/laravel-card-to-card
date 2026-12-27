@@ -14,10 +14,9 @@ Each one has a variable in `.env`:
 | `CARD_TO_CARD_REVIEW_ABOVE` | None | Payments of this many tomans or more always wait for you |
 | `CARD_TO_CARD_CHECK_BALANCE` | `true` | Whether a deposit waits when its balance doesn't follow from the SMS before |
 | `CARD_TO_CARD_PHONE_TIMEOUT` | 60 | After how many silent minutes of the phone the gateway stops |
-| `CARD_TO_CARD_APP_URL` | The guide's page about the app | Where your admin page sends a manager to download the app |
 | `CARD_TO_CARD_PATH` | `card-to-card` | Where the payment page is on your site |
 
-The variables of the cards are in [install](../install/index.md). Patterns for an unusual SMS are set in code: `SMSPatterns` in Go, and `sms_patterns` in Rust and in PHP's `config/card-to-card.php`. That file comes from `php artisan vendor:publish --tag=card-to-card-config`. In Go and Rust, change the settings like this:
+The cards aren't here, because they are [in your database](../install/#cards). Patterns for an unusual SMS are set in code: `SMSPatterns` in Go, and `sms_patterns` in Rust and in PHP's `config/card-to-card.php`. That file comes from `php artisan vendor:publish --tag=card-to-card-config`. In Go and Rust, change the settings like this:
 
 ```go
 // bootstrap/app.go

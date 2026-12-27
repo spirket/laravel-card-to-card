@@ -2,59 +2,78 @@ package cardtocard
 
 import (
 	"context"
-	"slices"
 	"strconv"
-	"strings"
+	"time"
 
+	"go.laravel.com/cache"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 )
 
-// ours is what the IDs of the manager's cards start with.
-const ours = "panel-"
+const (
+	cardsCache = name + ".cards"
+	// cardsCacheLife is short for a server whose cache another one can't
+	// clear, as with the store "memory".
+	cardsCacheLife = time.Minute
+)
 
 type storedCard struct {
 	ID                                   int64
 	Number, Holder, Bank, Account, Sheba string
+	RemovedAt                            *int64
 }
 
 func (c storedCard) card() Card {
-	return Card{ours + strconv.FormatInt(c.ID, 10), c.Number, c.Holder, c.Bank, c.Account, c.Sheba}
+	return Card{strconv.FormatInt(c.ID, 10), c.Number, c.Holder, c.Bank, c.Account, c.Sheba}
 }
 
 func storedCards() *db.Query {
-	return db.Table("card_to_card_cards").Select("id", "number", "holder", "bank", "account", "sheba")
+	return db.Table("card_to_card_cards").Select("id", "number", "holder", "bank", "account", "sheba", "removed_at")
 }
 
-// managerCard returns the card with the ID if the manager has it.
-func managerCard(id string) *db.Query {
-	row, err := strconv.ParseInt(strings.TrimPrefix(id, ours), 10, 64)
-	if err != nil || !changeable(id) {
+// presentCard returns the card with the ID unless it was removed.
+func presentCard(id string) *db.Query {
+	row, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
 		row = 0 // no card has it
 	}
 
 	return storedCards().Where("id", "=", row).WhereNull("removed_at")
 }
 
-// changeable reports whether the manager added the card, and so can change and
-// remove it.
-func changeable(id string) bool { return strings.HasPrefix(id, ours) }
+// cachedCards returns all cards, also the removed ones.
+func cachedCards(ctx context.Context) ([]storedCard, error) {
+	return cache.Remember(ctx, cardsCache, cardsCacheLife, func(ctx context.Context) ([]storedCard, error) {
+		return storedCards().OrderBy("id").Get[storedCard](ctx)
+	})
+}
+
+// forgetCards clears the cache, and again after the commit, because another
+// request may have filled it with the old cards.
+func forgetCards(ctx context.Context) error {
+	forget := func(ctx context.Context) error { return cache.Forget(ctx, cardsCache) }
+	if err := forget(ctx); err != nil {
+		return err
+	}
+
+	return db.AfterCommit(ctx, forget)
+}
 
 // details returns what [ChangeCard] can change of a card.
 func (c Card) details(ctx context.Context) db.Values {
 	return db.Values{"holder": c.Holder, "bank": c.Bank, "account": c.Account, "sheba": c.Sheba, "updated_at": date.Now(ctx)}
 }
 
-// Cards returns the cards that customers pay to: those of the settings, and
-// then those that the manager added.
+// Cards returns the cards that customers pay to. They are cached for a minute,
+// and a change with the functions here clears the cache.
 func Cards(ctx context.Context) ([]Card, error) {
-	rows, err := storedCards().WhereNull("removed_at").OrderBy("id").Get[storedCard](ctx)
+	rows, err := cachedCards(ctx)
 	if err != nil {
 		return nil, err
 	}
-	cards := slices.Clone(from(ctx).config.Cards)
+	cards := []Card{}
 	for _, row := range rows {
-		if !hasNumber(from(ctx).config.Cards, row.Number) {
+		if row.RemovedAt == nil {
 			cards = append(cards, row.card())
 		}
 	}
@@ -62,20 +81,13 @@ func Cards(ctx context.Context) ([]Card, error) {
 	return cards, nil
 }
 
-func hasNumber(cards []Card, number string) bool {
-	return slices.ContainsFunc(cards, func(card Card) bool { return card.Number == number })
-}
-
 // AddCard adds a card, or brings back one that was removed, and returns it with
-// its new ID. Customers see it when the bank's SMS of the card is chosen in the
+// its ID. Customers see it when the bank's SMS of the card is chosen in the
 // app. The error is a [*CardError] when something is wrong with the card.
 func AddCard(ctx context.Context, card Card) (Card, error) {
 	card = card.clean()
 	if err := card.check(); err != nil {
 		return Card{}, err
-	}
-	if hasNumber(from(ctx).config.Cards, card.Number) {
-		return Card{}, &CardError{Field: "number", Taken: true}
 	}
 	same := storedCards().Where("number", "=", card.Number)
 	// The same ID again, because the phone may still have the SMS that was
@@ -96,17 +108,20 @@ func AddCard(ctx context.Context, card Card) (Card, error) {
 			return Card{}, &CardError{Field: "number", Taken: true}
 		}
 	}
+	if err := forgetCards(ctx); err != nil {
+		return Card{}, err
+	}
 	row, err := same.First[storedCard](ctx)
 
 	return row.card(), err
 }
 
 // ChangeCard changes what is written of the card with this ID, and returns
-// false when the manager has no such card. The number stays, because the phone
-// knows the card by it: for another number, add another card. The error is a
+// false when there is no such card. The number stays, because the phone knows
+// the card by it: for another number, add another card. The error is a
 // [*CardError] when something is wrong with the card.
 func ChangeCard(ctx context.Context, card Card) (bool, error) {
-	row, err := first[storedCard](ctx, managerCard(card.ID))
+	row, err := first[storedCard](ctx, presentCard(card.ID))
 	if err != nil || row == nil {
 		return false, err
 	}
@@ -115,34 +130,33 @@ func ChangeCard(ctx context.Context, card Card) (bool, error) {
 	if err := card.check(); err != nil {
 		return false, err
 	}
-	_, err = managerCard(card.ID).Update(ctx, card.details(ctx))
+	if _, err := presentCard(card.ID).Update(ctx, card.details(ctx)); err != nil {
+		return false, err
+	}
 
-	return err == nil, err
+	return true, forgetCards(ctx)
 }
 
-// RemoveCard takes a card of the manager away from new payments, and returns
-// false when there is no such card. A deposit to it still confirms the payment
-// that it was shown for.
+// RemoveCard takes a card away from new payments, and returns false when there
+// is no such card. A deposit to it still confirms the payment that it was shown
+// for.
 func RemoveCard(ctx context.Context, id string) (bool, error) {
-	changed, err := managerCard(id).Update(ctx, db.Values{"removed_at": now(ctx), "updated_at": date.Now(ctx)})
+	changed, err := presentCard(id).Update(ctx, db.Values{"removed_at": now(ctx), "updated_at": date.Now(ctx)})
+	if err != nil {
+		return false, err
+	}
 
-	return changed == 1, err
+	return changed == 1, forgetCards(ctx)
 }
 
 // knownCards returns the IDs of all cards, also of the removed ones, whose
 // deposits may still come.
 func knownCards(ctx context.Context) ([]string, error) {
-	rows, err := db.Table("card_to_card_cards").OrderBy("id").Pluck[int64](ctx, "id")
-	if err != nil {
-		return nil, err
-	}
-	var ids []string
-	for _, card := range from(ctx).config.Cards {
-		ids = append(ids, card.ID)
-	}
-	for _, row := range rows {
-		ids = append(ids, ours+strconv.FormatInt(row, 10))
+	rows, err := cachedCards(ctx)
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = row.card().ID
 	}
 
-	return ids, nil
+	return ids, err
 }

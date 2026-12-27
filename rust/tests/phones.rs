@@ -3,7 +3,8 @@ mod app;
 use std::sync::Arc;
 
 use app::{
-    NOON, TestPhone, User, begin, deposit, new_key, page, pair_with, payable, phone, sha256, site, site_with, status,
+    NOON, TestPhone, User, begin, deposit, id, new_key, page, pair_with, payable, phone, sha256, site, site_with,
+    status,
 };
 use base64::prelude::{BASE64_STANDARD, Engine};
 use laravel::testing::prelude::*;
@@ -14,6 +15,7 @@ use p384::pkcs8::EncodePublicKey;
 
 #[laravel::test(app = site)]
 async fn a_code_pairs_one_phone(app: Application) -> laravel::Result<()> {
+    id("main").await;
     let (_, key) = new_key();
     let link = pair("Shop phone").await?;
     assert_eq!(
@@ -137,7 +139,7 @@ async fn a_wrong_deposit_is_refused(app: Application) {
         ("sender", json!("")),
         ("received_at", json!(NOON + 86400)),
     ] {
-        let mut wrong = deposit(1000);
+        let mut wrong = deposit(1000).await;
         wrong[field] = value;
         phone
             .ask("deposits", json!({ "deposits": [wrong] }))
@@ -159,50 +161,36 @@ async fn the_pair_command_shows_the_address_and_the_code(app: Application) {
 }
 
 #[laravel::test(app = site)]
-async fn the_page_of_the_phones_is_for_a_signed_in_user(app: Application) {
+async fn the_manager_connects_and_cuts_off_a_phone_with_the_api(app: Application) {
     app.get("/admin/phones").await.assert_forbidden();
     app.post("/admin/phones").json(json!({})).await.assert_forbidden();
+    app.get("/admin/phones/1").await.assert_forbidden();
     app.delete("/admin/phones/1").await.assert_forbidden();
     app.assert_database_empty("card_to_card_devices").await;
 
-    let user = User;
-    let get = async |path: &str| app.get(path).acting_as(&user).await;
-    let json = async |path: &str| {
-        app.get(path)
-            .acting_as(&user)
-            .header("accept", "application/json")
-            .await
-    };
-    get("/admin/phones")
-        .await
-        .assert_ok()
-        .assert_see("هنوز گوشی‌ای وصل نیست")
-        .assert_header("x-frame-options", "DENY")
-        .assert_see_html("/admin/phones");
+    let get = async |path: &str| app.get(path).acting_as(&User).await;
+    get("/admin/phones").await.assert_exact_json(json!({ "phones": [] }));
     let link = app
         .post("/admin/phones")
-        .acting_as(&user)
-        .json(json!({ "name": "<b>گوشی</b>" }))
+        .acting_as(&User)
+        .json(json!({ "name": " گوشی " }))
         .await;
     link.assert_created().assert_header("cache-control", "no-store");
     let link = link.json();
     let one = format!("/admin/phones/{}", link["phone"]);
-    json(&one).await.assert_exact_json(json!({ "connected": false }));
+    get(&one).await.assert_exact_json(json!({ "connected": false }));
     pair_with(&app, link["code"].as_str().unwrap(), &new_key().1)
         .await
         .assert_ok();
-    json(&one).await.assert_exact_json(json!({ "connected": true }));
-    get("/admin/phones")
-        .await
-        .assert_see("<b>گوشی</b>")
-        .assert_dont_see_html("<b>گوشی</b></b>")
-        .assert_dont_see(link["code"].as_str().unwrap());
-    json("/admin/phones").await.assert_json_path("phones.0.online", true);
+    get(&one).await.assert_exact_json(json!({ "connected": true }));
+    get("/admin/phones").await.assert_exact_json(json!({
+        "phones": [{ "id": link["phone"], "name": "گوشی", "cards": [], "last_seen_at": NOON, "online": true }],
+    }));
     app.delete(&one)
-        .acting_as(&user)
+        .acting_as(&User)
         .await
         .assert_exact_json(json!({ "done": true }));
-    json("/admin/phones").await.assert_exact_json(json!({ "phones": [] }));
+    get("/admin/phones").await.assert_exact_json(json!({ "phones": [] }));
 }
 
 fn with_a_logo() -> Application {
@@ -304,19 +292,12 @@ async fn a_held_deposit_pays_only_after_the_app_says_that_it_is_for_this_shop(ap
 async fn the_settings_are_checked() {
     for (wrong, name, value) in [
         ("", "CARD_TO_CARD_SHOP", "Shop"),
-        ("is wrong", "CARD_TO_CARD_CARD", "6037991234567890"),
-        ("has no holder", "CARD_TO_CARD_HOLDER", " "),
         ("reserve_for", "CARD_TO_CARD_RESERVE_MINUTES", "5"),
         ("max_extra", "CARD_TO_CARD_MAX_EXTRA", "0"),
     ] {
         let result = Application::configure()
             .for_testing(env!("CARGO_MANIFEST_DIR"))
-            .with_envs([
-                ("DATABASE_URL", "sqlite::memory:"),
-                ("CARD_TO_CARD_CARD", "6037-9912-3456-7893"),
-                ("CARD_TO_CARD_HOLDER", "سارا احمدی"),
-            ])
-            .with_env(name, value)
+            .with_envs([("DATABASE_URL", "sqlite::memory:"), (name, value)])
             .with_providers(|providers| {
                 providers.add(PardakhtServiceProvider::new().gateway(CardToCard));
                 providers.add(CardToCardServiceProvider);

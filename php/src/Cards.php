@@ -2,45 +2,30 @@
 
 namespace Negahi\CardToCard;
 
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\Route;
-use Negahi\CardToCard\Http\CardsController;
+use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\Cache;
 use stdClass;
 
-/** The cards that customers pay to: those of the config, and then those that the manager added. */
+/**
+ * The cards in the database.
+ *
+ * @internal use the facade CardToCard
+ */
 final class Cards
 {
-    /** What the ids of the manager's cards start with. */
-    private const OURS = 'panel-';
+    private const CACHE = 'card-to-card.cards';
 
-    public function __construct(private readonly ConnectionInterface $db, private readonly Settings $settings) {}
+    /** For how many seconds the cards are cached. It is short for a server whose cache another one can't clear. */
+    private const CACHE_LIFE = 60;
 
-    /**
-     * Adds the page where a manager adds cards and removes them, for example
-     * in routes/web.php:
-     *
-     *     Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Cards::routes('admin/cards'));
-     *
-     * Everyone who can open it decides where the customers' money goes, so
-     * "auth" alone isn't enough on a site whose customers sign in.
-     */
-    public static function routes(string $path): void
-    {
-        Route::prefix($path)->name('card-to-card.cards.')->group(static function (): void {
-            Route::get('/', [CardsController::class, 'index'])->name('index');
-            Route::post('/', [CardsController::class, 'store'])->name('store');
-            Route::put('{card}', [CardsController::class, 'update'])->name('update');
-            Route::delete('{card}', [CardsController::class, 'destroy'])->name('destroy');
-        });
-    }
+    public function __construct(private readonly Connection $db) {}
 
     /** @return list<Card> */
     public function all(): array
     {
-        $cards = array_values($this->settings->cards);
-        $numbers = array_map(static fn (Card $card): string => $card->number, $cards);
-        foreach ($this->db->table('card_to_card_cards')->whereNull('removed_at')->orderBy('id')->get() as $row) {
-            if (! in_array($row->number, $numbers, true)) {
+        $cards = [];
+        foreach ($this->rows() as $row) {
+            if (! $row['removed']) {
                 $cards[] = self::card($row);
             }
         }
@@ -48,88 +33,91 @@ final class Cards
         return $cards;
     }
 
-    /** Whether the manager added the card, and so can change and remove it. */
-    public static function changeable(Card $card): bool
+    /** @return list<string> the ids of all cards, also of the removed ones, whose deposits may still come */
+    public function known(): array
     {
-        return self::row($card->id) !== null;
+        return array_column($this->rows(), 'id');
     }
 
-    /**
-     * Adds a card, or brings back one that was removed. Customers see it when
-     * the bank's SMS of the card is chosen in the app.
-     *
-     * @throws WrongCard
-     */
-    public function add(string $number, string $holder, string $bank = '', string $account = '', string $sheba = ''): Card
+    /** @throws WrongCard */
+    public function add(string $number, string $holder, string $bank, string $account, string $sheba): Card
     {
         $card = (new Card('', $number, $holder, $bank, $account, $sheba))->cleaned();
         $card->check();
-        $taken = new WrongCard('number', 'another card has this number', true);
-        foreach ($this->settings->cards as $other) {
-            if ($other->number === $card->number) {
-                throw $taken;
-            }
-        }
         $details = self::details($card) + ['removed_at' => null, 'updated_at' => now()];
         $table = $this->db->table('card_to_card_cards');
         // The same id again, because the phone may still have the SMS that was chosen for it.
         if ((clone $table)->where('number', $card->number)->whereNotNull('removed_at')->update($details) === 0
             && (clone $table)->insertOrIgnore($details + ['number' => $card->number, 'created_at' => now()]) === 0) {
-            throw $taken;
+            throw new WrongCard('number', 'another card has this number', true);
         }
+        $this->changed();
 
-        return self::card($table->where('number', $card->number)->sole());
+        return self::card(self::row($table->where('number', $card->number)->sole()));
     }
 
-    /**
-     * Changes what is written of a card. Its number stays, because the phone
-     * knows the card by it: for another number, add another card.
-     *
-     * @return bool false when the manager has no such card
-     *
-     * @throws WrongCard
-     */
-    public function change(string $id, string $holder, string $bank = '', string $account = '', string $sheba = ''): bool
+    /** @throws WrongCard */
+    public function change(string $id, string $holder, string $bank, string $account, string $sheba): bool
     {
-        $row = $this->db->table('card_to_card_cards')->where('id', self::row($id))->whereNull('removed_at')->first();
-        if ($row === null) {
+        $number = $this->db->table('card_to_card_cards')->where('id', self::key($id))->whereNull('removed_at')->value('number');
+        if ($number === null) {
             return false;
         }
-        $card = (new Card($id, $row->number, $holder, $bank, $account, $sheba))->cleaned();
+        $card = (new Card($id, $number, $holder, $bank, $account, $sheba))->cleaned();
         $card->check();
-        $this->db->table('card_to_card_cards')->where('id', $row->id)->update(self::details($card) + ['updated_at' => now()]);
+        $this->db->table('card_to_card_cards')->where('id', self::key($id))->update(self::details($card) + ['updated_at' => now()]);
+        $this->changed();
 
         return true;
     }
 
-    /** Takes a card away from new payments. A deposit to it still confirms the payment that it was shown for. */
     public function remove(string $id): bool
     {
-        return $this->db->table('card_to_card_cards')->where('id', self::row($id))->whereNull('removed_at')
+        $done = $this->db->table('card_to_card_cards')->where('id', self::key($id))->whereNull('removed_at')
             ->update(['removed_at' => now()->getTimestamp(), 'updated_at' => now()]) === 1;
+        $this->changed();
+
+        return $done;
     }
 
-    /**
-     * @internal
-     *
-     * @return list<string> the ids of all cards, also of the removed ones, whose deposits may still come
-     */
-    public function known(): array
+    /** @return list<array{id: string, number: string, holder: string, bank: string, account: string, sheba: string, removed: bool}> */
+    private function rows(): array
+    {
+        return Cache::remember(self::CACHE, self::CACHE_LIFE, fn (): array => array_values(
+            $this->db->table('card_to_card_cards')->orderBy('id')->get()->map(self::row(...))->all(),
+        ));
+    }
+
+    /** Clears the cache, and again after the commit, because another request may have filled it with the old cards. */
+    private function changed(): void
+    {
+        Cache::forget(self::CACHE);
+        $this->db->afterCommit(static fn (): bool => Cache::forget(self::CACHE));
+    }
+
+    /** @return array{id: string, number: string, holder: string, bank: string, account: string, sheba: string, removed: bool} */
+    private static function row(stdClass $row): array
     {
         return [
-            ...array_map(strval(...), array_keys($this->settings->cards)),
-            ...$this->db->table('card_to_card_cards')->orderBy('id')->pluck('id')->map(static fn (mixed $id): string => self::OURS.$id)->values()->all(),
+            'id' => (string) $row->id,
+            'number' => $row->number,
+            'holder' => $row->holder,
+            'bank' => $row->bank,
+            'account' => $row->account,
+            'sheba' => $row->sheba,
+            'removed' => $row->removed_at !== null,
         ];
     }
 
-    private static function card(stdClass $row): Card
+    /** @param  array{id: string, number: string, holder: string, bank: string, account: string, sheba: string, removed: bool}  $row */
+    private static function card(array $row): Card
     {
-        return new Card(self::OURS.$row->id, $row->number, $row->holder, $row->bank, $row->account, $row->sheba);
+        return new Card($row['id'], $row['number'], $row['holder'], $row['bank'], $row['account'], $row['sheba']);
     }
 
-    private static function row(string $id): ?int
+    private static function key(string $id): ?int
     {
-        return preg_match('/^'.self::OURS.'([1-9]\d{0,17})$/D', $id, $found) === 1 ? (int) $found[1] : null;
+        return preg_match('/^[1-9]\d{0,17}$/D', $id) === 1 ? (int) $id : null;
     }
 
     /** @return array<string, string> */

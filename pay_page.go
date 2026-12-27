@@ -3,7 +3,6 @@ package cardtocard
 import (
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 
 	"go.laravel.com/number"
@@ -140,18 +139,3 @@ func private(response *web.Response) *web.Response {
 var persianDigits = strings.NewReplacer("0", "۰", "1", "۱", "2", "۲", "3", "۳", "4", "۴", "5", "۵", "6", "۶", "7", "۷", "8", "۸", "9", "۹", ",", "٬")
 
 func persian(text string) string { return persianDigits.Replace(text) }
-
-// ago returns how long ago a phone spoke, in Persian.
-func ago(seconds int64) string {
-	minutes := max(0, seconds) / 60
-	switch {
-	case minutes < 1:
-		return "همین حالا"
-	case minutes < 60:
-		return persian(strconv.FormatInt(minutes, 10)) + " دقیقه پیش"
-	case minutes < 1440:
-		return persian(strconv.FormatInt(minutes/60, 10)) + " ساعت پیش"
-	}
-
-	return persian(strconv.FormatInt(minutes/1440, 10)) + " روز پیش"
-}

@@ -1,6 +1,6 @@
 # Install the package in Laravel for PHP, Go, or Rust
 
-Add the gateway to your application, and write your card.
+Add the gateway to your application, and your card with a seeder.
 
 It is a gateway named `card-to-card` for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so your code is the same as for Zarinpal or a bank.
 
@@ -46,69 +46,95 @@ Application::configure().with_providers(|providers| {
 
 It works with Laravel Go 0.5 or later, Laravel Rust 0.6 or later, and Laravel 10 to 13 with PHP 8.1 or later.
 
-Write your card in `.env`:
+## Your card
 
-```ini
-CARD_TO_CARD_CARD=6037991234567893
-CARD_TO_CARD_HOLDER="سارا احمدی"
-CARD_TO_CARD_BANK="بانک ملی"
-CARD_TO_CARD_LOGO=https://shop.example/logo.png
-```
-
-The logo is optional. Then [install the app](../app/index.md) on the phone that gets the bank's SMS, and [connect it](../connect/index.md). Until then the gateway takes no payment.
-
-## More than one card
-
-`.env` has one card. For more, the manager can add them [in your admin panel](../panel/#panel-cards), as many as the shop has and without a change in the code. Then you need no card in `.env`.
-
-Or write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in `.env`:
+The cards are in your database. Write a seeder for the first one:
 
 ```go
-// bootstrap/app.go
-cards := cardtocard.New(func(config *cardtocard.Config) {
-	config.Cards = []cardtocard.Card{
-		{ID: "melli", Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"},
-		{ID: "mellat", Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"},
+// database/seeders/cards.go, with {Name: "cards", Run: cards} in the list of seeders.go
+func cards(ctx context.Context) error {
+	have, err := cardtocard.Cards(ctx)
+	if err != nil || len(have) > 0 {
+		return err
 	}
-})
+	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"})
+
+	return err
+}
 ```
 
 ```rust
-// src/app.rs
-.with_config(|config, _env| {
-    config.section_mut::<CardToCardConfig>().cards = [
-        ("melli", "6037991234567893", "بانک ملی"),
-        ("mellat", "6104331234567890", "بانک ملت"),
-    ]
-    .map(|(id, number, bank)| Card {
-        id: id.into(),
-        number: number.into(),
-        holder: "سارا احمدی".into(),
-        bank: bank.into(),
-        ..Default::default()
-    })
-    .into();
-})
+// database/seeders/cards.rs, with "mod cards;" in mod.rs
+use laravel::db::seeder;
+use laravel_card_to_card::Card;
+
+#[seeder]
+pub async fn cards() -> laravel::Result<()> {
+    if laravel_card_to_card::cards().await?.is_empty() {
+        laravel_card_to_card::add_card(Card {
+            number: "6037991234567893".into(),
+            holder: "سارا احمدی".into(),
+            bank: "بانک ملی".into(),
+            ..Default::default()
+        })
+        .await??;
+    }
+
+    Ok(())
+}
 ```
 
 ```php
-// config/card-to-card.php
-'cards' => [
-    'melli' => ['number' => '6037991234567893', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملی'],
-    'mellat' => ['number' => '6104331234567890', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملت'],
-],
+// database/seeders/CardSeeder.php
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Negahi\CardToCard\Facades\CardToCard;
+
+class CardSeeder extends Seeder
+{
+    public function run(): void
+    {
+        if (CardToCard::cards() === []) {
+            CardToCard::addCard('6037991234567893', 'سارا احمدی', 'بانک ملی');
+        }
+    }
+}
 ```
 
-In PHP, `php artisan vendor:publish --tag=card-to-card-config` makes the file first. The customer chooses among the cards whose phone is connected.
+```shell
+laravel db:seed cards
+```
+
+```shell
+php artisan db:seed --class=CardSeeder
+```
+
+It does nothing when there are cards already, so it never undoes what you change later. For more than one card, add each of them there. The customer chooses among the cards whose phone is connected.
+
+Then [install the app](../app/index.md) on the phone that gets the bank's SMS, and [connect it](../connect/index.md). Until then the gateway takes no payment.
 
 ## Account number and Sheba
 
-Some customers would rather transfer to an account. Both are optional:
+Some customers would rather transfer to an account. A card can have both, or neither:
 
-```ini
-CARD_TO_CARD_ACCOUNT=0101234567001
-CARD_TO_CARD_SHEBA=IR110620000000123456789012
+```go
+cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Account: "0101234567001", Sheba: "IR110620000000123456789012"}
 ```
 
-In a list, each card can have its own `account` and `sheba` (`Account` and `Sheba` in Go). The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
+```rust
+Card {
+    number: "6037991234567893".into(),
+    holder: "سارا احمدی".into(),
+    account: "0101234567001".into(),
+    sheba: "IR110620000000123456789012".into(),
+    ..Default::default()
+}
+```
+
+```php
+CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234567001', sheba: 'IR110620000000123456789012');
+```
+
+The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
 

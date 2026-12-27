@@ -4,17 +4,10 @@ use laravel::config::Section;
 use laravel::time::ExactDuration;
 use laravel_pardakht::Money;
 
-use crate::Card;
-
 /// The package's settings, which [`CardToCardServiceProvider`](crate::CardToCardServiceProvider) reads from the
 /// environment. To set them in code, change the section in the application's `with_config`.
 #[derive(Clone, Debug, PartialEq, Section)]
 pub struct CardToCardConfig {
-    /// The cards that customers pay to. With several, the customer chooses among those whose phone is connected.
-    /// `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, `CARD_TO_CARD_BANK`, `CARD_TO_CARD_ACCOUNT`, and `CARD_TO_CARD_SHEBA`
-    /// set one, whose id is `main`. [`cards`](crate::cards()) has the manager's too.
-    #[section(default = Vec::new())]
-    pub cards: Vec<Card>,
     /// The name that the payment page and the app show. Without it, `APP_NAME`.
     #[env("CARD_TO_CARD_SHOP", default = "")]
     pub shop: String,
@@ -46,38 +39,14 @@ pub struct CardToCardConfig {
     /// Latin and without separators when they are tried.
     #[section(default = Vec::new())]
     pub sms_patterns: Vec<String>,
-    /// Where a manager downloads the app. An empty one shows no link.
-    #[env(
-        "CARD_TO_CARD_APP_URL",
-        default = "https://spirket.github.io/laravel-card-to-card/fa/app/"
-    )]
-    pub app_url: String,
     /// Where the payment page and the app's requests are.
     #[env("CARD_TO_CARD_PATH", default = "card-to-card")]
     pub path: String,
 }
 
 impl CardToCardConfig {
-    /// Removes what people write between the digits, and names the shop.
-    pub(crate) fn cleaned(mut self, app_name: &str) -> Self {
-        self.cards = self.cards.into_iter().map(Card::cleaned).collect();
-        if self.shop.is_empty() {
-            app_name.clone_into(&mut self.shop);
-        }
-
-        self
-    }
-
-    /// Finds what is wrong, before a customer pays to a wrong card.
+    /// Finds what is wrong, before a customer finds it.
     pub(crate) fn check(&self) -> Result<(), String> {
-        for (place, card) in self.cards.iter().enumerate() {
-            let id = &card.id;
-            if id.is_empty() || self.cards[..place].iter().any(|card| card.id == *id) {
-                return Err(format!("each card needs an id of its own, and `{id}` isn't one"));
-            }
-            card.check()
-                .map_err(|wrong| format!("in the card `{id}` of the settings: {wrong}"))?;
-        }
         if self.pay_for.as_secs() < 60 || self.reserve_for < self.pay_for {
             return Err("reserve_for must not be less than pay_for, which must be at least a minute".into());
         }

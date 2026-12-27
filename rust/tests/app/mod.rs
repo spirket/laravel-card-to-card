@@ -11,7 +11,7 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel_card_to_card::{
-    Card, CardToCard, CardToCardConfig, CardToCardServiceProvider, cards_page, pair, phones_page,
+    Card, CardToCard, CardToCardConfig, CardToCardServiceProvider, add_card, cards, pair, routes,
 };
 use laravel_pardakht::{Callback, Code, Money, Order, PardakhtServiceProvider, Payment, start, verify};
 use p256::ecdsa::signature::Signer;
@@ -93,20 +93,7 @@ pub fn configure(change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static)
             providers.add(CardToCardServiceProvider);
         })
         .with_config(move |config, _| {
-            let config = config.section_mut::<CardToCardConfig>();
-            config.cards = [
-                ("main", "6037-9912-3456-7893", "ملی"),
-                ("second", "6104331234567890", "ملت"),
-            ]
-            .map(|(id, number, bank)| Card {
-                id: id.into(),
-                number: number.into(),
-                holder: "سارا احمدی".into(),
-                bank: bank.into(),
-                ..Card::default()
-            })
-            .into();
-            change(config);
+            change(config.section_mut::<CardToCardConfig>());
         })
         .with_services(|app| {
             app.instance(Users);
@@ -116,8 +103,7 @@ pub fn configure(change: impl Fn(&mut CardToCardConfig) + Send + Sync + 'static)
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
-                route.prefix("/admin/phones").group(phones_page);
-                route.prefix("/admin/cards").group(cards_page);
+                route.prefix("/admin").group(routes);
             });
         })
         .refresh_database()
@@ -140,6 +126,33 @@ pub async fn pair_with(app: &Application, code: &str, key: &str) -> TestResponse
         .await
 }
 
+pub async fn add(number: &str, holder: &str) -> String {
+    let card = Card {
+        number: number.into(),
+        holder: holder.into(),
+        ..Card::default()
+    };
+
+    add_card(card).await.unwrap().unwrap().id
+}
+
+/// The id of the card `main` or `second`, which the first use adds. Any other text is an id itself.
+pub async fn id(card: &str) -> String {
+    const NUMBERS: [&str; 2] = ["6037-9912-3456-7893", "6104331234567890"];
+    let place = match card {
+        "main" => 0,
+        "second" => 1,
+        id => return id.into(),
+    };
+    if cards().await.unwrap().is_empty() {
+        for number in NUMBERS {
+            add(number, "سارا احمدی").await;
+        }
+    }
+
+    cards().await.unwrap()[place].id.clone()
+}
+
 /// A connected phone with its key.
 #[derive(Clone)]
 pub struct TestPhone {
@@ -150,6 +163,7 @@ pub struct TestPhone {
 
 /// Pairs a phone that gets the SMS of the cards.
 pub async fn phone(app: &Arc<Application>, cards: &[&str]) -> TestPhone {
+    id("main").await;
     let (key, public) = new_key();
     let paired = pair_with(app, &pair("test").await.unwrap().code, &public).await;
     paired.assert_ok();
@@ -165,7 +179,11 @@ pub async fn phone(app: &Arc<Application>, cards: &[&str]) -> TestPhone {
 
 impl TestPhone {
     pub async fn sync(&self, cards: &[&str]) {
-        self.ask("sync", json!({ "cards": cards })).await.assert_ok();
+        let mut ids = Vec::new();
+        for card in cards {
+            ids.push(id(card).await);
+        }
+        self.ask("sync", json!({ "cards": ids })).await.assert_ok();
     }
 
     pub async fn ask(&self, action: &str, body: Value) -> TestResponse {
@@ -189,10 +207,11 @@ impl TestPhone {
 
     /// Tells the site about one deposit, and returns what became of it.
     pub async fn deposit(&self, rials: i64, with: Value) -> String {
-        let mut deposit = deposit(rials);
+        let mut deposit = deposit(rials).await;
         for (name, value) in with.as_object().into_iter().flatten() {
             deposit[name] = value.clone();
         }
+        deposit["card"] = id(deposit["card"].as_str().unwrap()).await.into();
         let answer = self.ask("deposits", json!({ "deposits": [deposit] })).await;
         answer.assert_ok();
 
@@ -214,9 +233,9 @@ impl TestPhone {
     }
 }
 
-pub fn deposit(rials: i64) -> Value {
+pub async fn deposit(rials: i64) -> Value {
     json!({
-        "sms_id": sha256(&random()), "card": "main", "sender": "+989830009417", "amount": rials,
+        "sms_id": sha256(&random()), "card": id("main").await, "sender": "+989830009417", "amount": rials,
         "balance_follows": true, "received_at": now(),
     })
 }

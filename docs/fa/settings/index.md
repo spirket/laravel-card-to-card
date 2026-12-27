@@ -14,10 +14,9 @@
 | `CARD_TO_CARD_REVIEW_ABOVE` | ندارد | پرداخت از این مبلغ به بالا همیشه منتظر شما می‌ماند، به تومان |
 | `CARD_TO_CARD_CHECK_BALANCE` | `true` | واریزی که موجودی‌اش با پیامک قبلی نمی‌خواند منتظر بماند یا نه |
 | `CARD_TO_CARD_PHONE_TIMEOUT` | 60 | بعد از چند دقیقه بی‌خبری از گوشی، درگاه پرداخت تازه نمی‌گیرد |
-| `CARD_TO_CARD_APP_URL` | صفحه‌ی برنامه در همین راهنما | لینک دانلود برنامه در صفحه‌ی مدیر |
 | `CARD_TO_CARD_PATH` | `card-to-card` | آدرس صفحه‌ی پرداخت در سایت شما |
 
-متغیرهای کارت‌ها در صفحه‌ی [نصب](../install/index.md) هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: `SMSPatterns` در Go، و `sms_patterns` در Rust و در `config/card-to-card.php`. این فایل را در PHP دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:
+کارت‌ها اینجا نیستند، چون [در دیتابیس شما](../install/#cards) هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: `SMSPatterns` در Go، و `sms_patterns` در Rust و در `config/card-to-card.php`. این فایل را در PHP دستور `php artisan vendor:publish --tag=card-to-card-config` می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:
 
 
 ```go

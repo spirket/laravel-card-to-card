@@ -4,6 +4,7 @@ import (
 	"crypto/elliptic"
 	"encoding/json"
 	"encoding/xml"
+	"maps"
 	"os"
 	"strings"
 	"testing"
@@ -118,7 +119,7 @@ func TestAWrongDepositIsRefused(t *testing.T) {
 		"from the future":                  {"received_at": noon.Unix() + 86400},
 		"an amount in text that isn't one": {"amount": "many"},
 	} {
-		body := map[string]any{"sms_id": smsID("a"), "card": "main", "sender": "bank", "amount": 1000, "balance_follows": nil, "received_at": noon.Unix()}
+		body := map[string]any{"sms_id": smsID("a"), "card": s.main, "sender": "bank", "amount": 1000, "balance_follows": nil, "received_at": noon.Unix()}
 		for key, value := range with {
 			body[key] = value
 		}
@@ -135,17 +136,17 @@ func TestThePairCommandShowsTheAddressAndTheCode(t *testing.T) {
 	s.AssertDatabaseHas("card_to_card_devices", db.Values{"name": "Shop phone"})
 }
 
-func TestThePageOfThePhonesIsForASignedInUser(t *testing.T) {
+func TestTheManagerConnectsAndCutsOffAPhoneWithTheAPI(t *testing.T) {
 	s := newSite(t, nil)
-	s.Get("/admin/phones").AssertForbidden()
+	s.GetJSON("/admin/phones").AssertForbidden()
 	s.PostJSON("/admin/phones", nil).AssertForbidden()
+	s.GetJSON("/admin/phones/1").AssertForbidden()
 	s.DeleteJSON("/admin/phones/1").AssertForbidden()
 	s.AssertDatabaseEmpty("card_to_card_devices")
 
 	c := s.ActingAs(&manager{ID: 1})
-	c.Get("/admin/phones").AssertOK().AssertSee("هنوز گوشی‌ای وصل نیست").AssertHeader("X-Frame-Options", "DENY").
-		AssertSeeHTML(`base: "/admin/phones"`)
-	link := c.PostJSON("/admin/phones", map[string]string{"name": "<b>گوشی</b>"}).AssertCreated().AssertHeader("Cache-Control", "no-store").
+	c.GetJSON("/admin/phones").AssertExactJSON(map[string]any{"phones": []any{}})
+	link := c.PostJSON("/admin/phones", map[string]string{"name": " گوشی "}).AssertCreated().AssertHeader("Cache-Control", "no-store").
 		JSON[struct {
 		Phone int64  `json:"phone"`
 		Code  string `json:"code"`
@@ -155,8 +156,9 @@ func TestThePageOfThePhonesIsForASignedInUser(t *testing.T) {
 	_, key := newKey(t, elliptic.P256())
 	s.pair(link.Code, key, 200)
 	c.GetJSON(one).AssertExactJSON(map[string]bool{"connected": true})
-	c.Get("/admin/phones").AssertSee("<b>گوشی</b>").AssertDontSeeHTML("<b>گوشی</b></b>").AssertDontSee(link.Code)
-	c.GetJSON("/admin/phones").AssertJSONPath("phones.0.online", true)
+	c.GetJSON("/admin/phones").AssertExactJSON(map[string]any{"phones": []any{
+		map[string]any{"id": link.Phone, "name": "گوشی", "cards": []string{}, "last_seen_at": noon.Unix(), "online": true},
+	}})
 	c.DeleteJSON(one).AssertExactJSON(map[string]bool{"done": true})
 	c.GetJSON("/admin/phones").AssertExactJSON(map[string]any{"phones": []any{}})
 }
@@ -227,20 +229,13 @@ func TestAHeldDepositPaysOnlyAfterTheAppSaysThatItIsForThisShop(t *testing.T) {
 }
 
 func TestTheSettingsAreChecked(t *testing.T) {
-	good := map[string]string{"CARD_TO_CARD_CARD": "6037-9912-3456-7893", "CARD_TO_CARD_HOLDER": "سارا احمدی"}
 	for name, wrong := range map[string]map[string]string{
-		"":              {},
-		"is wrong":      {"CARD_TO_CARD_CARD": "6037991234567890"},
-		"has no holder": {"CARD_TO_CARD_HOLDER": " "},
-		"ReserveFor":    {"CARD_TO_CARD_RESERVE_MINUTES": "5"},
-		"MaxExtra":      {"CARD_TO_CARD_MAX_EXTRA": "0"},
+		"":           {},
+		"ReserveFor": {"CARD_TO_CARD_RESERVE_MINUTES": "5"},
+		"MaxExtra":   {"CARD_TO_CARD_MAX_EXTRA": "0"},
 	} {
 		vars := map[string]string{"APP_KEY": "base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=", "DATABASE_URL": "sqlite://:memory:"}
-		for _, set := range []map[string]string{good, wrong} {
-			for key, value := range set {
-				vars[key] = value
-			}
-		}
+		maps.Copy(vars, wrong)
 		cards := cardtocard.New()
 		_, err := laravel.New(laravel.Options{Env: config.NewEnv(vars), Packages: []laravel.Package{pardakht.New(cards), cards}, Drivers: []db.Driver{sqlite.Driver}})
 		if name == "" && err != nil || name != "" && (err == nil || !strings.Contains(err.Error(), name)) {
@@ -249,21 +244,19 @@ func TestTheSettingsAreChecked(t *testing.T) {
 	}
 }
 
-// The views of the languages are written apart, and the rest of the pages is
+// The views of the languages are written apart, and the rest of the page is
 // shared. This finds a sentence that was changed in one of them only.
-func TestTheViewsSayTheSameAsInPHP(t *testing.T) {
-	for _, page := range []string{"pay", "phones", "cards"} {
-		ours, err := os.ReadFile("views/" + page + ".html")
-		if err != nil {
-			t.Fatal(err)
-		}
-		theirs, err := os.ReadFile("php/resources/views/" + page + ".blade.php")
-		if err != nil {
-			t.Fatal(err)
-		}
-		html := string(theirs[strings.Index(string(theirs), "<!DOCTYPE"):])
-		want(t, strings.Join(persianWords(string(ours)), " "), strings.Join(persianWords(html), " "))
+func TestTheViewSaysTheSameAsInPHP(t *testing.T) {
+	ours, err := os.ReadFile("views/pay.html")
+	if err != nil {
+		t.Fatal(err)
 	}
+	theirs, err := os.ReadFile("php/resources/views/pay.blade.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(theirs[strings.Index(string(theirs), "<!DOCTYPE"):])
+	want(t, strings.Join(persianWords(string(ours)), " "), strings.Join(persianWords(html), " "))
 }
 
 func persianWords(text string) []string {

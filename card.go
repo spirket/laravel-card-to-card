@@ -9,26 +9,26 @@ import (
 
 // Card is a card that customers pay to.
 type Card struct {
-	// ID is a short name that never changes, such as main.
-	ID     string
-	Number string
+	// ID never changes. [AddCard] gives it.
+	ID     string `json:"id"`
+	Number string `json:"number"`
 	// Holder is whose card it is. Customers compare it with what their bank
 	// shows.
-	Holder string
-	Bank   string
+	Holder string `json:"holder"`
+	Bank   string `json:"bank"`
 	// Account is the number of the card's account, for customers who would
 	// rather transfer to it. The page shows it as it is written here.
-	Account string
+	Account string `json:"account"`
 	// Sheba is the account's Sheba (IBAN), with or without the IR.
-	Sheba string
+	Sheba string `json:"sheba"`
 }
 
 // CardError tells what is wrong with a card.
 type CardError struct {
 	// Field is number, holder, bank, account, or sheba.
-	Field string `json:"field"`
+	Field string
 	// Taken tells that the number is right, but another card has it.
-	Taken bool `json:"taken"`
+	Taken bool
 }
 
 func (e *CardError) Error() string {

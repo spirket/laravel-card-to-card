@@ -62,24 +62,24 @@ func TestAnAmountIsNotARoundNumber(t *testing.T) {
 
 func TestTheCustomerPaysToAnyOfTheCards(t *testing.T) {
 	s := newSite(t, nil)
-	p := s.phone("main", "second")
+	p := s.phone(s.main, s.second)
 	payment := s.start(250_000)
 
 	s.Get(path(payment.RedirectURL)).AssertOK().AssertSeeHTML(`data-copy="6037991234567893"`).AssertSeeHTML(`data-copy="6104331234567890"`)
 	want(t, len(p.inbox().Waiting[0].Cards), 2)
-	want(t, p.deposit(payable(payment), map[string]any{"card": "second"}), "matched")
-	s.AssertDatabaseHas("card_to_card_payments", map[string]any{"token": payment.Token, "card": "second"})
+	want(t, p.deposit(payable(payment), map[string]any{"card": s.second}), "matched")
+	s.AssertDatabaseHas("card_to_card_payments", map[string]any{"token": payment.Token, "card": s.second})
 }
 
 func TestOnlyTheCardsOfAConnectedPhoneAreShown(t *testing.T) {
 	s := newSite(t, nil)
-	s.phone("second")
+	s.phone(s.second)
 	s.Get(path(s.start(250_000).RedirectURL)).AssertOK().AssertSeeHTML(`data-copy="6104331234567890"`).AssertDontSeeHTML("6037991234567893")
 }
 
 func TestAnAmountIsForOnePaymentOnAllTheCards(t *testing.T) {
 	s := newSite(t, extra(1))
-	s.phone("main", "second")
+	s.phone(s.main, s.second)
 	s.start(250_000)
 	_, err := s.order(250_000, "other")
 	s.wantCode(err, pardakht.TooManyRequests)
@@ -87,13 +87,13 @@ func TestAnAmountIsForOnePaymentOnAllTheCards(t *testing.T) {
 
 func TestAPaymentIsNotUnpaidUntilThePhonesOfAllItsCardsWereHeard(t *testing.T) {
 	s := newSite(t, nil)
-	first, second := s.phone("main"), s.phone("second")
+	first, second := s.phone(s.main), s.phone(s.second)
 	payment := s.start(250_000)
 	s.Travel(20 * time.Minute)
 
-	first.ask("sync", map[string]any{"cards": []string{"main"}})
+	first.ask("sync", map[string]any{"cards": []string{s.main}})
 	s.expect(payment, pardakht.InProgress)
-	second.ask("sync", map[string]any{"cards": []string{"second"}})
+	second.ask("sync", map[string]any{"cards": []string{s.second}})
 	s.expect(payment, pardakht.NotPaid)
 }
 
@@ -188,7 +188,7 @@ func TestABalanceThatDoesNotFollowWaitsForAPerson(t *testing.T) {
 	payment := s.start(250_000)
 	want(t, p.deposit(payable(payment), map[string]any{"balance_follows": false}), "review")
 	s.Travel(2 * time.Hour)
-	p.ask("sync", map[string]any{"cards": []string{"main"}})
+	p.ask("sync", map[string]any{"cards": []string{s.main}})
 	// The money may be there, so the payment has not failed.
 	s.expect(payment, pardakht.InProgress)
 	list := p.inbox()
@@ -224,9 +224,9 @@ func TestADepositBeforeThePaymentOrToAnotherCardDoesNotCount(t *testing.T) {
 	s := newSite(t, nil)
 	p := s.phone()
 	payment := s.start(250_000)
-	p.ask("sync", map[string]any{"cards": []string{"main", "second"}}) // the page didn't show the second card
+	p.ask("sync", map[string]any{"cards": []string{s.main, s.second}}) // the page didn't show the second card
 	want(t, p.deposit(payable(payment), map[string]any{"received_at": noon.Unix() - 120}), "unmatched")
-	want(t, p.deposit(payable(payment), map[string]any{"card": "second"}), "unmatched")
+	want(t, p.deposit(payable(payment), map[string]any{"card": s.second}), "unmatched")
 	want(t, p.deposit(payable(payment)-10, nil), "unmatched")
 }
 
@@ -236,7 +236,7 @@ func TestAnUnpaidPaymentFailsOnlyAfterThePhoneSpokeAgain(t *testing.T) {
 	payment := s.start(250_000)
 	s.Travel(16 * time.Minute)
 	s.expect(payment, pardakht.InProgress)
-	p.ask("sync", map[string]any{"cards": []string{"main"}})
+	p.ask("sync", map[string]any{"cards": []string{s.main}})
 	payment = s.expect(payment, pardakht.NotPaid)
 	want(t, payment.Status, pardakht.StatusFailed)
 

@@ -15,9 +15,6 @@ fn the_copies_are_the_same() {
         "LICENSE",
         "resources/pay.css",
         "resources/pay.js",
-        "resources/phones.css",
-        "resources/phones.js",
-        "resources/cards.js",
         "resources/fonts/lalezar.woff2",
         "resources/fonts/vazirmatn.woff2",
         "resources/fonts/OFL.txt",
@@ -26,9 +23,9 @@ fn the_copies_are_the_same() {
     }
 }
 
-/// The views of the languages are written apart. This finds a sentence that was changed in one of them only.
+/// The view of each language is written apart. This finds a sentence that was changed in one of them only.
 #[test]
-fn the_views_say_the_same_as_in_php() {
+fn the_view_says_the_same_as_in_php() {
     let words = |file: &str| {
         let text = String::from_utf8(read(file)).unwrap();
         let start = text.find("<!DOCTYPE").unwrap();
@@ -40,10 +37,5 @@ fn the_views_say_the_same_as_in_php() {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    for page in ["pay", "phones", "cards"] {
-        assert_eq!(
-            words(&format!("views/{page}.html")),
-            words(&format!("../php/resources/views/{page}.blade.php"))
-        );
-    }
+    assert_eq!(words("views/pay.html"), words("../php/resources/views/pay.blade.php"));
 }

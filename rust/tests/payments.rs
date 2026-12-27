@@ -3,10 +3,10 @@ mod app;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use app::{NOON, begin, order, page, payable, phone, sha256, site, site_with, verified, verified_with};
+use app::{NOON, begin, id, order, page, payable, phone, sha256, site, site_with, verified, verified_with};
 use laravel::event::{self, Event};
 use laravel::testing::prelude::*;
-use laravel_card_to_card::{CardToCardConfig, CardToCardServiceProvider, DepositNeedsReview, PaymentConfirmed};
+use laravel_card_to_card::{Card, DepositNeedsReview, PaymentConfirmed, change_card};
 use laravel_pardakht::{Callback, Code, Money, Status, available, verify};
 
 fn extra(tomans: i64) -> Application {
@@ -89,14 +89,17 @@ async fn the_customer_pays_to_any_of_the_cards(app: Application) {
         .assert_ok()
         .assert_see_html(r#"data-copy="6037991234567893""#)
         .assert_see_html(r#"data-copy="6104331234567890""#);
-    assert_eq!(phone.inbox().await["waiting"][0]["cards"], json!(["main", "second"]));
+    assert_eq!(
+        phone.inbox().await["waiting"][0]["cards"],
+        json!([id("main").await, id("second").await])
+    );
     assert_eq!(
         phone.deposit(payable(&payment), json!({ "card": "second" })).await,
         "matched"
     );
     app.assert_database_has(
         "card_to_card_payments",
-        json!({ "token": payment.token, "card": "second" }),
+        json!({ "token": payment.token, "card": id("second").await }),
     )
     .await;
 }
@@ -369,42 +372,22 @@ async fn an_id_is_used_once(app: Application) {
 
 const SHEBA: &str = "IR110620000000123456789012";
 
-#[test]
-fn the_environment_has_a_card() {
-    Application::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_envs([
-            ("DATABASE_URL", "sqlite::memory:"),
-            ("CARD_TO_CARD_CARD", "6037991234567893"),
-            ("CARD_TO_CARD_HOLDER", "سارا"),
-            ("CARD_TO_CARD_ACCOUNT", "0101234567001"),
-            ("CARD_TO_CARD_SHEBA", SHEBA),
-        ])
-        .with_providers(|providers| {
-            providers.add(CardToCardServiceProvider);
-        })
-        .with_config(|config, _| {
-            let cards = &config.section_mut::<CardToCardConfig>().cards;
-            assert_eq!((cards.len(), cards[0].id.as_str()), (1, "main"));
-            assert_eq!(
-                (cards[0].account.as_str(), cards[0].sheba.as_str()),
-                ("0101234567001", SHEBA)
-            );
-        })
-        .create();
-}
-
-fn with_account() -> Application {
-    site_with(|config| {
-        config.cards[0].account = "0101-234567.001".into();
-        config.cards[0].sheba = "11 0620 0000 0012 3456 7890 12".into();
-    })
-}
-
-#[laravel::test(app = with_account)]
+#[laravel::test(app = site)]
 async fn the_page_shows_the_account_and_the_sheba(app: Application) {
     let app = Arc::new(app);
     phone(&app, &["main", "second"]).await;
+    app.get(page(&begin(250_000).await))
+        .await
+        .assert_ok()
+        .assert_dont_see_html("<details>");
+    let card = Card {
+        id: id("main").await,
+        holder: "سارا احمدی".into(),
+        account: "0101-234567.001".into(),
+        sheba: "11 0620 0000 0012 3456 7890 12".into(),
+        ..Card::default()
+    };
+    assert_eq!(change_card(card).await.unwrap(), Ok(true));
     app.get(page(&begin(250_000).await))
         .await
         .assert_ok()

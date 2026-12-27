@@ -13,5 +13,6 @@
 //
 // A payment starts and is verified as with every other gateway. Listen for
 // [PaymentConfirmed] to deliver the order of a customer who closed the page.
-// [PhonesPage] adds the page that connects a phone.
+// [AddCard] adds a card, [Pair] connects a phone, and [Routes] adds both to a
+// manager's panel as a JSON API.
 package cardtocard

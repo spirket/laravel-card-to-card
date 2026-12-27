@@ -2,8 +2,6 @@ package cardtocard
 
 import (
 	"errors"
-	"fmt"
-	"slices"
 	"time"
 
 	"go.laravel.com/config"
@@ -14,12 +12,6 @@ import (
 // Config has the settings. The environment fills it, and the functions that
 // [New] is given can change it.
 type Config struct {
-	// Cards are the cards that customers pay to. With several, the customer
-	// chooses among those whose phone is connected. CARD_TO_CARD_CARD,
-	// CARD_TO_CARD_HOLDER, CARD_TO_CARD_BANK, CARD_TO_CARD_ACCOUNT, and
-	// CARD_TO_CARD_SHEBA set one, whose ID is main. [Cards] has the manager's
-	// too.
-	Cards []Card
 	// Shop is the name that the payment page and the app show.
 	// CARD_TO_CARD_SHOP sets it, and it is APP_NAME otherwise.
 	Shop string
@@ -54,9 +46,6 @@ type Config struct {
 	// `variz (?<amount>\d+) (?<unit>rial|toman)`. Digits are Latin and without
 	// separators when they are tried.
 	SMSPatterns []string
-	// AppURL is where a manager downloads the app. CARD_TO_CARD_APP_URL sets
-	// it, and an empty one shows no link.
-	AppURL string
 	// Path is where the payment page and the app's requests are.
 	// CARD_TO_CARD_PATH sets it, and it is card-to-card otherwise.
 	Path string
@@ -76,14 +65,7 @@ func readConfig(env *config.Env, change []func(*Config)) (Config, error) {
 		CheckBalance: env.Bool("CARD_TO_CARD_CHECK_BALANCE", true),
 		PhoneTimeout: minutes("CARD_TO_CARD_PHONE_TIMEOUT", 60),
 		SMSPatterns:  []string{},
-		AppURL:       env.String("CARD_TO_CARD_APP_URL", "https://spirket.github.io/laravel-card-to-card/fa/app/"),
 		Path:         env.String("CARD_TO_CARD_PATH", "card-to-card"),
-	}
-	if number := env.String("CARD_TO_CARD_CARD"); number != "" {
-		cfg.Cards = []Card{{
-			ID: "main", Number: number, Holder: env.String("CARD_TO_CARD_HOLDER"), Bank: env.String("CARD_TO_CARD_BANK"),
-			Account: env.String("CARD_TO_CARD_ACCOUNT"), Sheba: env.String("CARD_TO_CARD_SHEBA"),
-		}}
 	}
 	for _, change := range change {
 		change(&cfg)
@@ -92,21 +74,8 @@ func readConfig(env *config.Env, change []func(*Config)) (Config, error) {
 	return cfg, cfg.check()
 }
 
-// check cleans the cards and returns what is wrong, before a customer pays to
-// a wrong card.
+// check returns what is wrong, before a customer finds it.
 func (c *Config) check() error {
-	var ids []string
-	c.Cards = slices.Clone(c.Cards)
-	for i, card := range c.Cards {
-		if card.ID == "" || slices.Contains(ids, card.ID) {
-			return fmt.Errorf("card-to-card: each card needs an ID of its own, and %q isn't one", card.ID)
-		}
-		card = card.clean()
-		if err := card.check(); err != nil {
-			return fmt.Errorf("card-to-card, in the card %q of the settings: %w", card.ID, err)
-		}
-		c.Cards[i], ids = card, append(ids, card.ID)
-	}
 	if c.PayFor < time.Minute || c.ReserveFor < c.PayFor {
 		return errors.New("card-to-card: ReserveFor must not be less than PayFor, which must be at least a minute")
 	}

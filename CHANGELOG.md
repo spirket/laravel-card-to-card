@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0
+
+The cards are only in the database now, and the manager's pages became an API. Do these when you update:
+
+1. Move the cards from `.env` or the settings to [a seeder](https://spirket.github.io/laravel-card-to-card/install/#cards), and run `php artisan migrate`, or `laravel migrate` in Go and Rust, and then the seeder. The cards that a manager added in 0.5.0 stay.
+2. Remove the shop in the app and connect it again, and choose the bank's SMS of each card. The cards have new ids, and the app still has the old ones. Do it when no payment is open, or confirm that payment by hand.
+3. Replace `Phones::routes()` and `Cards::routes()`, `PhonesPage` and `CardsPage`, or `phones_page` and `cards_page` with the API below.
+
+What is new:
+
+- PHP has the facade `CardToCard`, with the functions that Go and Rust have: `cards`, `addCard`, `changeCard`, `removeCard`, `phones`, `pair`, `connected`, `revoke`, and more.
+- A JSON API for your admin panel, with `CardToCard::routes()` in PHP, `Routes` in Go, and `routes` in Rust.
+- The cards are cached, so a payment page doesn't read them from the database each time.
+- The manager's pages are [samples](https://github.com/spirket/laravel-card-to-card/tree/main/examples/admin) that you can copy, and no longer in the package.
+
+What is gone: `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, `CARD_TO_CARD_BANK`, `CARD_TO_CARD_ACCOUNT`, `CARD_TO_CARD_SHEBA`, and `CARD_TO_CARD_APP_URL`, the cards of the settings, and the classes `Phones` and `Cards` for your own code in PHP.
+
 ## 0.5.0
 
 Run `php artisan migrate`, or `laravel migrate` in Go and Rust, after the update.

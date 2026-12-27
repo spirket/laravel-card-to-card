@@ -113,17 +113,12 @@
 <td>بعد از چند دقیقه بی‌خبری از گوشی، درگاه پرداخت تازه نمی‌گیرد</td>
 </tr>
 <tr>
-<td><code dir="ltr">CARD_TO_CARD_APP_URL</code></td>
-<td>صفحه‌ی برنامه در همین راهنما</td>
-<td>لینک دانلود برنامه در صفحه‌ی مدیر</td>
-</tr>
-<tr>
 <td><code dir="ltr">CARD_TO_CARD_PATH</code></td>
 <td><code dir="ltr">card-to-card</code></td>
 <td>آدرس صفحه‌ی پرداخت در سایت شما</td>
 </tr>
 </tbody></table></div>
-<p>متغیرهای کارت‌ها در صفحه‌ی <a href="../install/">نصب</a> هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: <code dir="ltr">SMSPatterns</code> در Go، و <code dir="ltr">sms_patterns</code> در Rust و در <code dir="ltr">config/card-to-card.php</code>. این فایل را در PHP دستور <code dir="ltr">php artisan vendor:publish --tag=card-to-card-config</code> می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:</p>
+<p>کارت‌ها اینجا نیستند، چون <a href="../install/#cards">در دیتابیس شما</a> هستند. الگوی پیامک‌های غیرمعمول در کد تنظیم می‌شود: <code dir="ltr">SMSPatterns</code> در Go، و <code dir="ltr">sms_patterns</code> در Rust و در <code dir="ltr">config/card-to-card.php</code>. این فایل را در PHP دستور <code dir="ltr">php artisan vendor:publish --tag=card-to-card-config</code> می‌سازد. در Go و Rust تنظیمات را این‌طور تغییر دهید:</p>
 <figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
     config.section_mut::&lt;CardToCardConfig&gt;().sms_patterns =
         <span class="hljs-built_in">vec!</span>[<span class="hljs-string">r&quot;variz (?&lt;amount&gt;\d+) (?&lt;unit&gt;rial|toman)&quot;</span>.<span class="hljs-title function_ invoke__">to_owned</span>()];

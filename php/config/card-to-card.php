@@ -1,20 +1,6 @@
 <?php
 
 return [
-    // The cards that customers pay to, by a short name that never changes. A card without a number is off.
-    // The manager adds more on the page of Cards::routes(). With several cards, the customer chooses among those whose phone is connected.
-    // The account number and the Sheba (IBAN) are for customers who would rather transfer to the account.
-    'cards' => [
-        'main' => [
-            'number' => env('CARD_TO_CARD_CARD'),
-            'holder' => env('CARD_TO_CARD_HOLDER'),
-            'bank' => env('CARD_TO_CARD_BANK', ''),
-            'account' => env('CARD_TO_CARD_ACCOUNT', ''),
-            'sheba' => env('CARD_TO_CARD_SHEBA', ''),
-        ],
-        // 'mellat' => ['number' => '6104331234567890', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملت'],
-    ],
-
     // The name that the app shows for this site.
     'shop' => env('CARD_TO_CARD_SHOP', env('APP_NAME', 'Laravel')),
 
@@ -47,9 +33,6 @@ return [
     // gets a change here by itself. Digits are Latin and without separators when it is tried, and it works without
     // delimiters: 'variz (?<amount>\\d+) (?<unit>rial|toman)'.
     'sms_patterns' => [],
-
-    // Where a manager downloads the app. The page that connects phones links to it. Leave it empty for no link.
-    'app_url' => env('CARD_TO_CARD_APP_URL', 'https://spirket.github.io/laravel-card-to-card/fa/app/'),
 
     // Where the payment page and the app's requests are.
     'path' => env('CARD_TO_CARD_PATH', 'card-to-card'),

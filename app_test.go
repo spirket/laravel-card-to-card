@@ -41,15 +41,13 @@ var noon = time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
 type site struct {
 	*laraveltest.Client
 	t *testing.T
+	// The IDs of the two cards that every test starts with.
+	main, second string
 }
 
 func newSite(t *testing.T, change func(*cardtocard.Config), listeners ...laravel.Listener) *site {
 	t.Helper()
 	cards := cardtocard.New(func(cfg *cardtocard.Config) {
-		cfg.Cards = []cardtocard.Card{
-			{ID: "main", Number: "6037-9912-3456-7893", Holder: "سارا احمدی", Bank: "ملی"},
-			{ID: "second", Number: "6104331234567890", Holder: "سارا احمدی", Bank: "ملت"},
-		}
 		if change != nil {
 			change(cfg)
 		}
@@ -66,13 +64,16 @@ func newSite(t *testing.T, change func(*cardtocard.Config), listeners ...laravel
 			m.Web.Append(auth.Session[manager]{})
 		},
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
-			cardtocard.PhonesPage(route.Prefix("/admin/phones"))
-			cardtocard.CardsPage(route.Prefix("/admin/cards"))
+			cardtocard.Routes(route.Prefix("/admin"))
 		}},
 	}, laraveltest.RefreshDatabase, laraveltest.Env(map[string]string{"DATABASE_URL": address, "APP_URL": "http://localhost"}))
 	client.TravelTo(noon)
 
-	return &site{client, t}
+	s := &site{Client: client, t: t}
+	s.main = s.add(cardtocard.Card{Number: "6037-9912-3456-7893", Holder: "سارا احمدی", Bank: "ملی"})
+	s.second = s.add(cardtocard.Card{Number: "6104331234567890", Holder: "سارا احمدی", Bank: "ملت"})
+
+	return s
 }
 
 // phone is a connected phone with its key.
@@ -110,7 +111,7 @@ func (s *site) code() string {
 func (s *site) phone(cards ...string) phone {
 	s.t.Helper()
 	if cards == nil {
-		cards = []string{"main"}
+		cards = []string{s.main}
 	}
 	key, public := newKey(s.t, elliptic.P256())
 	id := s.PostJSON("/card-to-card/app/pair", map[string]string{"code": s.code(), "public_key": public}).AssertOK().JSON[struct {
@@ -153,7 +154,7 @@ func (p phone) askAs(action, signed string, body map[string]any, at int64) *webt
 func (p phone) deposit(rials int64, with map[string]any) string {
 	p.t.Helper()
 	body := map[string]any{
-		"sms_id": smsID(rand.Text()), "card": "main", "sender": "+989830009417", "amount": rials,
+		"sms_id": smsID(rand.Text()), "card": p.main, "sender": "+989830009417", "amount": rials,
 		"balance_follows": true, "received_at": date.Now(p.Context()).Unix(),
 	}
 	for key, value := range with {

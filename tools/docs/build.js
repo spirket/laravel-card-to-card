@@ -25,7 +25,7 @@ const download = `${repository}/releases/download/app/card-to-card.apk`;
 // The pages, in the order of the "##" headings of both guides, without "License".
 const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
 // The parts of a page that "On this page" lists, in the order of its "###" headings.
-const parts = { install: ["cards", "account"], panel: ["panel-cards", "own-page", "look"], pay: ["deliver"] };
+const parts = { install: ["cards", "account"], panel: ["api", "samples", "own-page", "look"], pay: ["deliver"] };
 const guides = { en: "README.md", fa: "README.fa.md" };
 const commands = { go: "go get github.com/spirket/laravel-card-to-card", rust: "cargo add laravel-pardakht laravel-card-to-card", php: "composer require spirket/laravel-card-to-card" };
 
@@ -41,7 +41,7 @@ const languages = {
       install: "Install the package in Laravel for PHP, Go, or Rust",
       app: "Install the app on the phone",
       connect: "Connect the phone to your site",
-      panel: "Connect phones from your admin panel",
+      panel: "Add cards and phones in your admin panel",
       pay: "Take a card to card payment in Laravel",
       match: "How a deposit finds its order",
       daily: "Every day in the app",
@@ -50,10 +50,10 @@ const languages = {
       notes: "Good to know before you use it",
     },
     summaries: {
-      install: "Add the gateway to your application, and write your card.",
+      install: "Add the gateway to your application, and your card with a seeder.",
       app: "Download the APK, open it, and draw a lock pattern.",
       connect: "Scan a QR code, and show the app the bank's SMS of each card.",
-      panel: "A ready page for the manager, or a link and a QR code for a page of your own.",
+      panel: "Functions and a JSON API for the cards and the phones, with sample pages.",
       pay: "Start and verify as with any other gateway, and deliver the order once.",
       match: "The amount says whose deposit it is, and a person decides what the amount can't.",
       daily: "What needs you is at the top. The rest confirms itself.",
@@ -94,7 +94,7 @@ const languages = {
     ways: {
       title: "Ready in three steps",
       steps: [
-        ["install", "Add the package", "It is a gateway for laravel-pardakht. Write your card in .env.", "pay-page", "The payment page that your customers get"],
+        ["install", "Add the package", "It is a gateway for laravel-pardakht. Your cards are in the database.", "pay-page", "The payment page that your customers get"],
         ["app", "Install the app", "Download it on the phone that gets the bank's SMS, and scan the QR code of your site.", "connect-page", "The page with the QR code"],
         ["connect", "Show it one SMS", "Pick a deposit of your bank. The next ones are read by themselves.", "app-reading", "The app shows the amount that it read"],
       ],
@@ -120,7 +120,7 @@ const languages = {
       ["pay", "Several cards", "The customer picks one, and copies its number and the amount with a tap."],
       ["connect", "Several shops", "One phone serves them all, also when they share a card."],
       ["safety", "Your SMS stay yours", "Only the amount, time, and sender of a deposit go to your site."],
-      ["panel", "Your own pages", "Change both pages, or make the link and the QR code yourself."],
+      ["panel", "Your own panel", "Add cards and phones there, with a JSON API or a line of code."],
       ["daily", "Your say", "Confirm by hand, or turn the automatic confirmation off."],
     ],
     index: "The guide",
@@ -157,7 +157,7 @@ const languages = {
       install: "نصب پکیج در لاراول PHP، Go یا Rust",
       app: "نصب برنامه روی گوشی",
       connect: "اتصال گوشی به سایت",
-      panel: "اتصال گوشی از پنل مدیریت",
+      panel: "کارت و گوشی در پنل مدیریت",
       pay: "گرفتن پرداخت کارت به کارت در لاراول",
       match: "هر واریز چطور سفارشش را پیدا می‌کند",
       daily: "کار هر روز با برنامه",
@@ -169,7 +169,7 @@ const languages = {
       install: "درگاه را به برنامه‌ی لاراول اضافه کنید و کارت خود را بنویسید.",
       app: "فایل APK را دانلود کنید، بازش کنید و یک الگوی قفل بکشید.",
       connect: "یک کد QR اسکن کنید و پیامک بانک هر کارت را به برنامه نشان دهید.",
-      panel: "یک صفحه‌ی آماده برای مدیر، یا لینک و کد QR برای صفحه‌ی خودتان.",
+      panel: "تابع‌ها و API برای کارت‌ها و گوشی‌ها، با صفحه‌های نمونه.",
       pay: "شروع و بازگشت مثل هر درگاه دیگر است. سفارش را فقط یک بار تحویل دهید.",
       match: "مبلغ نشان می‌دهد واریز برای کیست. هر جا مبلغ کافی نباشد، شما تصمیم می‌گیرید.",
       daily: "کارهایی که به شما نیاز دارند بالای صفحه هستند. بقیه خودشان تأیید می‌شوند.",
@@ -210,7 +210,7 @@ const languages = {
     ways: {
       title: "در سه قدم آماده است",
       steps: [
-        ["install", "پکیج را اضافه کنید", "یک درگاه برای laravel-pardakht است. کارت خود را در ‎.env‎ بنویسید.", "pay-page", "صفحه‌ی پرداختی که مشتری می‌بیند"],
+        ["install", "پکیج را اضافه کنید", "یک درگاه برای laravel-pardakht است. کارت‌ها در دیتابیس شما هستند.", "pay-page", "صفحه‌ی پرداختی که مشتری می‌بیند"],
         ["app", "برنامه را نصب کنید", "روی گوشی‌ای که پیامک بانک به آن می‌آید دانلودش کنید و کد QR سایت را اسکن کنید.", "connect-page", "صفحه‌ی کد QR"],
         ["connect", "یک پیامک نشانش دهید", "یک پیامک واریز بانک خود را انتخاب کنید. بعدی‌ها خودکار خوانده می‌شوند.", "app-reading", "برنامه مبلغی را که خوانده نشان می‌دهد"],
       ],
@@ -236,7 +236,7 @@ const languages = {
       ["pay", "چند کارت", "مشتری یکی را انتخاب می‌کند و شماره‌ی کارت و مبلغ را با یک لمس کپی می‌کند."],
       ["connect", "چند فروشگاه", "یک گوشی برای همه کافی است، حتی اگر کارتشان یکی باشد."],
       ["safety", "پیامک‌ها پیش خودتان", "فقط مبلغ، زمان و فرستنده‌ی واریز به سایت شما می‌رود."],
-      ["panel", "صفحه‌های خودتان", "هر دو صفحه را تغییر دهید، یا لینک و کد QR را خودتان بسازید."],
+      ["panel", "پنل خودتان", "کارت و گوشی را همان‌جا اضافه کنید، با API یا یک خط کد."],
       ["daily", "تصمیم با شما", "دستی تأیید کنید، یا تأیید خودکار را خاموش کنید."],
     ],
     index: "راهنما",

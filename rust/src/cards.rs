@@ -1,13 +1,17 @@
+use laravel::cache;
 use laravel::db::{self, col, values};
+use laravel::time::ToSpan;
+use serde::{Deserialize, Serialize};
 
-use crate::config::settings;
 use crate::{Card, CardError, now};
 
-/// What the ids of the manager's cards start with.
-const OURS: &str = "panel-";
+const CACHE: &str = "card-to-card.cards";
+
+/// It is short for a server whose cache another one can't clear, as with a store in the memory.
+const CACHE_LIFE_IN_MINUTES: i64 = 1;
 
 /// A row of `card_to_card_cards`.
-#[derive(db::FromRow)]
+#[derive(db::FromRow, Serialize, Deserialize)]
 struct StoredCard {
     id: i64,
     number: String,
@@ -15,12 +19,13 @@ struct StoredCard {
     bank: String,
     account: String,
     sheba: String,
+    removed_at: Option<i64>,
 }
 
 impl From<StoredCard> for Card {
     fn from(row: StoredCard) -> Self {
         Self {
-            id: format!("{OURS}{}", row.id),
+            id: row.id.to_string(),
             number: row.number,
             holder: row.holder,
             bank: row.bank,
@@ -34,53 +39,47 @@ fn stored() -> db::Builder {
     db::table("card_to_card_cards")
 }
 
-/// The card with the id, if the manager has it.
-fn of_manager(id: &str) -> db::Builder {
-    let row = id.strip_prefix(OURS).and_then(|row| row.parse::<i64>().ok());
-
-    stored().filter(col("id").eq(row.unwrap_or(0)) & col("removed_at").is_null())
+/// The card with the id, unless it was removed.
+fn present(id: &str) -> db::Builder {
+    stored().filter(col("id").eq(id.parse::<i64>().unwrap_or(0)) & col("removed_at").is_null())
 }
 
-/// Whether the manager added the card, and so can change and remove it.
-pub fn is_changeable(id: &str) -> bool {
-    id.starts_with(OURS)
+/// All cards, also the removed ones.
+async fn cached() -> laravel::Result<Vec<StoredCard>> {
+    cache::remember(CACHE, CACHE_LIFE_IN_MINUTES.minutes(), || async {
+        stored().order_by("id").get().await
+    })
+    .await
 }
 
-/// The cards that customers pay to: those of the settings, and then those that the manager added.
+/// Clears the cache, and again after the commit, because another request may have filled it with the old cards.
+async fn forget() -> laravel::Result<()> {
+    cache::forget(CACHE).await?;
+
+    db::after_commit(|| async { cache::forget(CACHE).await.map(drop) }).await
+}
+
+/// The cards that customers pay to. They are cached for a minute, and a change with the functions here clears the cache.
 ///
 /// # Errors
 ///
-/// Returns the errors of the database.
+/// Returns the errors of the database and the cache.
 pub async fn cards() -> laravel::Result<Vec<Card>> {
-    let settings = settings().await?;
-    let fixed = &settings.0.cards;
-    let rows: Vec<StoredCard> = stored()
-        .filter(col("removed_at").is_null())
-        .order_by("id")
-        .get()
-        .await?;
-    let added = rows.into_iter().filter(|row| !has_number(fixed, &row.number));
+    let rows = cached().await?.into_iter();
 
-    Ok(fixed.iter().cloned().chain(added.map(Card::from)).collect())
+    Ok(rows.filter(|row| row.removed_at.is_none()).map(Card::from).collect())
 }
 
-fn has_number(cards: &[Card], number: &str) -> bool {
-    cards.iter().any(|card| card.number == number)
-}
-
-/// Adds a card, or brings back one that was removed, and returns it with its new id. Customers see it when the bank's SMS
-/// of the card is chosen in the app. The inner error tells what is wrong with the card.
+/// Adds a card, or brings back one that was removed, and returns it with its id. Customers see it when the bank's SMS of
+/// the card is chosen in the app. The inner error tells what is wrong with the card.
 ///
 /// # Errors
 ///
-/// Returns the errors of the database.
+/// Returns the errors of the database and the cache.
 pub async fn add_card(card: Card) -> laravel::Result<Result<Card, CardError>> {
     let card = card.cleaned();
     if let Err(wrong) = card.check() {
         return Ok(Err(wrong));
-    }
-    if has_number(&settings().await?.0.cards, &card.number) {
-        return Ok(Err(CardError::Taken));
     }
     let same = stored().filter(col("number").eq(card.number.as_str()));
     let at = laravel::now();
@@ -113,20 +112,21 @@ pub async fn add_card(card: Card) -> laravel::Result<Result<Card, CardError>> {
             return Ok(Err(CardError::Taken));
         }
     }
+    forget().await?;
     let row: StoredCard = same.first_or_fail().await?;
 
     Ok(Ok(row.into()))
 }
 
-/// Changes what is written of the card with this id, and returns false when the manager has no such card. The number
-/// stays, because the phone knows the card by it: for another number, add another card. The inner error tells what is
-/// wrong with the card.
+/// Changes what is written of the card with this id, and returns false when there is no such card. The number stays,
+/// because the phone knows the card by it: for another number, add another card. The inner error tells what is wrong with
+/// the card.
 ///
 /// # Errors
 ///
-/// Returns the errors of the database.
+/// Returns the errors of the database and the cache.
 pub async fn change_card(card: Card) -> laravel::Result<Result<bool, CardError>> {
-    let row: Option<StoredCard> = of_manager(&card.id).first().await?;
+    let row: Option<StoredCard> = present(&card.id).first().await?;
     let Some(row) = row else {
         return Ok(Ok(false));
     };
@@ -138,7 +138,7 @@ pub async fn change_card(card: Card) -> laravel::Result<Result<bool, CardError>>
     if let Err(wrong) = card.check() {
         return Ok(Err(wrong));
     }
-    of_manager(&card.id)
+    present(&card.id)
         .update(values! {
             holder: card.holder,
             bank: card.bank,
@@ -147,29 +147,27 @@ pub async fn change_card(card: Card) -> laravel::Result<Result<bool, CardError>>
             updated_at: laravel::now(),
         })
         .await?;
+    forget().await?;
 
     Ok(Ok(true))
 }
 
-/// Takes a card of the manager away from new payments, and returns false when there is no such card. A deposit to it still
-/// confirms the payment that it was shown for.
+/// Takes a card away from new payments, and returns false when there is no such card. A deposit to it still confirms the
+/// payment that it was shown for.
 ///
 /// # Errors
 ///
-/// Returns the errors of the database.
+/// Returns the errors of the database and the cache.
 pub async fn remove_card(id: &str) -> laravel::Result<bool> {
-    let changed = of_manager(id)
+    let changed = present(id)
         .update(values! { removed_at: now(), updated_at: laravel::now() })
         .await?;
+    forget().await?;
 
     Ok(changed == 1)
 }
 
 /// The ids of all cards, also of the removed ones, whose deposits may still come.
 pub async fn known_cards() -> laravel::Result<Vec<String>> {
-    let rows: Vec<i64> = stored().order_by("id").pluck("id").await?;
-    let settings = settings().await?;
-    let fixed = settings.0.cards.iter().map(|card| card.id.clone());
-
-    Ok(fixed.chain(rows.iter().map(|row| format!("{OURS}{row}"))).collect())
+    Ok(cached().await?.iter().map(|row| row.id.to_string()).collect())
 }

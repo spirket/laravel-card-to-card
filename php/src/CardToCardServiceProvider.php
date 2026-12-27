@@ -21,6 +21,7 @@ final class CardToCardServiceProvider extends ServiceProvider
             $app->make('events'),
             $app->make(Settings::class),
             $app->make(Cards::class),
+            $app->make(Phones::class),
         ));
     }
 
@@ -30,7 +31,6 @@ final class CardToCardServiceProvider extends ServiceProvider
         $config = $this->app->make('config');
         Settings::fromConfig($config->get('card-to-card')); // finds what is wrong in it before a customer does
         if ($config->get('pardakht.gateways.card-to-card') === null) {
-            // Without a card or a phone it isn't eligible for any payment, and the manager can add both later.
             $config->set('pardakht.gateways.card-to-card', ['driver' => Gateway::class, 'enabled' => true]);
         }
 
