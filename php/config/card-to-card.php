@@ -14,10 +14,13 @@ return [
     // The name that the app shows for this site.
     'shop' => env('CARD_TO_CARD_SHOP', env('APP_NAME', 'Laravel')),
 
+    // The address of the shop's logo, for the payment page and the app: a square picture, better with https.
+    'logo' => env('CARD_TO_CARD_LOGO', ''),
+
     // How many minutes the customer has to pay.
     'minutes' => env('CARD_TO_CARD_MINUTES', 10),
 
-    // For how many minutes no other payment gets the same amount on the same card. A deposit in this time is
+    // For how many minutes no other payment gets the same amount. A deposit in this time is
     // confirmed by itself, so the minutes after the customer's time are for an SMS that comes late.
     'reserve_minutes' => env('CARD_TO_CARD_RESERVE_MINUTES', 15),
 

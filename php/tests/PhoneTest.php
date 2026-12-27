@@ -4,6 +4,7 @@ namespace Negahi\CardToCard\Tests;
 
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Negahi\CardToCard\CardToCard;
 use Negahi\CardToCard\Phones;
 use Negahi\CardToCard\Settings;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -112,6 +113,60 @@ final class PhoneTest extends TestCase
         $this->deposit($phone, (int) $payment->meta['payable']);
         $this->getJson("$path/status")->assertJson(['paid' => true]);
         $this->get('card-to-card/pay/nobody')->assertNotFound();
+    }
+
+    public function test_automatic_confirmation_can_be_turned_off_in_the_app(): void
+    {
+        $phone = $this->phone();
+        $this->ask($phone, 'automatic', ['on' => 'false'])->assertStatus(422);
+        $this->ask($phone, 'automatic', ['on' => false])->assertOk()->assertJson(['automatic' => false]);
+
+        $payment = $this->start();
+        self::assertSame('review', $this->deposit($phone, (int) $payment->meta['payable']));
+        $deposit = $this->ask($phone, 'inbox')->json('deposits.0');
+        self::assertSame(self::row($payment)['id'], $deposit['payment']);
+        $this->ask($phone, 'confirm', ['payment' => $deposit['payment'], 'deposit' => $deposit['id']])->assertJson(['done' => true]);
+
+        $this->ask($phone, 'automatic', ['on' => true])->assertJson(['automatic' => true]);
+        self::assertSame('matched', $this->deposit($phone, (int) $this->start()->meta['payable']));
+    }
+
+    public function test_a_held_deposit_pays_only_after_the_app_says_that_it_is_for_this_shop(): void
+    {
+        $phone = $this->phone();
+        [$ours, $theirs] = [$this->start(), $this->start()];
+        $sms = static fn (string $name): array => ['sms_id' => hash('sha256', $name), 'hold' => true];
+
+        self::assertSame('held', $this->deposit($phone, (int) $ours->meta['payable'], $sms('a')));
+        self::assertSame('held', $this->deposit($phone, (int) $ours->meta['payable'], $sms('a')));
+        self::assertSame('held', $this->deposit($phone, (int) $theirs->meta['payable'], $sms('b')));
+        self::assertSame('unmatched', $this->deposit($phone, 1230, $sms('c')));
+        self::assertSame('pending', self::row($ours)['status']);
+
+        $this->ask($phone, 'settle', ['sms_id' => $sms('a')['sms_id'], 'ours' => true])->assertJson(['done' => true]);
+        $this->ask($phone, 'settle', ['sms_id' => $sms('a')['sms_id'], 'ours' => true])->assertJson(['done' => false]);
+        $this->ask($phone, 'settle', ['sms_id' => $sms('b')['sms_id'], 'ours' => false])->assertJson(['done' => true]);
+        $this->ask($phone, 'settle', ['sms_id' => $sms('c')['sms_id'], 'ours' => true])->assertJson(['done' => false]);
+        self::assertSame('paid', self::row($ours)['status']);
+        self::assertSame('pending', self::row($theirs)['status']);
+        self::assertCount(1, $this->ask($phone, 'inbox')->json('deposits'));
+    }
+
+    public function test_a_phone_that_leaves_is_cut_off(): void
+    {
+        $phone = $this->phone();
+        $this->ask($phone, 'leave')->assertJson(['done' => true]);
+        $this->ask($phone, 'inbox')->assertStatus(401);
+        self::assertFalse($this->app->make(CardToCard::class)->ready());
+    }
+
+    public function test_the_logo_is_on_the_page_and_in_the_app(): void
+    {
+        $phone = $this->phone();
+        self::assertSame('', $this->ask($phone, 'sync', ['cards' => ['main']])->json('logo'));
+        config(['card-to-card.logo' => 'https://shop.test/logo.png']);
+        self::assertSame('https://shop.test/logo.png', $this->ask($phone, 'sync', ['cards' => ['main']])->json('logo'));
+        $this->get($this->start()->redirectUrl)->assertSee('src="https://shop.test/logo.png"', false);
     }
 
     public function test_a_wrong_card_number_is_an_error(): void

@@ -26,6 +26,7 @@ final class PageController
         return new Response(view('card-to-card::pay', [
             'cards' => $cards,
             'shop' => $settings->shop,
+            'logo' => $settings->logo,
             'rials' => (int) $payment->payable,
             'same' => self::same((int) $payment->amount, (int) $payment->payable),
             'state' => $this->state($payment),

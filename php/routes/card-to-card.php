@@ -13,5 +13,5 @@ Route::prefix(config('card-to-card.path'))->group(static function (): void {
     Route::post('pay/{token}/claim', [PageController::class, 'claim'])->name('card-to-card.claim');
 
     Route::post('app/pair', [PhoneController::class, 'pair'])->middleware('throttle:card-to-card-pair');
-    Route::post('app/{action}', [PhoneController::class, 'handle'])->whereIn('action', ['sync', 'deposits', 'inbox', 'confirm', 'dismiss']);
+    Route::post('app/{action}', [PhoneController::class, 'handle'])->whereIn('action', ['sync', 'deposits', 'settle', 'inbox', 'confirm', 'dismiss', 'automatic', 'leave']);
 });

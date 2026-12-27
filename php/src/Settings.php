@@ -14,6 +14,7 @@ final class Settings
     public function __construct(
         public readonly array $cards,
         public readonly string $shop,
+        public readonly string $logo,
         public readonly int $payFor,
         public readonly int $reserveFor,
         public readonly int $maxExtra,
@@ -53,6 +54,7 @@ final class Settings
         return new self(
             $cards,
             (string) $config['shop'],
+            (string) ($config['logo'] ?? ''),
             $minutes * 60,
             $reserve * 60,
             (int) $config['max_extra'],

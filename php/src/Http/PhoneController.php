@@ -2,6 +2,7 @@
 
 namespace Negahi\CardToCard\Http;
 
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +41,9 @@ final class PhoneController
         return match ($action) {
             'sync' => $this->answer($this->shop()),
             'deposits' => $this->answer(['deposits' => $this->deposits($id, $input['deposits'])]),
+            'settle' => $this->answer(['done' => $this->cardToCard()->settle($input['sms_id'], $input['ours'])]),
+            'automatic' => $this->automatic($input['on']),
+            'leave' => $this->answer(['done' => $this->phones()->revoke($id)]),
             'inbox' => $this->answer($this->cardToCard()->inbox()),
             'confirm' => $this->answer(['done' => $this->cardToCard()->confirm($input['payment'], $input['deposit'] ?? null)]),
             default => $this->answer(['done' => $this->cardToCard()->dismiss($input['deposit'])]),
@@ -59,12 +63,25 @@ final class PhoneController
                 'deposits.*.card' => $card,
                 'deposits.*.sender' => ['required', 'string', 'max:50'],
                 'deposits.*.amount' => ['required', 'integer', 'min:1', 'max:1000000000000000'],
+                'deposits.*.hold' => ['sometimes', 'boolean'],
                 'deposits.*.balance_follows' => ['present', 'nullable', 'boolean'],
                 'deposits.*.received_at' => ['required', 'integer', 'min:1', 'max:'.(now()->getTimestamp() + 300)],
             ],
+            'settle' => ['sms_id' => ['required', 'string', 'regex:/^[0-9a-f]{64}$/'], 'ours' => ['required', self::yesOrNo()]],
+            'automatic' => ['on' => ['required', self::yesOrNo()]],
             'confirm' => ['payment' => ['required', 'integer'], 'deposit' => ['nullable', 'integer']],
             'dismiss' => ['deposit' => ['required', 'integer']],
             default => [],
+        };
+    }
+
+    /** A real boolean, because the words that PHP takes for one could turn a no into a yes. */
+    private static function yesOrNo(): Closure
+    {
+        return static function (string $field, mixed $value, Closure $fail): void {
+            if (! is_bool($value)) {
+                $fail('must be true or false');
+            }
         };
     }
 
@@ -83,8 +100,15 @@ final class PhoneController
                 'amount' => (int) $deposit['amount'],
                 'balance_follows' => $deposit['balance_follows'] === null ? null : (bool) $deposit['balance_follows'],
                 'received_at' => (int) $deposit['received_at'],
-            ])->value,
+            ], (bool) ($deposit['hold'] ?? false))->value,
         ], array_values($deposits));
+    }
+
+    private function automatic(bool $on): JsonResponse
+    {
+        $this->cardToCard()->setAutomatic($on);
+
+        return $this->answer($this->shop());
     }
 
     /** @return array<string, mixed> */
@@ -94,6 +118,8 @@ final class PhoneController
 
         return [
             'shop' => $settings->shop,
+            'logo' => $settings->logo,
+            'automatic' => $this->cardToCard()->automatic(),
             'cards' => array_values(array_map(static fn (Card $card): array => ['id' => $card->id, 'number' => $card->masked(), 'holder' => $card->holder, 'bank' => $card->bank], $settings->cards)),
             'sms_patterns' => $settings->smsPatterns,
         ];

@@ -22,6 +22,9 @@ main { max-width: 430px; min-height: 100vh; min-height: 100svh; margin: 0 auto; 
 p { margin: 0 }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 h1 { font-size: 18px; line-height: 1.5; margin: 0; overflow-wrap: anywhere }
+.shop { display: flex; align-items: center; gap: 12px; min-width: 0 }
+.shop img { flex: none; border-radius: 4px; object-fit: cover; background: var(--cream) }
+#time { flex: none }
 .soft { color: var(--soft) }
 .small { font-size: 14px }
 .big { font-family: Lalezar, Vazirmatn, Tahoma, sans-serif; font-weight: 400; line-height: 1.15 }
@@ -69,7 +72,12 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 <body>
 <main>
 <div class="row">
+<div class="shop">
+@if ($logo !== '')
+<img src="{{ $logo }}" alt="" width="44" height="44">
+@endif
 <div><h1>{{ $shop }}</h1><p class="small soft">پرداخت کارت به کارت</p></div>
+</div>
 <div id="time" role="timer"><span class="big digits" id="clock"></span> <span class="small soft">مانده</span></div>
 </div>
 <div class="track" id="track" aria-hidden="true"><i></i></div>

@@ -142,14 +142,15 @@ final class CardToCard
      * amount. The same SMS changes nothing the second time.
      *
      * @param  array{sms_id: string, card: string, sender: string, amount: int, balance_follows: bool|null, received_at: int}  $deposit
+     * @param  bool  $hold  only finds the payment, and leaves it to settle()
      * @return DepositStatus what became of it
      *
      * @internal
      */
-    public function deposit(int $deviceId, array $deposit): DepositStatus
+    public function deposit(int $deviceId, array $deposit, bool $hold = false): DepositStatus
     {
         $event = null;
-        $status = $this->db->transaction(function () use ($deviceId, $deposit, &$event): DepositStatus {
+        $status = $this->db->transaction(function () use ($deviceId, $deposit, $hold, &$event): DepositStatus {
             $new = $this->db->table('card_to_card_deposits')->insertOrIgnore($deposit + [
                 'device_id' => $deviceId,
                 'status' => DepositStatus::Unmatched->value,
@@ -170,7 +171,14 @@ final class CardToCard
             $trusted = ($deposit['balance_follows'] !== false || ! $this->settings->checkBalance)
                 && ($this->settings->reviewAbove === null || $deposit['amount'] < $this->settings->reviewAbove);
 
-            if ($payment !== null && $trusted && $this->pay($payment, $row)) {
+            $trusted = $trusted && $payment !== null && $this->automatic();
+
+            if ($trusted && $hold) {
+                $this->db->table('card_to_card_deposits')->where('id', $row->id)->update(['status' => DepositStatus::Held->value, 'card_to_card_payment_id' => $payment->id]);
+
+                return DepositStatus::Held;
+            }
+            if ($trusted && $this->pay($payment, $row)) {
                 $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, false);
 
                 return DepositStatus::Matched;
@@ -187,6 +195,48 @@ final class CardToCard
         $this->tell($event);
 
         return $status;
+    }
+
+    /**
+     * Ends what deposit() held: pays its payment, or says that the money was for
+     * another shop.
+     *
+     * @internal
+     */
+    public function settle(string $smsId, bool $ours): bool
+    {
+        $event = null;
+        $done = $this->db->transaction(function () use ($smsId, $ours, &$event): bool {
+            $deposit = $this->openDeposits()->where('sms_id', $smsId)->lockForUpdate()->first();
+            if ($deposit === null) {
+                return false;
+            }
+            if (! $ours) {
+                return $this->dismiss((int) $deposit->id);
+            }
+            $payment = $deposit->status !== DepositStatus::Held->value ? null
+                : $this->db->table('card_to_card_payments')->where('id', $deposit->card_to_card_payment_id)->first();
+            if ($payment === null || ! $this->automatic() || ! $this->pay($payment, $deposit)) {
+                return false;
+            }
+            $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, false);
+
+            return true;
+        }, 3);
+        $this->tell($event);
+
+        return $done;
+    }
+
+    /** Whether a deposit confirms its payment by itself. The shop turns it off and on in the app. */
+    public function automatic(): bool
+    {
+        return $this->db->table('card_to_card_options')->where('name', 'automatic')->value('value') !== '0';
+    }
+
+    public function setAutomatic(bool $on): void
+    {
+        $this->db->table('card_to_card_options')->updateOrInsert(['name' => 'automatic'], ['value' => $on ? '1' : '0']);
     }
 
     /**
@@ -250,7 +300,8 @@ final class CardToCard
                     'card' => $row->card,
                     'amount' => (int) $row->amount,
                     'received_at' => (int) $row->received_at,
-                    'review' => $row->status === DepositStatus::Review->value,
+                    'sms_id' => $row->sms_id,
+                    'review' => $row->status !== DepositStatus::Unmatched->value,
                     'payment' => $row->card_to_card_payment_id === null ? null : (int) $row->card_to_card_payment_id,
                 ])->all()),
             'waiting' => array_values($this->db->table('card_to_card_payments')->where('status', 'pending')->where('started_at', '>=', $day)
@@ -272,7 +323,7 @@ final class CardToCard
 
     private function openDeposits(): Builder
     {
-        return $this->db->table('card_to_card_deposits')->whereIn('status', [DepositStatus::Unmatched->value, DepositStatus::Review->value]);
+        return $this->db->table('card_to_card_deposits')->whereIn('status', [DepositStatus::Unmatched->value, DepositStatus::Review->value, DepositStatus::Held->value]);
     }
 
     /** Pays a payment once, whoever asks at the same time. */

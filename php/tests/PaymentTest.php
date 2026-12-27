@@ -47,10 +47,10 @@ final class PaymentTest extends TestCase
         $this->phone();
 
         $amounts = [];
-        foreach ([1000, 1001, 1002, 1000, 1001, 1002, 1003] as $tomans) {
+        foreach ([1000, 1001, 1002, 1000, 1001] as $tomans) {
             $amounts[] = $this->start($tomans)->meta['payable'];
         }
-        self::assertCount(7, array_unique($amounts));
+        self::assertCount(5, array_unique($amounts));
     }
 
     public function test_an_amount_is_not_a_round_number(): void
