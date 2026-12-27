@@ -36,7 +36,7 @@ const languages = {
     other: { lang: "fa", label: "فارسی" },
     title: "Laravel Card to Card: payments that confirm themselves",
     description:
-      "Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free and open source.",
+      "Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.",
     titles: {
       install: "Install the package in Laravel",
       app: "Install the app on the phone",
@@ -151,7 +151,7 @@ const languages = {
     other: { lang: "en", label: "English" },
     title: "کارت به کارت خودکار برای لاراول: پکیج Laravel Card to Card",
     description:
-      "پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان و متن‌باز.",
+      "پرداخت کارت به کارت برای فروشگاه لاراولی که درگاه ندارد. یک برنامه‌ی اندروید پیامک واریز بانک را می‌خواند و سفارش را خودکار تأیید می‌کند. رایگان.",
     titles: {
       install: "نصب پکیج در لاراول",
       app: "نصب برنامه روی گوشی",
@@ -417,7 +417,7 @@ function linked(id, at, title, description) {
     description: languages.en.description,
     url: site,
     codeRepository: repository,
-    programmingLanguage: ["PHP", "Dart", "Kotlin"],
+    programmingLanguage: "PHP",
     license: "https://opensource.org/license/mit",
     author,
   };

@@ -1,6 +1,6 @@
 # laravel-card-to-card
 
-> Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free and open source.
+> Card to card payments for Laravel shops without a payment gateway. An Android app reads the bank's deposit SMS and confirms the order by itself. Free to use.
 
 ## The guide
 

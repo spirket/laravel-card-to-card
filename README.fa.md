@@ -248,7 +248,8 @@ Event::listen(function (PaymentConfirmed $event) {
 
 - تست‌ها با پیامک‌هایی انجام شده‌اند که از روی شکل معمول پیامک بانک‌های ایران نوشته شده‌اند. هنوز پیامک واقعی هیچ بانکی امتحان نشده است.
 - برنامه برای اندروید است. برنامه‌ی آیفون و نسخه‌ی Laravel Go و Laravel Rust در برنامه‌ی کار هستند. عکس رسید مشتری، فهرست پرداخت‌ها با فیلتر و گزارش ماهانه هم همین‌طور.
-- برای کار روی خود پکیج یا برنامه، [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md) را بخوانید.
+- پکیج متن‌باز است. برنامه‌ی گوشی رایگان است و کد آن عمومی نیست.
+- برای کار روی خود پکیج، [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md) را بخوانید.
 
 ## مجوز
 

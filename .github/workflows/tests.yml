@@ -45,13 +45,3 @@ jobs:
         env: { CARD_TO_CARD_TEST_DATABASE_URL: "mysql://root:secret@127.0.0.1:3306/cards" }
       - if: matrix.laravel == '13'
         run: composer analyse && composer format -- --test
-
-  app:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: docker build --target test app
-      - run: docker build --target apk --output . app
-      # Signed with a key made for this build, so only for trying the app.
-      - uses: actions/upload-artifact@v5
-        with: { name: card-to-card-test, path: card-to-card.apk }
