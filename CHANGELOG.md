@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+Works with laravel-pardakht 0.8 and 0.9 too, in PHP and Rust. In Go it already did. Your code needs no change for this package, but read what [the changelog of laravel-pardakht 0.9.0](https://github.com/spirket/laravel-pardakht/blob/main/CHANGELOG.md) asks when you update it.
+
 ## 0.7.0
 
 The package only has an API now. It adds no table, route, or page by itself, and your application gives its settings. Do these when you update:
