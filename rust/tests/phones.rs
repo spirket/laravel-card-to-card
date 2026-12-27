@@ -183,7 +183,7 @@ async fn the_manager_connects_and_cuts_off_a_phone_with_the_api(app: Application
         .assert_ok();
     get(&one).await.assert_exact_json(json!({ "connected": true }));
     get("/admin/phones").await.assert_exact_json(json!({
-        "phones": [{ "id": link["phone"], "name": "گوشی", "cards": [], "last_seen_at": NOON, "online": true }],
+        "phones": [{ "id": link["phone"], "name": "گوشی", "cards": [], "last_seen_at": NOON, "online": true, "iphone": false, "last_sms": null }],
     }));
     app.delete(&one).acting_as(&User).await.assert_no_content();
     app.delete(&one).acting_as(&User).await.assert_not_found();

@@ -147,6 +147,14 @@ pub async fn settings() -> laravel::Result<CardToCardConfig> {
     Ok(config)
 }
 
+impl CardToCardConfig {
+    /// Whether a deposit of this amount always waits for a person.
+    pub(crate) fn waits(&self, rials: i64) -> bool {
+        self.review_above
+            .is_some_and(|most| most.rials() != 0 && rials >= most.rials())
+    }
+}
+
 /// The settings that the application has given once.
 pub fn fixed() -> CardToCardConfig {
     laravel::config().section::<CardToCardConfig>().clone()

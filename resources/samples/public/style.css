@@ -62,3 +62,13 @@ li .buttons { flex: none; margin: 0; gap: 0 }
 @media (hover: hover) and (pointer: fine) { #open { display: none } }
 @media (pointer: coarse) and (max-width: 640px) { .steps { order: -1 } }
 @media (max-width: 640px) { .link { grid-template-columns: 1fr } .qr { max-width: 300px } }
+
+#with-iphone { margin-top: 20px }
+.shortcut { list-style: persian; display: grid; gap: 18px; margin: 16px 0 24px; padding-inline-start: 24px }
+.shortcut li { display: list-item; padding: 0; border: 0 }
+.shortcut dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; align-items: center; margin: 12px 0 0 }
+.shortcut dt { font-weight: 700 }
+.shortcut dd { margin: 0 }
+.copied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.copied .address { color: var(--lamp) }
+li > .copied { margin-top: 10px }

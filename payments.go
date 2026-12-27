@@ -217,14 +217,15 @@ func undecided(ctx context.Context, row payment) (bool, error) {
 	if err != nil || waits {
 		return waits, err
 	}
-	// A phone that was offline may still bring the deposit.
+	// A phone that was offline may still bring the deposit. An iPhone doesn't
+	// send again.
 	phones, err := Phones(ctx)
 	if err != nil {
 		return false, err
 	}
 	for _, card := range row.cards() {
 		heard := slices.ContainsFunc(phones, func(phone Phone) bool {
-			return phone.LastSeenAt.Unix() > row.ReservedUntil && slices.Contains(phone.Cards, card)
+			return (phone.IPhone || phone.LastSeenAt.Unix() > row.ReservedUntil) && slices.Contains(phone.Cards, card)
 		})
 		if !heard {
 			return at <= row.ReservedUntil+claimLife, nil

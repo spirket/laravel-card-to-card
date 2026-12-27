@@ -93,8 +93,9 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | `POST /cards` | کارتی با `number`، `holder`، `bank`، `account` و `sheba` اضافه می‌کند و همان را برمی‌گرداند. فقط دو تای اول لازم هستند |
 | `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و کارت را برمی‌گرداند |
 | `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد |
-| `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at` و `online` |
+| `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at`، `online`، `iphone` و [`last_sms`](../iphone/#iphone-sms) |
 | `POST /phones` | برای گوشی‌ای با این `name` لینک می‌سازد: `phone`، `qr`، `url`، `address`، `code` و `expires_at` |
+| `POST /iphones` | برای [آیفونی](../iphone/index.md) با این `name` که پیامک `card` به آن می‌آید کلید می‌سازد: `phone`، `address`، `key` و `expires_at` |
 | `GET /phones/1` | با `connected` می‌گوید گوشی وصل شده است یا نه |
 | `DELETE /phones/1` | گوشی را قطع می‌کند |
 | `GET /payments` | فهرست `payments` که منتظر پول هستند، هر کدام با `payment` (همان id شما)، `gateway`، `amount`، `payable`، `cards`، `started_at`، `expires_at` و `claimed` |

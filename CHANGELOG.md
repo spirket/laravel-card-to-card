@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0
+
+**An iPhone can confirm payments too,** without an app: an automation in Shortcuts sends the bank's SMS of a card to your site, and the package reads it. [The guide](https://spirket.github.io/laravel-card-to-card/iphone/) has the steps. A new migration adds two columns to the table of the phones, and the package needs it, so do these when you update:
+
+1. Copy the migrations again and run them, with `php artisan vendor:publish --tag=card-to-card-migrations`, or `laravel card-to-card:publish migrations` in Go and Rust. In Go, add the line that the command shows.
+2. If you have the sample pages and want the new one for the phones, copy `phones`, `phones.js`, and `style.css` again.
+
+What is new:
+
+- `CardToCard::pairIPhone()`, `PairIPhone` in Go, `pair_iphone` in Rust, `POST /iphones` in the API of your panel, and `card-to-card:pair --iphone=1`, where 1 is the card's ID, make the key of an iPhone.
+- A phone has `iphone` and `last_sms`, also in the JSON of `GET /phones`.
+
 ## 0.7.2
 
 **Faster with many payments:** a new migration adds two indexes to the table of payments. Without them the app's list of the last payments, and a decision about a payment by your own ID, read the whole table. When you update, copy the migrations again and run them, with `php artisan vendor:publish --tag=card-to-card-migrations`, or `laravel card-to-card:publish migrations` in Go and Rust. In Go, add the line that the command shows. The files that you have stay as they are, and the package works without the indexes too.

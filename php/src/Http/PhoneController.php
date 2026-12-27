@@ -29,6 +29,23 @@ final class PhoneController
         return $id === null ? $this->answer(['error' => 'code'], 422) : $this->answer(['device' => $id] + $this->shop());
     }
 
+    /**
+     * Takes one SMS of an iPhone. Wrong keys aren't counted, because nobody can
+     * guess one, and a refused SMS of the shop would be lost.
+     */
+    public function iphone(Request $request): JsonResponse
+    {
+        $sent = json_decode($request->getContent(), true);
+        if (! is_array($sent)) {
+            return $this->answer(['error' => 'invalid'], 422);
+        }
+        // The Shortcut may send another type than a text, such as null.
+        $text = static fn (string $field): string => is_string($sent[$field] ?? null) ? $sent[$field] : '';
+        $heard = $this->cardToCard()->hear($text('key'), $text('text'), mb_substr(trim(str_replace("\0", '', $text('sender'))), 0, 50));
+
+        return $heard === null ? $this->answer(['error' => 'unauthorized'], 401) : $this->answer(['sms' => $heard[0]->value, 'status' => $heard[1]?->value]);
+    }
+
     public function handle(Request $request, string $action): JsonResponse
     {
         $phone = $this->phones()->authenticate($request, $action);

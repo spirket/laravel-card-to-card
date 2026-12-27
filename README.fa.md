@@ -281,6 +281,91 @@ php artisan card-to-card:pair "گوشی فروشگاه"
 
 دستور `card-to-card:phones` گوشی‌ها را نشان می‌دهد و با `--revoke=1` گوشی گم‌شده قطع می‌شود.
 
+<a name="iphone"></a>
+
+## اتصال آیفون
+
+آیفون برنامه نمی‌خواهد. یک اتوماسیون در برنامه‌ی Shortcuts خود اپل هر پیامک بانک را به سایت شما می‌فرستد و سایت آن را می‌خواند. این آیفونِ فروشنده است و مشتری چیزی نصب نمی‌کند.
+
+برای هر کارتی که پیامکش به آیفون می‌آید یک کلید بسازید. دستور، id کارت را می‌گیرد و پنل شما هم می‌تواند همین کار را بکند:
+
+</div>
+
+```shell go rust
+laravel card-to-card:pair "Shop iPhone" --iphone=1
+```
+
+```shell php
+php artisan card-to-card:pair "Shop iPhone" --iphone=1
+```
+
+```go
+key, err := cardtocard.PairIPhone(r, card.ID, "Shop iPhone") // key.Address و key.Key
+```
+
+```rust
+let key = pair_iphone(&card.id, "Shop iPhone").await?; // نشانی و کلید، یا None اگر چنین کارتی نباشد
+```
+
+```php
+$key = CardToCard::pairIPhone($card->id, 'Shop iPhone'); // $key->address و $key->key، یا null اگر چنین کارتی نباشد
+```
+
+<div dir="rtl">
+
+در API همین کار با `POST /iphones` و فیلدهای `card` و `name` انجام می‌شود و جوابش `phone`، `address`، `key` و `expires_at` است. صفحه‌ی نمونه‌ی گوشی‌ها هم مرحله‌ها را با دکمه‌ی کپی هر مقدار نشان می‌دهد.
+
+<p><img src="docs/images/iphone-page.webp" alt="صفحه‌ی نمونه با مرحله‌های آیفون، نشانی و کلید" width="560"></p>
+
+<a name="automation"></a>
+
+### ساخت اتوماسیون
+
+سایت باید HTTPS داشته باشد. این کار را برای هر کارت یک بار انجام دهید:
+
+1. برنامه‌ی Shortcuts را باز کنید، به **Automation** بروید، **+** را بزنید و **Message** را انتخاب کنید.
+2. در **Sender** فرستنده‌ی پیامک بانک را انتخاب کنید. بعد **Run Immediately** را انتخاب کنید. در iOS 27 گزینه‌ی **Confirm Before Run** را خاموش و **Automation** را روشن بگذارید.
+3. کار **Get Contents of URL** را اضافه کنید و نشانی را در آن بنویسید.
+4. جزئیات همین کار را باز کنید. **Method** را **POST** و **Request Body** را **JSON** کنید و سه فیلد از نوع **Text** بسازید:
+
+| فیلد | مقدار |
+| --- | --- |
+| `key` | کلید |
+| `text` | **Shortcut Input** و داخل آن **Content** |
+| `sender` | **Shortcut Input** و داخل آن **Sender** |
+
+5. یک بار با دکمه‌ی پخش اجرایش کنید. اگر آیفون پرسید که اجازه دارد به سایت شما وصل شود، **Always Allow** را بزنید. همین درخواست اول آیفون را وصل می‌کند و باید تا ۲۴ ساعت بعد برسد.
+
+اگر وقتی آیفون قفل است چیزی نمی‌رسد، جزئیات اتوماسیون را باز کنید و در **Privacy** گزینه‌ی **Allow Running When Locked** را روشن کنید.
+
+<a name="iphone-sms"></a>
+
+### سایت با پیامک چه می‌کند
+
+واریز درست مثل برنامه‌ی اندروید پیدا می‌شود، با همان رویدادها و همان تصمیم‌ها. سایت مبلغ، زمان، فرستنده و واریزکننده را نگه می‌دارد. متن پیامک هیچ‌وقت ذخیره نمی‌شود و پیامکی که رمز یک‌بارمصرف دارد کنار گذاشته می‌شود.
+
+`last_sms` هر گوشی می‌گوید آخرین پیامش چه بوده:
+
+| `last_sms` | یعنی |
+| --- | --- |
+| `test` | اتوماسیون بدون پیامک به سایت رسیده |
+| `deposit`، `withdrawal` | پیامک خوانده شده |
+| `another_account` | برای حساب دیگری از شما در همان بانک بوده |
+| `unreadable` | شبیه واریز است، ولی مبلغش خوانده نشده. یک الگو به [`sms_patterns`](#settings) اضافه کنید |
+| `other` | درباره‌ی پول حساب نبوده |
+
+<a name="iphone-differences"></a>
+
+### آیفون چه فرقی دارد
+
+- **پیامک دوباره فرستاده نمی‌شود.** اگر همان لحظه آیفون آفلاین یا سایت از دسترس خارج باشد، واریز به سایت نمی‌رسد. پرداختش را در پنل خود، یا با صفحه‌ی `card-to-card.deposits` از [صفحه‌های نمونه](#samples)، دستی تأیید کنید.
+- **آیفون همیشه آنلاین حساب می‌شود،** چون فقط وقتی پیامک می‌آید حرف می‌زند. `phone_timeout` درباره‌ی آن نیست. اگر آیفون را کنار گذاشتید، قطعش کنید.
+- **موجودی جلوی پیامک جعلی را می‌گیرد.** واریزی که موجودی‌اش با پیامک قبلی نخواند منتظر شما می‌ماند، و واریزهای بعدی هم تا یکی از آن‌ها را تأیید کنید. اگر پیامکی هیچ‌وقت نرسیده باشد، یک تأیید دستی همه‌چیز را درست می‌کند.
+- **شماره حساب کارت را بنویسید،** اگر در یک بانک چند حساب دارید. آن وقت پیامک حساب‌های دیگر کنار گذاشته می‌شود.
+- **برای هر کارت یک گوشی.** اگر هم اندروید و هم آیفون برای یک کارت وصل باشند، هر واریز دو بار گزارش می‌شود و دومی بدون سفارش می‌ماند.
+
+هر کس کلید را داشته باشد می‌تواند برای همان کارت واریز گزارش کند، ولی نمی‌تواند پرداختی را تأیید کند، سفارش‌ها را ببیند یا چیزی را تغییر دهد. سایت فقط هش کلید را نگه می‌دارد. پس اگر کلید گم شد، گوشی را با `card-to-card:phones --revoke=1` قطع کنید و کلید تازه بسازید.
+
 <a name="panel"></a>
 
 ## پنل مدیریت شما
@@ -382,8 +467,9 @@ Route::prefix('admin/card-to-card')->middleware(['auth', 'can:manage-shop'])->gr
 | `POST /cards` | کارتی با `number`، `holder`، `bank`، `account` و `sheba` اضافه می‌کند و همان را برمی‌گرداند. فقط دو تای اول لازم هستند |
 | `PUT /cards/1` | همه‌ی این‌ها جز شماره را از نو می‌نویسد و کارت را برمی‌گرداند |
 | `DELETE /cards/1` | کارت را از پرداخت‌های تازه برمی‌دارد |
-| `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at` و `online` |
+| `GET /phones` | فهرست `phones`، هر کدام با `id`، `name`، `cards`، `last_seen_at`، `online`، `iphone` و [`last_sms`](#iphone-sms) |
 | `POST /phones` | برای گوشی‌ای با این `name` لینک می‌سازد: `phone`، `qr`، `url`، `address`، `code` و `expires_at` |
+| `POST /iphones` | برای [آیفونی](#iphone) با این `name` که پیامک `card` به آن می‌آید کلید می‌سازد: `phone`، `address`، `key` و `expires_at` |
 | `GET /phones/1` | با `connected` می‌گوید گوشی وصل شده است یا نه |
 | `DELETE /phones/1` | گوشی را قطع می‌کند |
 | `GET /payments` | فهرست `payments` که منتظر پول هستند، هر کدام با `payment` (همان id شما)، `gateway`، `amount`، `payable`، `cards`، `started_at`، `expires_at` و `claimed` |
@@ -967,7 +1053,7 @@ cards.tables.deposits = "payments.card_deposits".into();
 | `card_to_card_payments` | `id`، `token`، `payment_id` (همان id شما)، `gateway`، `card`، `cards`، `amount`، `payable`، `callback_url`، `status`، `started_at`، `expires_at`، `reserved_until`، `claimed_at`، `paid_at`، `decided_by`، `created_at`، `updated_at` |
 | `card_to_card_deposits` | `id`، `device_id`، `sms_id`، `card`، `sender`، `amount`، `balance_follows`، `payer_card`، `payer_name`، `status`، `card_to_card_payment_id`، `received_at`، `decided_by`، `decided_at`، `reason`، `created_at`، `updated_at` |
 | `card_to_card_cards` | `id`، `number`، `holder`، `bank`، `account`، `sheba`، `removed_at`، `created_at`، `updated_at` |
-| `card_to_card_devices` | گوشی‌ها: `id`، `name`، `code_hash`، `code_expires_at`، `public_key`، `cards`، `last_seen_at`، `revoked_at`، `created_at`، `updated_at` |
+| `card_to_card_devices` | گوشی‌ها: `id`، `name`، `code_hash`، `code_expires_at`، `public_key`، `key_hash`، `heard`، `cards`، `last_seen_at`، `revoked_at`، `created_at`، `updated_at` |
 | `card_to_card_amounts` | `id`، `card`، `payable`، `reserved_until`. اندیس یکتای آن نمی‌گذارد دو پرداخت یک مبلغ داشته باشند |
 | `card_to_card_options` | `name`، `value`: چیزی که فروشنده در برنامه‌ی گوشی عوض می‌کند |
 
@@ -978,7 +1064,7 @@ cards.tables.deposits = "payments.card_deposits".into();
 ## امنیت
 
 - کلید امضای هر گوشی از آن بیرون نمی‌آید. سایت فقط کلید عمومی را دارد.
-- از پیامک واریز فقط مبلغ، زمان، فرستنده و درست بودن موجودی به سایت شما می‌رود، و اگر پیامک بگوید چهار رقم آخر کارت و اسم واریزکننده. پیامک‌های دیگر از گوشی بیرون نمی‌روند.
+- از پیامک واریز فقط مبلغ، زمان، فرستنده و درست بودن موجودی به سایت شما می‌رود، و اگر پیامک بگوید چهار رقم آخر کارت و اسم واریزکننده. پیامک‌های دیگر از گوشی اندروید بیرون نمی‌روند. [آیفون](#iphone) پیامک‌های بانکی را که انتخاب کرده‌اید می‌فرستد و سایت متنشان را نگه نمی‌دارد.
 - برنامه با الگو، یا اثر انگشت و چهره‌ی گوشی، باز می‌شود و یک دقیقه بعد از خروج قفل می‌شود. این قفل فقط برنامه را می‌بندد. پیامک‌های بانک در برنامه‌ی پیامک گوشی هم هستند، پس خود گوشی را هم قفل کنید.
 - شماره‌ی فرستنده‌ی پیامک را می‌شود جعل کرد. برای همین اگر موجودی پیامک با پیامک قبلی نخواند، پرداخت منتظر فروشنده می‌ماند. برای اینکه مبلغ‌های زیاد همیشه دستی تأیید شوند، `review_above` را تنظیم کنید، یا [در برنامه‌ی خودتان تأیید کنید](#decide).
 - گوشی گم‌شده را با دستور `card-to-card:phones --revoke=1` یا در پنل مدیریت قطع کنید.
@@ -987,7 +1073,7 @@ cards.tables.deposits = "payments.card_deposits".into();
 
 ## خوب است بدانید
 
-- برنامه برای اندروید است. برنامه‌ی آیفون در برنامه‌ی کار است. عکس رسید مشتری، فهرست پرداخت‌ها با فیلتر و گزارش ماهانه هم همین‌طور.
+- برنامه برای اندروید است و [آیفون](#iphone) بدون برنامه کار می‌کند. قدم‌های بعدی عکس رسید مشتری، فهرست پرداخت‌ها با فیلتر و گزارش ماهانه هستند.
 - هر سه زبان جدول‌ها، API و صفحه‌های نمونه‌ی یکسانی دارند و برنامه‌ی گوشی با هر سه کار می‌کند.
 - پکیج متن‌باز است. برنامه‌ی گوشی رایگان است و کد آن عمومی نیست.
 - برای کار روی خود پکیج، [CONTRIBUTING.md](https://github.com/spirket/laravel-card-to-card/blob/main/CONTRIBUTING.md) را بخوانید.

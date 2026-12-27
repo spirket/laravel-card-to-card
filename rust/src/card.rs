@@ -106,15 +106,16 @@ impl Card {
 
 /// A text with Latin digits in place of the Persian and Arabic ones.
 fn latin(text: &str) -> String {
-    text.chars()
-        .map(|letter| {
-            ['۰', '٠']
-                .into_iter()
-                .filter_map(|zero| char::from_digit((letter as u32).checked_sub(zero as u32)?, 10))
-                .next()
-                .unwrap_or(letter)
-        })
-        .collect()
+    text.chars().map(latin_digit).collect()
+}
+
+/// The letter, or its Latin digit when it is a Persian or an Arabic one.
+pub fn latin_digit(letter: char) -> char {
+    ['۰', '٠']
+        .into_iter()
+        .filter_map(|zero| char::from_digit((letter as u32).checked_sub(zero as u32)?, 10))
+        .next()
+        .unwrap_or(letter)
 }
 
 /// A Sheba with its `IR`, and without what people write between the digits.

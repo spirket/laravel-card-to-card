@@ -13,9 +13,9 @@ import (
 	"go.laravel.com/web"
 )
 
-// PhoneRoutes adds what the app on the phone asks. The address is the one that
-// phones are connected to, so don't change it later. Call it in the bare routes
-// of the application, because the app has no session and signs its requests:
+// PhoneRoutes adds what the app on the phone and the Shortcut of an iPhone ask.
+// The address is the one that phones are connected to, so don't change it later.
+// Call it in the bare routes of the application, because phones have no session:
 //
 //	Bare: func(route *routing.Router, _ *config.Config) {
 //		cardtocard.PhoneRoutes(route.Prefix("/card-to-card"))
@@ -24,6 +24,7 @@ func PhoneRoutes(route *routing.Router) {
 	route = route.Without(middleware.ValidateCSRFToken{})
 	route.Get("/", home).Name(name + ".home")
 	route.Post("/app/pair", pairPhone).Middleware(middleware.ThrottlePerMinute(10).WithBucket("card-to-card-pair"))
+	route.Post("/iphone", answerIPhone).Name(name + ".iphone")
 	route.Post("/app/{action}", answerPhone).
 		Where("action", routing.In("sync", "deposits", "settle", "inbox", "confirm", "dismiss", "automatic", "leave"))
 }
