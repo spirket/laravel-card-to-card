@@ -1,0 +1,299 @@
+<?php
+
+namespace Negahi\CardToCard\Tests;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Negahi\CardToCard\Events\DepositNeedsReview;
+use Negahi\CardToCard\Events\PaymentConfirmed;
+use Negahi\Pardakht\Code;
+use Negahi\Pardakht\Money;
+use Negahi\Pardakht\PaymentException;
+use Negahi\Pardakht\Status;
+use RuntimeException;
+
+final class PaymentTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-12-27 12:00:00');
+    }
+
+    public function test_the_amount_is_more_than_the_order_and_never_the_same_for_15_minutes(): void
+    {
+        config(['card-to-card.max_extra' => 20]);
+        $this->phone();
+
+        $amounts = [];
+        for ($i = 0; $i < 20; $i++) {
+            $amounts[] = (int) $this->start()->meta['payable'];
+        }
+        self::assertCount(20, array_unique($amounts));
+        self::assertGreaterThan(2_500_000, min($amounts));
+        self::assertLessThanOrEqual(2_500_200, max($amounts));
+        self::assertSame([], array_filter($amounts, static fn (int $rials): bool => $rials % 10 !== 0));
+
+        $this->travel(15)->minutes();
+        self::assertSame(Code::TooManyRequests, $this->reasonOf(fn () => $this->start()));
+
+        $this->travel(1)->seconds();
+        self::assertContains((int) $this->start()->meta['payable'], $amounts);
+    }
+
+    public function test_orders_of_near_amounts_do_not_share_an_amount(): void
+    {
+        config(['card-to-card.max_extra' => 5]);
+        $this->phone();
+
+        $amounts = [];
+        foreach ([1000, 1001, 1002, 1000, 1001, 1002, 1003] as $tomans) {
+            $amounts[] = $this->start($tomans)->meta['payable'];
+        }
+        self::assertCount(7, array_unique($amounts));
+    }
+
+    public function test_an_amount_is_not_a_round_number(): void
+    {
+        config(['card-to-card.max_extra' => 100]);
+        $this->phone();
+        for ($i = 0; $i < 99; $i++) {
+            self::assertNotSame(0, (int) $this->start()->meta['payable'] % 1000);
+        }
+        self::assertSame(Code::TooManyRequests, $this->reasonOf(fn () => $this->start()));
+    }
+
+    public function test_the_next_card_takes_the_payment_when_the_amounts_of_the_first_are_taken(): void
+    {
+        config(['card-to-card.max_extra' => 1]);
+        $this->phone(['main', 'second']);
+
+        self::assertSame('main', self::row($this->start())['card']);
+        self::assertSame('second', self::row($this->start())['card']);
+    }
+
+    public function test_a_deposit_confirms_the_payment(): void
+    {
+        Event::fake([PaymentConfirmed::class]);
+        $phone = $this->phone();
+        $payment = $this->start(id: 'order-1');
+        $other = $this->start();
+        self::assertSame(Code::InProgress, $this->reasonOf(fn () => $this->pardakht()->verify($payment, null)));
+
+        $this->travel(3)->minutes();
+        self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable']));
+
+        $paid = $this->pardakht()->verify($payment, ['card-to-card' => $payment->token]);
+        self::assertSame(Status::Paid, $paid->status);
+        self::assertNotSame('', $paid->trackingCode);
+        self::assertTrue($paid->amount->equals(Money::toman(250_000)));
+        self::assertSame(Code::InProgress, $this->reasonOf(fn () => $this->pardakht()->verify($other, null)));
+        Event::assertDispatchedTimes(PaymentConfirmed::class, 1);
+        Event::assertDispatched(static fn (PaymentConfirmed $event): bool => $event->paymentId === 'order-1' && ! $event->byHand);
+    }
+
+    public function test_the_same_sms_counts_once(): void
+    {
+        Event::fake([PaymentConfirmed::class]);
+        $phone = $this->phone();
+        $payment = $this->start();
+        $sms = ['sms_id' => hash('sha256', 'one')];
+
+        self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable'], $sms));
+        self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable'], $sms));
+        self::assertSame(1, DB::table('card_to_card_deposits')->count());
+        Event::assertDispatchedTimes(PaymentConfirmed::class, 1);
+
+        // Another transfer of the same amount is not for the payment that is already paid.
+        self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable']));
+    }
+
+    public function test_a_failing_listener_does_not_lose_the_payment(): void
+    {
+        Event::listen(static fn (PaymentConfirmed $event) => throw new RuntimeException('no mail server'));
+        $phone = $this->phone();
+        $payment = $this->start();
+
+        self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable']));
+        self::assertTrue($this->pardakht()->verify($payment, null)->paid());
+    }
+
+    public function test_a_rounded_amount_waits_for_a_person(): void
+    {
+        Event::fake([DepositNeedsReview::class, PaymentConfirmed::class]);
+        $phone = $this->phone();
+        $payment = $this->start();
+
+        self::assertSame('unmatched', $this->deposit($phone, 2_500_000));
+        Event::assertDispatched(static fn (DepositNeedsReview $event): bool => $event->amount === 2_500_000 && $event->paymentId === null);
+
+        $inbox = $this->ask($phone, 'inbox')->assertOk();
+        $ids = ['payment' => $inbox->json('waiting.0.id'), 'deposit' => $inbox->json('deposits.0.id')];
+        self::assertTrue($this->ask($phone, 'confirm', $ids)->json('done'));
+        self::assertFalse($this->ask($phone, 'confirm', $ids)->json('done'));
+
+        self::assertTrue($this->pardakht()->verify($payment, null)->paid());
+        Event::assertDispatched(static fn (PaymentConfirmed $event): bool => $event->byHand);
+        $inbox = $this->ask($phone, 'inbox');
+        self::assertSame([], $inbox->json('deposits'));
+        self::assertSame([], $inbox->json('waiting'));
+        self::assertCount(1, $inbox->json('paid'));
+    }
+
+    public function test_one_deposit_cannot_confirm_two_payments(): void
+    {
+        $phone = $this->phone();
+        $this->start();
+        $this->start();
+        $this->deposit($phone, 2_500_000);
+        $inbox = $this->ask($phone, 'inbox');
+        $deposit = $inbox->json('deposits.0.id');
+
+        self::assertTrue($this->ask($phone, 'confirm', ['payment' => $inbox->json('waiting.0.id'), 'deposit' => $deposit])->json('done'));
+        self::assertFalse($this->ask($phone, 'confirm', ['payment' => $inbox->json('waiting.1.id'), 'deposit' => $deposit])->json('done'));
+        self::assertCount(1, $this->ask($phone, 'inbox')->json('waiting'));
+    }
+
+    public function test_a_dismissed_deposit_leaves_the_list(): void
+    {
+        $phone = $this->phone();
+        $this->deposit($phone, 999_990);
+        $id = $this->ask($phone, 'inbox')->json('deposits.0.id');
+
+        self::assertTrue($this->ask($phone, 'dismiss', ['deposit' => $id])->json('done'));
+        self::assertFalse($this->ask($phone, 'dismiss', ['deposit' => $id])->json('done'));
+        self::assertSame([], $this->ask($phone, 'inbox')->json('deposits'));
+    }
+
+    public function test_a_balance_that_does_not_follow_waits_for_a_person(): void
+    {
+        $phone = $this->phone();
+        $payment = $this->start();
+
+        self::assertSame('review', $this->deposit($phone, (int) $payment->meta['payable'], ['balance_follows' => false]));
+        $this->travel(2)->hours();
+        $this->ask($phone, 'sync', ['cards' => ['main']]);
+        // The money may be there, so the payment has not failed.
+        self::assertSame(Code::InProgress, $this->reasonOf(fn () => $this->pardakht()->verify($payment, null)));
+        $inbox = $this->ask($phone, 'inbox');
+        self::assertTrue($inbox->json('deposits.0.review'));
+        self::assertSame($inbox->json('waiting.0.id'), $inbox->json('deposits.0.payment'));
+    }
+
+    public function test_the_balance_check_can_be_off_and_an_unknown_balance_is_fine(): void
+    {
+        $phone = $this->phone();
+        self::assertSame('matched', $this->deposit($phone, (int) $this->start()->meta['payable'], ['balance_follows' => null]));
+        config(['card-to-card.check_balance' => false]);
+        self::assertSame('matched', $this->deposit($phone, (int) $this->start()->meta['payable'], ['balance_follows' => false]));
+    }
+
+    public function test_a_large_payment_waits_for_a_person(): void
+    {
+        config(['card-to-card.review_above' => 200_000]);
+        $phone = $this->phone();
+
+        self::assertSame('review', $this->deposit($phone, (int) $this->start(200_000)->meta['payable']));
+        self::assertSame('matched', $this->deposit($phone, (int) $this->start(100_000)->meta['payable']));
+    }
+
+    public function test_the_time_of_the_sms_decides_and_not_the_time_it_reached_the_site(): void
+    {
+        $phone = $this->phone();
+        $late = $this->start();
+        $tooLate = $this->start();
+        $started = now()->getTimestamp();
+
+        $this->travel(3)->hours();
+        self::assertSame('matched', $this->deposit($phone, (int) $late->meta['payable'], ['received_at' => $started + 14 * 60]));
+        self::assertSame('unmatched', $this->deposit($phone, (int) $tooLate->meta['payable'], ['received_at' => $started + 16 * 60]));
+        self::assertTrue($this->pardakht()->verify($late, null)->paid());
+    }
+
+    public function test_a_deposit_before_the_payment_or_to_another_card_does_not_count(): void
+    {
+        $phone = $this->phone(['main', 'second']);
+        $payment = $this->start();
+
+        self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable'], ['received_at' => now()->getTimestamp() - 120]));
+        self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable'], ['card' => 'second']));
+        self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable'] - 10));
+    }
+
+    public function test_an_unpaid_payment_fails_only_after_the_phone_spoke_again(): void
+    {
+        $phone = $this->phone();
+        $payment = $this->start();
+
+        $this->travel(16)->minutes();
+        self::assertSame(Code::InProgress, $this->reasonOf(fn () => $this->pardakht()->verify($payment, null)));
+        $this->ask($phone, 'sync', ['cards' => ['main']]);
+        self::assertSame(Code::NotPaid, $this->reasonOf(fn () => $this->pardakht()->verify($payment, null)));
+    }
+
+    public function test_a_payment_that_failed_can_still_be_confirmed_by_hand(): void
+    {
+        $phone = $this->phone();
+        $payment = $this->start();
+        $this->travel(16)->minutes();
+        $this->ask($phone, 'sync', ['cards' => ['main']]);
+        try {
+            $this->pardakht()->verify($payment, null);
+            self::fail();
+        } catch (PaymentException $e) {
+            $payment = $e->payment;
+        }
+        self::assertSame(Status::Failed, $payment->status);
+
+        self::assertTrue($this->ask($phone, 'confirm', ['payment' => self::row($payment)['id']])->json('done'));
+        self::assertTrue($this->pardakht()->verify($payment, null)->paid());
+    }
+
+    public function test_a_payment_does_not_start_without_a_connected_phone(): void
+    {
+        self::assertSame(Code::GatewayUnreachable, $this->reasonOf(fn () => $this->start()));
+        self::assertSame([], $this->pardakht()->available(Money::toman(1000)));
+
+        $this->phone();
+        self::assertSame('card-to-card', $this->pardakht()->available(Money::toman(1000))[0]->name);
+
+        $this->travel(61)->minutes();
+        self::assertSame(Code::GatewayUnreachable, $this->reasonOf(fn () => $this->start()));
+    }
+
+    public function test_a_payment_is_not_verified_as_another(): void
+    {
+        $phone = $this->phone();
+        $paid = $this->start();
+        $this->deposit($phone, (int) $paid->meta['payable']);
+        $unpaid = $this->start(900_000);
+
+        self::assertSame(Code::CallbackMismatch, $this->reasonOf(fn () => $this->pardakht()->verify($unpaid, ['card-to-card' => $paid->token])));
+        $unpaid->token = $paid->token;
+        self::assertSame(Code::PaymentNotFound, $this->reasonOf(fn () => $this->pardakht()->verify($unpaid, null)));
+    }
+
+    public function test_an_id_is_used_once(): void
+    {
+        $this->phone();
+        $this->start(id: 'a');
+        self::assertSame(Code::DuplicateOrder, $this->reasonOf(fn () => $this->start(id: 'a')));
+    }
+
+    public function test_an_amount_with_odd_rials_is_refused(): void
+    {
+        $this->phone();
+        self::assertSame([], $this->pardakht()->available(Money::rial(10_005)));
+    }
+
+    private function reasonOf(callable $work): ?Code
+    {
+        try {
+            $work();
+        } catch (PaymentException $e) {
+            return $e->reason;
+        }
+
+        return null;
+    }
+}
