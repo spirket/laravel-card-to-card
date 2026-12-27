@@ -59,24 +59,54 @@ The logo is optional. Then [install the app](../app/index.md) on the phone that 
 
 ## More than one card
 
-Add the others with a number at the end of the same names, from `_2` to `_20`:
+`.env` has one card. For more, write a list in the settings, with a line for each card and a short name that never changes. The list takes the place of the card in `.env`:
 
-```ini
-CARD_TO_CARD_CARD_2=6104331234567890
-CARD_TO_CARD_HOLDER_2="سارا احمدی"
-CARD_TO_CARD_BANK_2="بانک ملت"
+```go
+// bootstrap/app.go
+cards := cardtocard.New(func(config *cardtocard.Config) {
+	config.Cards = []cardtocard.Card{
+		{ID: "melli", Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"},
+		{ID: "mellat", Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"},
+	}
+})
 ```
 
-The customer chooses among the cards whose phone is connected. To have the cards in code, set `Cards` in Go, `cards` in Rust, or `cards` in PHP's `config/card-to-card.php`.
+```rust
+// src/app.rs
+.with_config(|config, _env| {
+    config.section_mut::<CardToCardConfig>().cards = [
+        ("melli", "6037991234567893", "بانک ملی"),
+        ("mellat", "6104331234567890", "بانک ملت"),
+    ]
+    .map(|(id, number, bank)| Card {
+        id: id.into(),
+        number: number.into(),
+        holder: "سارا احمدی".into(),
+        bank: bank.into(),
+        ..Default::default()
+    })
+    .into();
+})
+```
+
+```php
+// config/card-to-card.php
+'cards' => [
+    'melli' => ['number' => '6037991234567893', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملی'],
+    'mellat' => ['number' => '6104331234567890', 'holder' => 'سارا احمدی', 'bank' => 'بانک ملت'],
+],
+```
+
+In PHP, `php artisan vendor:publish --tag=card-to-card-config` makes the file first. The customer chooses among the cards whose phone is connected.
 
 ## Account number and Sheba
 
-Some customers would rather transfer to an account. Both are optional, and each card can have its own:
+Some customers would rather transfer to an account. Both are optional:
 
 ```ini
 CARD_TO_CARD_ACCOUNT=0101234567001
 CARD_TO_CARD_SHEBA=IR110620000000123456789012
 ```
 
-The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
+In a list, each card can have its own `account` and `sheba` (`Account` and `Sheba` in Go). The payment page shows them under the card, each with a copy button. The deposit comes to the same account, so the same SMS confirms it. A transfer to a Sheba can take hours, though. A deposit that comes after 15 minutes waits in the app, where you confirm its order by hand.
 

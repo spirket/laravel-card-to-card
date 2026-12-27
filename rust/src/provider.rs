@@ -18,26 +18,17 @@ impl ServiceProvider for CardToCardServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
         let settings = config.section_mut::<CardToCardConfig>();
-        for place in 1..=20 {
-            let (id, end) = match place {
-                1 => ("main".to_owned(), String::new()),
-                _ => (format!("card-{place}"), format!("_{place}")),
-            };
-            let read = |name: &str| {
-                env.get::<String>(&format!("CARD_TO_CARD_{name}{end}"))
-                    .unwrap_or_default()
-            };
-            let number = read("CARD");
-            if !number.is_empty() {
-                settings.cards.push(Card {
-                    id,
-                    number,
-                    holder: read("HOLDER"),
-                    bank: read("BANK"),
-                    account: read("ACCOUNT"),
-                    sheba: read("SHEBA"),
-                });
-            }
+        let read = |name: &str| env.get::<String>(name).unwrap_or_default();
+        let number = read("CARD_TO_CARD_CARD");
+        if !number.is_empty() {
+            settings.cards = vec![Card {
+                id: "main".into(),
+                number,
+                holder: read("CARD_TO_CARD_HOLDER"),
+                bank: read("CARD_TO_CARD_BANK"),
+                account: read("CARD_TO_CARD_ACCOUNT"),
+                sheba: read("CARD_TO_CARD_SHEBA"),
+            }];
         }
         settings.review_above = env
             .get("CARD_TO_CARD_REVIEW_ABOVE")

@@ -218,11 +218,11 @@ final class PhoneTest extends TestCase
         Settings::fromConfig($config);
     }
 
-    public function test_the_environment_has_several_cards(): void
+    public function test_the_environment_has_a_card(): void
     {
         $set = [
             'CARD_TO_CARD_CARD' => '6037991234567893', 'CARD_TO_CARD_HOLDER' => 'سارا', 'CARD_TO_CARD_ACCOUNT' => '0101234567001',
-            'CARD_TO_CARD_CARD_3' => '6104331234567890', 'CARD_TO_CARD_HOLDER_3' => 'سارا', 'CARD_TO_CARD_SHEBA_3' => self::SHEBA,
+            'CARD_TO_CARD_SHEBA' => self::SHEBA,
         ];
         foreach ($set as $name => $value) {
             $_ENV[$name] = $_SERVER[$name] = $value;
@@ -234,9 +234,9 @@ final class PhoneTest extends TestCase
                 unset($_ENV[$name], $_SERVER[$name]);
             }
         }
-        self::assertSame(['main', 'card-3'], array_keys($cards));
+        self::assertSame(['main'], array_keys($cards));
         self::assertSame('0101234567001', $cards['main']->account);
-        self::assertSame(self::SHEBA, $cards['card-3']->sheba);
+        self::assertSame(self::SHEBA, $cards['main']->sheba);
     }
 
     public function test_the_page_shows_the_account_and_the_sheba(): void

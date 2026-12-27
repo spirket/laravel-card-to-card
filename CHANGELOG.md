@@ -5,7 +5,6 @@
 - The package is ready for Laravel Go (`go get github.com/spirket/laravel-card-to-card`) and Laravel Rust (`cargo add laravel-card-to-card`), with the same gateway, payment page, and page for the phones as in PHP. The same app works with all three.
 - The PHP package installs with every version of laravel-pardakht from 0.3 to 0.7.
 - The guide has the code of each language, and you choose the one to read.
-- Several cards in `.env`: `CARD_TO_CARD_CARD_2`, `CARD_TO_CARD_HOLDER_2`, and `CARD_TO_CARD_BANK_2` for the second, and so on up to `_20`. In PHP, publish the settings again if you have published them before.
 - An account number and a Sheba for each card, with `CARD_TO_CARD_ACCOUNT` and `CARD_TO_CARD_SHEBA`. The payment page shows them under the card, each with a copy button.
 - An amount that another payment had in the last three days is used only when no other is free, so a transfer that comes late can't pay for somebody else's order.
 

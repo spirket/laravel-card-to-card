@@ -11,18 +11,16 @@ import (
 
 const sheba = "IR110620000000123456789012"
 
-func TestTheEnvironmentHasSeveralCards(t *testing.T) {
+func TestTheEnvironmentHasACard(t *testing.T) {
 	var cards []cardtocard.Card
 	err := cardtocard.New(func(cfg *cardtocard.Config) { cards = cfg.Cards }).Configure(config.NewEnv(map[string]string{
-		"CARD_TO_CARD_CARD": "6037991234567893", "CARD_TO_CARD_HOLDER": "سارا", "CARD_TO_CARD_ACCOUNT": "0101234567001",
-		"CARD_TO_CARD_CARD_3": "6104331234567890", "CARD_TO_CARD_HOLDER_3": "سارا", "CARD_TO_CARD_BANK_3": "ملت", "CARD_TO_CARD_SHEBA_3": sheba,
+		"CARD_TO_CARD_CARD": "6037991234567893", "CARD_TO_CARD_HOLDER": "سارا", "CARD_TO_CARD_ACCOUNT": "0101234567001", "CARD_TO_CARD_SHEBA": sheba,
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want(t, len(cards), 2)
-	want(t, cards[0], cardtocard.Card{ID: "main", Number: "6037991234567893", Holder: "سارا", Account: "0101234567001"})
-	want(t, cards[1], cardtocard.Card{ID: "card-3", Number: "6104331234567890", Holder: "سارا", Bank: "ملت", Sheba: sheba})
+	want(t, len(cards), 1)
+	want(t, cards[0], cardtocard.Card{ID: "main", Number: "6037991234567893", Holder: "سارا", Account: "0101234567001", Sheba: sheba})
 }
 
 func TestAWrongShebaOrAccountIsAnError(t *testing.T) {

@@ -18,8 +18,7 @@ type Config struct {
 	// Cards are the cards that customers pay to. With several, the customer
 	// chooses among those whose phone is connected. CARD_TO_CARD_CARD,
 	// CARD_TO_CARD_HOLDER, CARD_TO_CARD_BANK, CARD_TO_CARD_ACCOUNT, and
-	// CARD_TO_CARD_SHEBA set the first, whose ID is main. The same names with
-	// _2 at the end set the second, whose ID is card-2, and so on up to _20.
+	// CARD_TO_CARD_SHEBA set one, whose ID is main.
 	Cards []Card
 	// Shop is the name that the payment page and the app show.
 	// CARD_TO_CARD_SHOP sets it, and it is APP_NAME otherwise.
@@ -80,17 +79,11 @@ func readConfig(env *config.Env, change []func(*Config)) (Config, error) {
 		AppURL:       env.String("CARD_TO_CARD_APP_URL", "https://spirket.github.io/laravel-card-to-card/fa/app/"),
 		Path:         env.String("CARD_TO_CARD_PATH", "card-to-card"),
 	}
-	for i := 1; i <= 20; i++ {
-		id, end := "main", ""
-		if i > 1 {
-			id, end = fmt.Sprintf("card-%d", i), fmt.Sprintf("_%d", i)
-		}
-		if number := env.String("CARD_TO_CARD_CARD" + end); number != "" {
-			cfg.Cards = append(cfg.Cards, Card{
-				ID: id, Number: number, Holder: env.String("CARD_TO_CARD_HOLDER" + end), Bank: env.String("CARD_TO_CARD_BANK" + end),
-				Account: env.String("CARD_TO_CARD_ACCOUNT" + end), Sheba: env.String("CARD_TO_CARD_SHEBA" + end),
-			})
-		}
+	if number := env.String("CARD_TO_CARD_CARD"); number != "" {
+		cfg.Cards = []Card{{
+			ID: "main", Number: number, Holder: env.String("CARD_TO_CARD_HOLDER"), Bank: env.String("CARD_TO_CARD_BANK"),
+			Account: env.String("CARD_TO_CARD_ACCOUNT"), Sheba: env.String("CARD_TO_CARD_SHEBA"),
+		}}
 	}
 	for _, change := range change {
 		change(&cfg)

@@ -91,16 +91,35 @@ laravel.Options{
 <span class="hljs-attr">CARD_TO_CARD_LOGO</span>=https://shop.example/logo.png</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>لوگو اختیاری است. بعد <a href="../app/">برنامه را نصب کنید</a>، روی گوشی‌ای که پیامک بانک به آن می‌آید، و <a href="../connect/">آن را وصل کنید</a>. تا آن موقع این درگاه پرداختی نمی‌گیرد.</p>
 <h2 id="cards"><a href="#cards">بیش از یک کارت</a></h2>
-<p>کارت‌های دیگر را با همان نام‌ها و یک شماره در آخر، از <code dir="ltr">_2</code> تا <code dir="ltr">_20</code>، اضافه کنید:</p>
-<figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-attr">CARD_TO_CARD_CARD_2</span>=<span class="hljs-number">6104331234567890</span>
-<span class="hljs-attr">CARD_TO_CARD_HOLDER_2</span>=<span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>
-<span class="hljs-attr">CARD_TO_CARD_BANK_2</span>=<span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span></code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>مشتری از بین کارت‌هایی که گوشی‌شان وصل است یکی را انتخاب می‌کند. اگر می‌خواهید کارت‌ها در کد باشند، <code dir="ltr">Cards</code> را در Go، <code dir="ltr">cards</code> را در Rust، یا <code dir="ltr">cards</code> را در <code dir="ltr">config/card-to-card.php</code> تنظیم کنید.</p>
+<p>در <code dir="ltr">.env</code> یک کارت جا می‌شود. برای کارت‌های بیشتر، در تنظیمات یک فهرست بنویسید: هر کارت یک سطر، با یک نام کوتاه که هیچ‌وقت عوض نمی‌شود. این فهرست جای کارت <code dir="ltr">.env</code> را می‌گیرد:</p>
+<figure class="code" dir="ltr"><pre class="rust" tabindex="0" data-file="src/app.rs"><code dir="ltr">.<span class="hljs-title function_ invoke__">with_config</span>(|config, _env| {
+    config.section_mut::&lt;CardToCardConfig&gt;().cards = [
+        (<span class="hljs-string">&quot;melli&quot;</span>, <span class="hljs-string">&quot;6037991234567893&quot;</span>, <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>),
+        (<span class="hljs-string">&quot;mellat&quot;</span>, <span class="hljs-string">&quot;6104331234567890&quot;</span>, <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>),
+    ]
+    .<span class="hljs-title function_ invoke__">map</span>(|(id, number, bank)| Card {
+        id: id.<span class="hljs-title function_ invoke__">into</span>(),
+        number: number.<span class="hljs-title function_ invoke__">into</span>(),
+        holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
+        bank: bank.<span class="hljs-title function_ invoke__">into</span>(),
+        ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
+    })
+    .<span class="hljs-title function_ invoke__">into</span>();
+})</code></pre><pre class="go" tabindex="0" data-file="bootstrap/app.go"><code dir="ltr">cards := cardtocard.New(<span class="hljs-function"><span class="hljs-keyword">func</span><span class="hljs-params">(config *cardtocard.Config)</span></span> {
+	config.Cards = []cardtocard.Card{
+		{ID: <span class="hljs-string">&quot;melli&quot;</span>, Number: <span class="hljs-string">&quot;6037991234567893&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>},
+		{ID: <span class="hljs-string">&quot;mellat&quot;</span>, Number: <span class="hljs-string">&quot;6104331234567890&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>},
+	}
+})</code></pre><pre class="php" tabindex="0" data-file="config/card-to-card.php"><code dir="ltr"><span class="hljs-string">&#x27;cards&#x27;</span> =&gt; [
+    <span class="hljs-string">&#x27;melli&#x27;</span> =&gt; [<span class="hljs-string">&#x27;number&#x27;</span> =&gt; <span class="hljs-string">&#x27;6037991234567893&#x27;</span>, <span class="hljs-string">&#x27;holder&#x27;</span> =&gt; <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-string">&#x27;bank&#x27;</span> =&gt; <span class="hljs-string"><bdi>&#x27;بانک ملی&#x27;</bdi></span>],
+    <span class="hljs-string">&#x27;mellat&#x27;</span> =&gt; [<span class="hljs-string">&#x27;number&#x27;</span> =&gt; <span class="hljs-string">&#x27;6104331234567890&#x27;</span>, <span class="hljs-string">&#x27;holder&#x27;</span> =&gt; <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-string">&#x27;bank&#x27;</span> =&gt; <span class="hljs-string"><bdi>&#x27;بانک ملت&#x27;</bdi></span>],
+],</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+<p>در PHP اول دستور <code dir="ltr">php artisan vendor:publish --tag=card-to-card-config</code> این فایل را می‌سازد. مشتری از بین کارت‌هایی که گوشی‌شان وصل است یکی را انتخاب می‌کند.</p>
 <h2 id="account"><a href="#account">شماره حساب و شبا</a></h2>
-<p>بعضی مشتری‌ها ترجیح می‌دهند به حساب واریز کنند. هر دو اختیاری هستند و هر کارت می‌تواند حساب خودش را داشته باشد:</p>
+<p>بعضی مشتری‌ها ترجیح می‌دهند به حساب واریز کنند. هر دو اختیاری هستند:</p>
 <figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-attr">CARD_TO_CARD_ACCOUNT</span>=<span class="hljs-number">0101234567001</span>
 <span class="hljs-attr">CARD_TO_CARD_SHEBA</span>=IR110620000000123456789012</code></pre><button type="button" class="copy" aria-label="کپی" title="کپی"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
-<p>صفحه‌ی پرداخت آن‌ها را زیر کارت، با دکمه‌ی کپی نشان می‌دهد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد در برنامه می‌ماند تا سفارشش را دستی تأیید کنید.</p>
+<p>در فهرست، هر کارت می‌تواند <code dir="ltr">account</code> و <code dir="ltr">sheba</code> خودش را داشته باشد (در Go، <code dir="ltr">Account</code> و <code dir="ltr">Sheba</code>). صفحه‌ی پرداخت آن‌ها را زیر کارت، با دکمه‌ی کپی نشان می‌دهد. پول به همان حساب می‌آید، پس همان پیامک تأییدش می‌کند. ولی انتقال با شبا گاهی چند ساعت طول می‌کشد. واریزی که بعد از ۱۵ دقیقه برسد در برنامه می‌ماند تا سفارشش را دستی تأیید کنید.</p>
 
       </div>
       <nav class="steps" aria-label="قبلی / بعدی"><span></span><a class="next" href="../app/"><span>بعدی</span><strong>برنامه‌ی گوشی</strong></a></nav>

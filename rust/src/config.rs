@@ -12,8 +12,7 @@ use crate::card::{Card, clean_sheba, is_valid, is_valid_account, is_valid_sheba}
 pub struct CardToCardConfig {
     /// The cards that customers pay to. With several, the customer chooses among those whose phone is connected.
     /// `CARD_TO_CARD_CARD`, `CARD_TO_CARD_HOLDER`, `CARD_TO_CARD_BANK`, `CARD_TO_CARD_ACCOUNT`, and `CARD_TO_CARD_SHEBA`
-    /// set the first, whose id is `main`. The same names with `_2` at the end set the second, whose id is `card-2`, and
-    /// so on up to `_20`.
+    /// set one, whose id is `main`.
     #[section(default = Vec::new())]
     pub cards: Vec<Card>,
     /// The name that the payment page and the app show. Without it, `APP_NAME`.

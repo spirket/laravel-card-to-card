@@ -370,7 +370,7 @@ async fn an_id_is_used_once(app: Application) {
 const SHEBA: &str = "IR110620000000123456789012";
 
 #[test]
-fn the_environment_has_several_cards() {
+fn the_environment_has_a_card() {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
@@ -378,21 +378,16 @@ fn the_environment_has_several_cards() {
             ("CARD_TO_CARD_CARD", "6037991234567893"),
             ("CARD_TO_CARD_HOLDER", "سارا"),
             ("CARD_TO_CARD_ACCOUNT", "0101234567001"),
-            ("CARD_TO_CARD_CARD_3", "6104331234567890"),
-            ("CARD_TO_CARD_HOLDER_3", "سارا"),
-            ("CARD_TO_CARD_SHEBA_3", SHEBA),
+            ("CARD_TO_CARD_SHEBA", SHEBA),
         ])
         .with_providers(|providers| {
             providers.add(CardToCardServiceProvider);
         })
         .with_config(|config, _| {
             let cards = &config.section_mut::<CardToCardConfig>().cards;
+            assert_eq!((cards.len(), cards[0].id.as_str()), (1, "main"));
             assert_eq!(
-                cards.iter().map(|card| card.id.as_str()).collect::<Vec<_>>(),
-                ["main", "card-3"]
-            );
-            assert_eq!(
-                (cards[0].account.as_str(), cards[1].sheba.as_str()),
+                (cards[0].account.as_str(), cards[0].sheba.as_str()),
                 ("0101234567001", SHEBA)
             );
         })
