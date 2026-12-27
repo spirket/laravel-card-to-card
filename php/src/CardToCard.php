@@ -26,6 +26,9 @@ final class CardToCard
     /** How long a payment that the customer says they paid waits for a person. */
     private const CLAIM = 86400;
 
+    /** What the amounts are kept under, because one amount is for one payment on all the cards. */
+    private const ANY = '*';
+
     /** @internal */
     public function __construct(
         private readonly Connection $db,
@@ -40,8 +43,8 @@ final class CardToCard
     }
 
     /**
-     * Starts a payment with an amount that no other payment of the card has had
-     * in the last minutes. It is always more than the order's, never less.
+     * Starts a payment with an amount that no other payment has had in the last
+     * minutes, whichever card the customer pays to. It is always more than the order's, never less.
      *
      * @internal
      *
@@ -56,33 +59,28 @@ final class CardToCard
         if ($cards === []) {
             throw new PaymentException(Code::GatewayUnreachable, '', 'no phone is connected');
         }
-        foreach ($cards as $card) {
-            $now = $this->now();
-            $payable = $this->uniqueAmount($card->id, $amount, $now);
-            if ($payable === null) {
-                continue;
-            }
-            $token = Str::random(40);
-            $this->db->table('card_to_card_payments')->insert([
-                'token' => $token,
-                'payment_id' => $paymentId,
-                'gateway' => $gateway,
-                'card' => $card->id,
-                'amount' => $amount,
-                'payable' => $payable,
-                'callback_url' => $callbackUrl,
-                'status' => 'pending',
-                'started_at' => $now,
-                'expires_at' => $now + $this->settings->payFor,
-                'reserved_until' => $now + $this->settings->reserveFor,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        $now = $this->now();
+        $payable = $this->uniqueAmount($amount, $now)
+            ?? throw new PaymentException(Code::TooManyRequests, '', 'every amount near this one is taken for some minutes');
+        $token = Str::random(40);
+        $this->db->table('card_to_card_payments')->insert([
+            'token' => $token,
+            'payment_id' => $paymentId,
+            'gateway' => $gateway,
+            'card' => $cards[0]->id,
+            'cards' => json_encode(array_map(static fn (Card $card): string => $card->id, $cards)),
+            'amount' => $amount,
+            'payable' => $payable,
+            'callback_url' => $callbackUrl,
+            'status' => 'pending',
+            'started_at' => $now,
+            'expires_at' => $now + $this->settings->payFor,
+            'reserved_until' => $now + $this->settings->reserveFor,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-            return $this->payment($token) ?? throw new PaymentException(Code::GatewayError);
-        }
-
-        throw new PaymentException(Code::TooManyRequests, '', 'every amount near this one is taken for some minutes');
+        return $this->payment($token) ?? throw new PaymentException(Code::GatewayError);
     }
 
     /**
@@ -109,6 +107,16 @@ final class CardToCard
         }
 
         throw new PaymentException($this->undecided($row) ? Code::InProgress : Code::NotPaid);
+    }
+
+    /**
+     * @internal
+     *
+     * @return list<string> the cards that the customer may pay to
+     */
+    public static function cardsOf(stdClass $payment): array
+    {
+        return $payment->cards === null ? [$payment->card] : array_values((array) json_decode($payment->cards, true));
     }
 
     /** @internal */
@@ -154,15 +162,15 @@ final class CardToCard
             }
 
             $found = $this->db->table('card_to_card_payments')
-                ->where(['card' => $deposit['card'], 'payable' => $deposit['amount'], 'status' => 'pending'])
+                ->where(['payable' => $deposit['amount'], 'status' => 'pending'])
                 ->where('started_at', '<=', $deposit['received_at'] + self::CLOCK)
                 ->where('reserved_until', '>=', $deposit['received_at'])
-                ->limit(2)->get();
+                ->get()->filter(static fn (stdClass $row): bool => in_array($deposit['card'], self::cardsOf($row), true))->values();
             $payment = $found->count() === 1 ? $found[0] : null;
             $trusted = ($deposit['balance_follows'] !== false || ! $this->settings->checkBalance)
                 && ($this->settings->reviewAbove === null || $deposit['amount'] < $this->settings->reviewAbove);
 
-            if ($payment !== null && $trusted && $this->pay($payment, (int) $row->id)) {
+            if ($payment !== null && $trusted && $this->pay($payment, $row)) {
                 $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, false);
 
                 return DepositStatus::Matched;
@@ -191,10 +199,8 @@ final class CardToCard
         $event = null;
         $done = $this->db->transaction(function () use ($paymentRow, $depositId, &$event): bool {
             $payment = $this->db->table('card_to_card_payments')->where('id', $paymentRow)->first();
-            if ($payment === null || ($depositId !== null && ! $this->openDeposits()->where('id', $depositId)->lockForUpdate()->exists())) {
-                return false;
-            }
-            if (! $this->pay($payment, $depositId)) {
+            $deposit = $depositId === null ? null : $this->openDeposits()->where('id', $depositId)->lockForUpdate()->first();
+            if ($payment === null || ($depositId !== null && $deposit === null) || ! $this->pay($payment, $deposit)) {
                 return false;
             }
             $event = new PaymentConfirmed($payment->payment_id, $payment->gateway, true);
@@ -228,6 +234,7 @@ final class CardToCard
             'id' => (int) $row->id,
             'order' => $row->payment_id,
             'card' => $row->card,
+            'cards' => self::cardsOf($row),
             'amount' => (int) $row->amount,
             'payable' => (int) $row->payable,
             'started_at' => (int) $row->started_at,
@@ -269,12 +276,12 @@ final class CardToCard
     }
 
     /** Pays a payment once, whoever asks at the same time. */
-    private function pay(stdClass $payment, ?int $depositId): bool
+    private function pay(stdClass $payment, ?stdClass $deposit): bool
     {
         $paid = $this->db->table('card_to_card_payments')->where('id', $payment->id)->where('status', 'pending')
-            ->update(['status' => 'paid', 'paid_at' => $this->now(), 'updated_at' => now()]);
-        if ($paid === 1 && $depositId !== null) {
-            $this->db->table('card_to_card_deposits')->where('id', $depositId)
+            ->update(['card' => $deposit->card ?? $payment->card, 'status' => 'paid', 'paid_at' => $this->now(), 'updated_at' => now()]);
+        if ($paid === 1 && $deposit !== null) {
+            $this->db->table('card_to_card_deposits')->where('id', $deposit->id)
                 ->update(['status' => DepositStatus::Matched->value, 'card_to_card_payment_id' => $payment->id, 'updated_at' => now()]);
         }
 
@@ -301,13 +308,14 @@ final class CardToCard
         }
 
         // A phone that was offline may still bring the deposit.
+        $heard = [];
         foreach ($this->devices() as $device) {
-            if (in_array($row->card, $device->cards, true) && $device->last_seen_at > $row->reserved_until) {
-                return false;
+            if ($device->last_seen_at > $row->reserved_until) {
+                $heard = [...$heard, ...$device->cards];
             }
         }
 
-        return $now <= $row->reserved_until + self::CLAIM;
+        return array_diff(self::cardsOf($row), $heard) !== [] && $now <= $row->reserved_until + self::CLAIM;
     }
 
     /** @return list<Card> the cards that have a phone which spoke lately, in the order of the config */
@@ -337,10 +345,10 @@ final class CardToCard
     }
 
     /** Takes an amount of 1 to max_extra tomans more than the order's, or returns null when none is free. */
-    private function uniqueAmount(string $card, int $amount, int $now): ?int
+    private function uniqueAmount(int $amount, int $now): ?int
     {
         $most = $amount + $this->settings->maxExtra * 10;
-        $table = fn (): Builder => $this->db->table('card_to_card_amounts')->where('card', $card);
+        $table = fn (): Builder => $this->db->table('card_to_card_amounts')->where('card', self::ANY);
         $taken = $table()->whereBetween('payable', [$amount, $most])->where('reserved_until', '>=', $now)->pluck('payable')
             ->mapWithKeys(static fn (mixed $payable): array => [(int) $payable => true])->all();
 
@@ -354,7 +362,7 @@ final class CardToCard
         shuffle($free);
         foreach ($free as $payable) {
             $until = $now + $this->settings->reserveFor;
-            if ($this->db->table('card_to_card_amounts')->insertOrIgnore(['card' => $card, 'payable' => $payable, 'reserved_until' => $until]) === 1
+            if ($this->db->table('card_to_card_amounts')->insertOrIgnore(['card' => self::ANY, 'payable' => $payable, 'reserved_until' => $until]) === 1
                 || $table()->where('payable', $payable)->where('reserved_until', '<', $now)->update(['reserved_until' => $until]) === 1) {
                 return $payable;
             }

@@ -63,13 +63,55 @@ final class PaymentTest extends TestCase
         self::assertSame(Code::TooManyRequests, $this->reasonOf(fn () => $this->start()));
     }
 
-    public function test_the_next_card_takes_the_payment_when_the_amounts_of_the_first_are_taken(): void
+    public function test_the_customer_pays_to_any_of_the_cards(): void
+    {
+        $phone = $this->phone(['main', 'second']);
+        $payment = $this->start();
+
+        $page = $this->get($payment->redirectUrl)->assertOk();
+        $page->assertSee('data-copy="6037991234567893"', false)->assertSee('data-copy="6104331234567890"', false);
+        self::assertSame(['main', 'second'], $this->ask($phone, 'inbox')->json('waiting.0.cards'));
+        self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable'], ['card' => 'second']));
+        self::assertSame('second', self::row($payment)['card']);
+    }
+
+    public function test_only_the_cards_of_a_connected_phone_are_shown(): void
+    {
+        $this->phone(['second']);
+        $this->get($this->start()->redirectUrl)->assertOk()
+            ->assertSee('data-copy="6104331234567890"', false)->assertDontSee('6037991234567893');
+    }
+
+    public function test_an_amount_is_for_one_payment_on_all_the_cards(): void
     {
         config(['card-to-card.max_extra' => 1]);
         $this->phone(['main', 'second']);
+        $this->start();
 
-        self::assertSame('main', self::row($this->start())['card']);
-        self::assertSame('second', self::row($this->start())['card']);
+        self::assertSame(Code::TooManyRequests, $this->reasonOf(fn () => $this->start()));
+    }
+
+    public function test_a_payment_of_the_first_version_keeps_its_one_card(): void
+    {
+        $phone = $this->phone(['main', 'second']);
+        $payment = $this->start();
+        DB::table('card_to_card_payments')->update(['cards' => null]);
+
+        self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable'], ['card' => 'second']));
+        self::assertSame('matched', $this->deposit($phone, (int) $payment->meta['payable']));
+    }
+
+    public function test_a_payment_isnt_unpaid_until_the_phones_of_all_its_cards_were_heard(): void
+    {
+        $first = $this->phone(['main']);
+        $second = $this->phone(['second']);
+        $payment = $this->start();
+        $this->travel(20)->minutes();
+
+        $this->ask($first, 'sync', ['cards' => ['main']]);
+        self::assertSame(Code::InProgress, $this->reasonOf(fn () => $this->pardakht()->verify($payment, null)));
+        $this->ask($second, 'sync', ['cards' => ['second']]);
+        self::assertSame(Code::NotPaid, $this->reasonOf(fn () => $this->pardakht()->verify($payment, null)));
     }
 
     public function test_a_deposit_confirms_the_payment(): void
@@ -212,8 +254,9 @@ final class PaymentTest extends TestCase
 
     public function test_a_deposit_before_the_payment_or_to_another_card_does_not_count(): void
     {
-        $phone = $this->phone(['main', 'second']);
+        $phone = $this->phone();
         $payment = $this->start();
+        $this->ask($phone, 'sync', ['cards' => ['main', 'second']]); // the page didn't show the second card
 
         self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable'], ['received_at' => now()->getTimestamp() - 120]));
         self::assertSame('unmatched', $this->deposit($phone, (int) $payment->meta['payable'], ['card' => 'second']));

@@ -2,7 +2,7 @@
 
 return [
     // The cards that customers pay to, by a short name that never changes. A card without a number is off.
-    // With several cards, a payment goes to the first one whose phone is connected.
+    // With several cards, the customer chooses among those whose phone is connected.
     'cards' => [
         'main' => [
             'number' => env('CARD_TO_CARD_CARD'),

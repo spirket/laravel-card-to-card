@@ -5,6 +5,7 @@ namespace Negahi\CardToCard\Http;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Negahi\CardToCard\Card;
 use Negahi\CardToCard\CardToCard;
 use stdClass;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -15,14 +16,20 @@ final class PageController
     public function show(string $token): Response
     {
         $payment = $this->find($token);
-        $card = $this->cardToCard()->settings->cards[$payment->card] ?? abort(404);
+        $settings = $this->cardToCard()->settings;
+        // A card that left the config after the payment started isn't shown.
+        $cards = array_values(array_filter($settings->cards, static fn (Card $card): bool => in_array($card->id, CardToCard::cardsOf($payment), true)));
+        if ($cards === []) {
+            abort(404);
+        }
 
         return new Response(view('card-to-card::pay', [
-            'card' => $card,
-            'shop' => $this->cardToCard()->settings->shop,
+            'cards' => $cards,
+            'shop' => $settings->shop,
             'rials' => (int) $payment->payable,
             'same' => self::same((int) $payment->amount, (int) $payment->payable),
             'state' => $this->state($payment),
+            'total' => (int) $payment->expires_at - (int) $payment->started_at,
             'back' => $this->back($payment),
             'statusUrl' => route('card-to-card.status', $token),
             'claimUrl' => route('card-to-card.claim', $token),

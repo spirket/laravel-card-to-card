@@ -25,7 +25,7 @@ CARD_TO_CARD_HOLDER="سارا احمدی"
 CARD_TO_CARD_BANK="بانک ملی"
 ```
 
-For several cards and the other settings, publish the settings with `php artisan vendor:publish --tag=card-to-card-config`. The payment page is published with `--tag=card-to-card-views`.
+With several cards, the customer chooses which one to pay to. For them and the other settings, publish the settings with `php artisan vendor:publish --tag=card-to-card-config`. The payment page is published with `--tag=card-to-card-views`.
 
 ## Connect the phone
 

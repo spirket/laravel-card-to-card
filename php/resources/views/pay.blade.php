@@ -27,15 +27,19 @@ h1 { font-size: 18px; line-height: 1.5; margin: 0; overflow-wrap: anywhere }
 .big { font-family: Lalezar, Vazirmatn, Tahoma, sans-serif; font-weight: 400; line-height: 1.15 }
 .digits { direction: ltr; unicode-bidi: isolate; white-space: nowrap }
 #clock { font-size: 30px }
+.track { height: 4px; margin-top: 10px; border-radius: 2px; background: var(--line); overflow: hidden }
+.track i { display: block; height: 100%; border-radius: 2px; background: var(--cream) }
 #clock.last { color: var(--lamp) }
+.track.last i { background: var(--lamp) }
+.to + .to { margin-top: 14px }
 
 /* The receipt comes out of a slot. */
 .slot { height: 14px; margin: 16px -6px 0; border-radius: 8px; background: #000; box-shadow: inset 0 0 0 1.5px var(--line) }
 .slip { position: relative; margin: -7px 8px 0; padding: 26px 20px 30px; background: linear-gradient(#cbbb9d, var(--paper) 14px); color: var(--ink);
-    --tooth: 14px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 7px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat }
+    --tooth: 14px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 7px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 6.5px) no-repeat }
 .slip .soft { color: var(--ink-soft) }
 /* As large as fits beside the button, by how many characters it has. */
-.amount { font-size: clamp(24px, (100vw - 160px) / (var(--length) * .52), 52px) }
+.amount { font-size: clamp(24px, (100vw - 176px) / (var(--length) * .52), 52px) }
 .mark { color: var(--mark); text-decoration: underline 4px; text-underline-offset: 12px; text-decoration-skip-ink: none }
 .keep { color: var(--mark); font-weight: 700; font-size: 14px; margin-top: 6px; text-wrap: balance }
 .unit { font-weight: 700; margin-inline-start: 8px }
@@ -68,6 +72,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 <div><h1>{{ $shop }}</h1><p class="small soft">پرداخت کارت به کارت</p></div>
 <div id="time" role="timer"><span class="big digits" id="clock"></span> <span class="small soft">مانده</span></div>
 </div>
+<div class="track" id="track" aria-hidden="true"><i></i></div>
 
 <div class="slot"></div>
 <div class="slip" id="paying">
@@ -79,11 +84,16 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 <p class="small soft">برابر با <span class="digits">{{ $persian(number_format(intdiv($rials, 10))) }}</span> تومان</p>
 <p class="keep">رقم‌های آخر را گرد نکنید؛ پرداخت شما را نشان می‌دهند.</p>
 <hr>
-<p class="soft">به کارت {{ $card->holder }}@if ($card->bank !== '')، {{ $card->bank }}@endif</p>
-<div class="row">
-<span class="digits card">{{ $persian($card->grouped()) }}</span>
-<button type="button" class="copy" data-copy="{{ $card->number }}" aria-label="کپی شماره کارت">{!! $copy !!}</button>
+@if (count($cards) > 1)
+<p><b>به یکی از این کارت‌ها</b></p>
+@endif
+@foreach ($cards as $card)
+<div class="row to">
+<div><p class="small soft">{{ count($cards) > 1 ? '' : 'به کارت ' }}{{ $card->holder }}@if ($card->bank !== '')، {{ $card->bank }}@endif</p>
+<span class="digits card">{{ $persian($card->grouped()) }}</span></div>
+<button type="button" class="copy" data-copy="{{ $card->number }}" aria-label="کپی شماره کارت{{ count($cards) > 1 ? ' '.$card->bank : '' }}">{!! $copy !!}</button>
 </div>
+@endforeach
 </div>
 <div class="slip done" id="paid" hidden>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
@@ -106,6 +116,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
     const $ = id => document.getElementById(id);
     const urls = @json(['status' => $statusUrl, 'claim' => $claimUrl]);
     let state = @json($state), ends = 0, over = false;
+    const total = @json($total);
 
     const show = next => {
         state = next;
@@ -116,7 +127,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
         const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000)), ended = left === 0;
         $('clock').textContent = (Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')).replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
         $('clock').classList.toggle('last', left <= 120);
-        $('time').hidden = state.paid || ended;
+        $('track').classList.toggle('last', left <= 120);
+        $('track').firstChild.style.width = 100 * left / total + '%';
+        $('time').hidden = $('track').hidden = state.paid || ended;
         $('paying').hidden = state.paid || ended;
         $('paid').hidden = !state.paid;
         document.querySelector('.slot').hidden = ended && !state.paid;
