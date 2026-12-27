@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="robots" content="noindex">
+<title>گوشی‌های فروشگاه، {{.Shop}}</title>
+<style>
+@font-face { font-family: Vazirmatn; src: url("{{route "card-to-card.font" "font" "vazirmatn.woff2"}}"); font-weight: 100 900; font-display: swap }
+{{cardToCardStyle "phones"}}
+/* To change the colours, copy this view to resources/views/vendor/card-to-card and add them here. */
+</style>
+</head>
+<body>
+<main>
+<div class="shop">
+{{if .Logo}}
+<img src="{{.Logo}}" alt="" width="44" height="44">
+{{end}}
+<div><h1>{{.Shop}}</h1><p class="small soft">کارت به کارت</p></div>
+</div>
+
+<section id="list">
+<h2>گوشی‌هایی که پرداخت‌ها را تأیید می‌کنند</h2>
+{{if not .Phones}}
+<p class="soft" style="margin: 8px 0 28px">هنوز گوشی‌ای وصل نیست، پس مشتری‌ها کارت به کارت را نمی‌بینند.</p>
+{{else}}
+<ul>
+{{range .Phones}}
+<li class="phone">
+<span class="dot{{if .Online}} on{{end}}"></span>
+<div><b>{{.Name}}</b><p class="small {{if .Online}}soft{{else}}off{{end}}">{{if not .Online}}در دسترس نیست، {{end}}آخرین تماس {{.Ago}}</p></div>
+<button type="button" class="button cut" data-cut="{{.ID}}" data-name="{{.Name}}">قطع کن</button>
+</li>
+{{end}}
+</ul>
+{{end}}
+<form id="add">
+<label for="name">نام گوشی تازه</label>
+<input id="name" name="name" maxlength="50" placeholder="مثلاً گوشی فروشگاه" autocomplete="off">
+<button class="button main">اتصال گوشی</button>
+</form>
+</section>
+
+<section id="link" hidden>
+<div class="link">
+<div>
+<div class="qr"><img id="qr" alt="کد QR اتصال"></div>
+<div class="track" id="track" aria-hidden="true"><i></i></div>
+<p class="small soft" style="margin-top: 6px"><span class="digits" id="clock"></span> مانده</p>
+</div>
+<div class="steps">
+<h2>این کد را با برنامه اسکن کنید</h2>
+{{if .AppURL}}
+<p>برنامه را روی گوشی‌ای نصب کنید که پیامک بانک به آن می‌آید. <a href="{{.AppURL}}">دریافت برنامه</a></p>
+{{else}}
+<p>برنامه را روی گوشی‌ای باز کنید که پیامک بانک به آن می‌آید.</p>
+{{end}}
+<a class="button main" id="open">باز کردن برنامه در همین گوشی</a>
+<div><p class="soft">دوربین ندارید؟ این دو را در برنامه بنویسید.</p>
+<p class="address" id="address"></p>
+<p class="code digits" id="code"></p></div>
+<p class="small soft">هر کس این کد را داشته باشد می‌تواند پرداخت‌ها را تأیید کند. آن را برای کسی نفرستید. کد فقط یک بار کار می‌کند.</p>
+</div>
+</div>
+<div class="buttons"><button type="button" class="button" id="back">بازگشت</button></div>
+</section>
+
+<section id="over" hidden>
+<h2 id="over-title"></h2>
+<p class="soft" id="over-text" style="margin-top: 8px"></p>
+<div class="buttons"><button type="button" class="button main" id="again"></button></div>
+</section>
+<p id="error" class="off" role="alert" style="margin-top: 16px"></p>
+</main>
+
+<script>
+const page = { base: {{.Base}}, token: {{csrfToken}} };
+{{cardToCardScript "phones"}}
+</script>
+</body>
+</html>

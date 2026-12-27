@@ -7,6 +7,9 @@ use InvalidArgumentException;
 /** The config, checked once. Times are in seconds and amounts in rials. */
 final class Settings
 {
+    /** The fonts, styles, and scripts of the pages, which the Go and Rust packages have too. */
+    public const RESOURCES = __DIR__.'/../../resources';
+
     /**
      * @param  array<string, Card>  $cards
      * @param  list<string>  $smsPatterns

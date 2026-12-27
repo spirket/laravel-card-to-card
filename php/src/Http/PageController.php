@@ -7,6 +7,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Negahi\CardToCard\Card;
 use Negahi\CardToCard\CardToCard;
+use Negahi\CardToCard\Settings;
 use stdClass;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -45,7 +46,7 @@ final class PageController
     /** The page's own fonts, with only the letters that it needs. */
     public function font(string $font): BinaryFileResponse
     {
-        return new BinaryFileResponse(dirname(__DIR__, 2)."/resources/fonts/$font.woff2", 200, [
+        return new BinaryFileResponse(Settings::RESOURCES."/fonts/$font.woff2", 200, [
             'Content-Type' => 'font/woff2',
             'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
