@@ -120,6 +120,7 @@ final class PhoneController
             'shop' => $settings->shop,
             'logo' => $settings->logo,
             'automatic' => $this->cardToCard()->automatic(),
+            'phones' => $this->phones()->all()->count(),
             'cards' => array_values(array_map(static fn (Card $card): array => ['id' => $card->id, 'number' => $card->masked(), 'holder' => $card->holder, 'bank' => $card->bank], $settings->cards)),
             'sms_patterns' => $settings->smsPatterns,
         ];

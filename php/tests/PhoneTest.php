@@ -2,7 +2,9 @@
 
 namespace Negahi\CardToCard\Tests;
 
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 use Negahi\CardToCard\CardToCard;
 use Negahi\CardToCard\Phones;
@@ -13,7 +15,7 @@ final class PhoneTest extends TestCase
 {
     public function test_a_code_pairs_one_phone(): void
     {
-        $code = $this->app->make(Phones::class)->invite('test');
+        $code = $this->app->make(Phones::class)->link('test')->code;
         $body = ['code' => strtolower(substr($code, 0, 5).'-'.substr($code, 5)), 'public_key' => self::key()[1]];
 
         $answer = $this->postJson('card-to-card/app/pair', $body)->assertOk();
@@ -24,14 +26,14 @@ final class PhoneTest extends TestCase
 
     public function test_a_code_ends_after_ten_minutes(): void
     {
-        $code = $this->app->make(Phones::class)->invite('test');
+        $code = $this->app->make(Phones::class)->link('test')->code;
         $this->travel(11)->minutes();
         $this->postJson('card-to-card/app/pair', ['code' => $code, 'public_key' => self::key()[1]])->assertStatus(422);
     }
 
     public function test_only_a_p256_key_pairs(): void
     {
-        $code = $this->app->make(Phones::class)->invite('test');
+        $code = $this->app->make(Phones::class)->link('test')->code;
         foreach (['', 'nonsense', self::key('secp384r1')[1]] as $key) {
             $this->postJson('card-to-card/app/pair', ['code' => $code, 'public_key' => $key])->assertStatus(422);
         }
@@ -94,6 +96,43 @@ final class PhoneTest extends TestCase
     public function test_the_pair_command_shows_the_address_and_the_code(): void
     {
         $this->artisan('card-to-card:pair')->expectsOutputToContain('/card-to-card')->assertSuccessful();
+    }
+
+    public function test_a_link_connects_one_phone_once(): void
+    {
+        $link = $this->app->make(Phones::class)->link('Shop phone');
+        $this->assertSame('card-to-card://pair?site=http%3A%2F%2Flocalhost%2Fcard-to-card&code='.$link->code, $link->url());
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $link->toArray()['qr']);
+        $this->assertNotFalse(simplexml_load_string($link->qr()));
+        $this->assertFalse($this->app->make(Phones::class)->connected($link->phone));
+
+        $this->postJson('card-to-card/app/pair', ['code' => $link->code, 'public_key' => self::key()[1]])->assertOk()->assertJson(['device' => $link->phone]);
+        $this->assertTrue($this->app->make(Phones::class)->connected($link->phone));
+        $this->postJson('card-to-card/app/pair', ['code' => $link->code, 'public_key' => self::key()[1]])->assertStatus(422);
+    }
+
+    public function test_the_page_of_the_phones_is_only_there_when_the_site_adds_it(): void
+    {
+        $this->assertFalse(Route::has('card-to-card.phones.index'));
+        Route::middleware('web')->group(static fn () => Phones::routes('admin/phones'));
+
+        $this->get('admin/phones')->assertForbidden();
+        $this->postJson('admin/phones')->assertForbidden();
+        $this->deleteJson('admin/phones/1')->assertForbidden();
+        $this->assertDatabaseCount('card_to_card_devices', 0);
+
+        $this->actingAs(new User);
+        $this->get('admin/phones')->assertOk()->assertSee('هنوز گوشی‌ای وصل نیست');
+        $link = $this->postJson('admin/phones', ['name' => '<b>گوشی</b>'])->assertCreated()->json();
+        $this->assertStringContainsString('no-store', (string) $this->postJson('admin/phones')->headers->get('Cache-Control'));
+        $this->getJson("admin/phones/{$link['phone']}")->assertExactJson(['connected' => false]);
+        $this->postJson('card-to-card/app/pair', ['code' => $link['code'], 'public_key' => self::key()[1]])->assertOk();
+        $this->getJson("admin/phones/{$link['phone']}")->assertExactJson(['connected' => true]);
+        $this->get('admin/phones')->assertSee('<b>گوشی</b>')->assertDontSee('<b>گوشی</b></b>', false)->assertDontSee($link['code']);
+        $this->getJson('admin/phones')->assertJsonPath('phones.0.online', true);
+
+        $this->deleteJson("admin/phones/{$link['phone']}")->assertExactJson(['done' => true]);
+        $this->getJson('admin/phones')->assertExactJson(['phones' => []]);
     }
 
     public function test_the_page_shows_the_card_and_follows_the_payment(): void

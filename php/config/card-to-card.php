@@ -44,6 +44,9 @@ return [
     // delimiters: 'variz (?<amount>\\d+) (?<unit>rial|toman)'.
     'sms_patterns' => [],
 
+    // Where a manager downloads the app. The page that connects phones links to it.
+    'app_url' => env('CARD_TO_CARD_APP_URL', ''),
+
     // Where the payment page and the app's requests are.
     'path' => env('CARD_TO_CARD_PATH', 'card-to-card'),
 ];

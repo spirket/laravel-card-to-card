@@ -30,6 +30,7 @@ abstract class TestCase extends Testbench
     {
         $url = getenv('CARD_TO_CARD_TEST_DATABASE_URL');
         $app['config']->set('database.default', 'testing');
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
         if (is_string($url) && $url !== '') {
             $app['config']->set('database.connections.testing', ['driver' => explode(':', $url)[0], 'url' => $url]);
         }
@@ -60,7 +61,7 @@ abstract class TestCase extends Testbench
     protected function phone(array $cards = ['main']): array
     {
         [$key, $public] = self::key();
-        $id = $this->postJson('card-to-card/app/pair', ['code' => $this->app->make(Phones::class)->invite('test'), 'public_key' => $public])->assertOk()->json('device');
+        $id = $this->postJson('card-to-card/app/pair', ['code' => $this->app->make(Phones::class)->link('test')->code, 'public_key' => $public])->assertOk()->json('device');
         $this->app->forgetScopedInstances();
         $this->ask([$id, $key], 'sync', ['cards' => $cards])->assertOk();
 

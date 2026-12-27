@@ -5,6 +5,8 @@ namespace Negahi\CardToCard;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
+use Negahi\CardToCard\Http\PhonesController;
 use stdClass;
 
 /** The phones that may tell this site about deposits. */
@@ -20,23 +22,49 @@ final class Phones
 
     public function __construct(private readonly ConnectionInterface $db) {}
 
-    /** Returns a code that pairs one phone in the next ten minutes. Only its hash is stored. */
-    public function invite(string $name): string
+    /**
+     * Adds the page where a manager connects phones and cuts them off, for
+     * example in routes/web.php:
+     *
+     *     Route::middleware(['auth', 'can:manage-shop'])->group(fn () => Phones::routes('admin/phones'));
+     *
+     * Everyone who can open it can confirm payments, so "auth" alone isn't
+     * enough on a site whose customers sign in.
+     */
+    public static function routes(string $path): void
+    {
+        Route::prefix($path)->name('card-to-card.phones.')->group(static function (): void {
+            Route::get('/', [PhonesController::class, 'index'])->name('index');
+            Route::post('/', [PhonesController::class, 'store'])->middleware('throttle:card-to-card-pair')->name('store');
+            Route::get('{phone}', [PhonesController::class, 'show'])->whereNumber('phone')->name('show');
+            Route::delete('{phone}', [PhonesController::class, 'destroy'])->whereNumber('phone')->name('destroy');
+        });
+    }
+
+    /** Makes a link, a QR code, and a code that connect one phone in the next ten minutes. Only the code's hash is stored. */
+    public function link(string $name): PairingLink
     {
         $code = '';
         for ($i = 0; $i < 10; $i++) {
             $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
         }
-        $this->db->table('card_to_card_devices')->insert([
+        $expires = now()->getTimestamp() + self::CODE_LIFE;
+        $id = $this->db->table('card_to_card_devices')->insertGetId([
             'name' => $name,
             'code_hash' => hash('sha256', $code),
-            'code_expires_at' => now()->getTimestamp() + self::CODE_LIFE,
+            'code_expires_at' => $expires,
             'cards' => '[]',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        return $code;
+        return new PairingLink((int) $id, route('card-to-card.home'), substr($code, 0, 5).'-'.substr($code, 5), $expires);
+    }
+
+    /** Whether the phone of a link has used it. */
+    public function connected(int $id): bool
+    {
+        return $this->db->table('card_to_card_devices')->where('id', $id)->whereNotNull('public_key')->whereNull('revoked_at')->exists();
     }
 
     /**

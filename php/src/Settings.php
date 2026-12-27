@@ -22,6 +22,7 @@ final class Settings
         public readonly bool $checkBalance,
         public readonly int $phoneTimeout,
         public readonly array $smsPatterns = [],
+        public readonly string $appUrl = '',
     ) {}
 
     /** @param  array<string, mixed>  $config */
@@ -62,6 +63,7 @@ final class Settings
             (bool) $config['check_balance'],
             (int) $config['phone_timeout'] * 60,
             array_values($config['sms_patterns'] ?? []),
+            (string) ($config['app_url'] ?? ''),
         );
     }
 }
