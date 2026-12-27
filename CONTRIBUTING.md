@@ -19,7 +19,7 @@ Set `CARD_TO_CARD_TEST_DATABASE_URL` to run the PHP tests on PostgreSQL or MySQL
 
 ## Releasing
 
-1. Write the version in `CHANGELOG.md`, in the download links of both READMEs, and in the app's `pubspec.yaml`. Then build the site.
-2. Publish a release on GitHub with a tag such as `v0.3.0`. The `release` workflow builds the APK, signs it, and adds it to the release.
+1. Write the version in `CHANGELOG.md`, and build the site.
+2. Publish a release on GitHub with a tag such as `v0.3.0`. Packagist reads it by itself.
 
-The workflow has two secrets. `CARD_TO_CARD_ANDROID_KEY` signs the app, and Android updates an app only when that key is the same. `CARD_TO_CARD_APP_KEY` is a deploy key that reads the app's repository.
+The app has its own releases. The [app release](https://github.com/spirket/laravel-card-to-card/releases/tag/app) always has the newest one, and the app's repository puts it there, so the address of the download never changes. Don't delete that release or its tag.

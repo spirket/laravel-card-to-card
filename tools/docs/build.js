@@ -18,9 +18,8 @@ const version = require("crypto")
   .digest("hex")
   .slice(0, 8);
 
-// The download of the app is the one of the newest version in the changelog, and both guides link to it.
-const release = fs.readFileSync(path.join(repo, "CHANGELOG.md"), "utf8").match(/^## (\S+)$/m)[1];
-const download = `${repository}/releases/download/v${release}/card-to-card.apk`;
+// This release always has the newest app, and both guides link to it.
+const download = `${repository}/releases/download/app/card-to-card.apk`;
 
 // The pages, in the order of the "##" headings of both guides, without "License".
 const order = ["install", "app", "connect", "panel", "pay", "match", "daily", "settings", "safety", "notes"];
@@ -69,7 +68,7 @@ const languages = {
     headline: "Card to card that confirms itself",
     lead: "The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.",
     get: "Download the app",
-    needs: `Version ${release}, for Android 8 or later`,
+    needs: "For Android 8 or later",
     start: "Install in Laravel",
     early: "A first version for trying out. No real bank SMS has been tried yet, so begin with small payments to your own card.",
     sim: {
@@ -184,7 +183,7 @@ const languages = {
     headline: "کارت به کارتی که خودش تأیید می‌شود",
     lead: "بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و به فروشگاه خبر می‌دهد، پس سفارش بدون شما جلو می‌رود.",
     get: "دانلود برنامه",
-    needs: `نسخه‌ی ${release.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit])}، برای اندروید ۸ به بالا`,
+    needs: "برای اندروید ۸ به بالا",
     start: "نصب در لاراول",
     early: "نسخه‌ی اول، برای امتحان. هنوز پیامک واقعی هیچ بانکی امتحان نشده است، پس با واریزهای کم به کارت خودتان شروع کنید.",
     sim: {
@@ -319,7 +318,7 @@ function pagesOf(id) {
       const [, title, name = anchor(title), body] = part.match(/^## (.*?)(?: \{#([^}]+)\})?\n([^]*)$/);
       return { title, name, body };
     });
-  if (!source.includes(download)) throw new Error(`${guides[id]} doesn't link to the app of ${release}`);
+  if (!source.includes(download)) throw new Error(`${guides[id]} doesn't link to the app`);
   if (found.length !== order.length) throw new Error(`${guides[id]} has ${found.length} pages, and the site has ${order.length}`);
   // A link to a heading of the guide becomes a link to its page.
   const pageOf = Object.fromEntries(found.map(({ name }, at) => [name, order[at]]));

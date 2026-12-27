@@ -2,7 +2,8 @@
 
 ## 0.2.1
 
-- Each release has the app ready to install, signed with one key so that a new version installs over the old one. Uninstall a test version first.
+- The app is ready to install, and always at the [same address](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk). It is signed with one key, so a new version installs over the old one. Uninstall a test version first.
+- The app's source moved out of this repository. The package stays open source.
 - The page that connects phones links to the download of the app. Change it with `CARD_TO_CARD_APP_URL`.
 - A guide in Persian and English, at https://spirket.github.io/laravel-card-to-card/.
 

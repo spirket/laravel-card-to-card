@@ -31,5 +31,5 @@
 ## Source
 
 - [Repository](https://github.com/spirket/laravel-card-to-card)
-- [The app](https://github.com/spirket/laravel-card-to-card/releases/download/v0.2.1/card-to-card.apk)
+- [The app](https://github.com/spirket/laravel-card-to-card/releases/download/app/card-to-card.apk)
 - Author: Morteza Negahi
