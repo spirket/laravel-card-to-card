@@ -69,7 +69,7 @@
 <li><strong>Migrations:</strong> <a href="../install/#tables">publish the migrations</a> again and run them. The package needs the new migration, which adds two columns to the table of the phones.</li>
 <li><strong>Sample pages:</strong> if you use the sample page of the phones, copy <code dir="ltr">phones</code>, <code dir="ltr">phones.js</code>, and <code dir="ltr">style.css</code> again to get the steps for the iPhone.</li>
 </ul>
-<p>If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments.</p>
+<p>If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments. While it runs on PostgreSQL, no payment can start or be confirmed, which took 11 seconds with 5 million payments in one measurement. In a large shop, run it at a quiet hour.</p>
 <h2 id="to-seven"><a href="#to-seven">Upgrading to 0.7</a></h2>
 <ol>
 <li><a href="../install/#tables">Publish the migrations</a> and run them. They keep their old names, so your tables stay, and only the new columns are added.</li>

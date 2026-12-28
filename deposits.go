@@ -1,6 +1,7 @@
 package cardtocard
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -174,21 +175,35 @@ func deposits(ctx context.Context) *db.Query {
 		"received_at", "payer_card", "payer_name", "decided_by", "decided_at", "reason")
 }
 
+// open are the statuses that wait for a decision. A held deposit can go to
+// review, so in this order none is read twice.
+var open = []DepositStatus{DepositReview, DepositHeld, DepositUnmatched}
+
 func openDeposits(ctx context.Context) *db.Query {
-	return deposits(ctx).WhereIn("status", []DepositStatus{DepositUnmatched, DepositReview, DepositHeld})
+	return deposits(ctx).WhereIn("status", open)
 }
 
 // Deposits returns the newest 100 deposits with this status, or with an empty
 // one those that wait for a decision.
 func Deposits(ctx context.Context, status DepositStatus) ([]Deposit, error) {
-	query := openDeposits(ctx)
-	if status != "" {
-		query = deposits(ctx).Where("status", "=", status)
+	// The index has the newest of one status, so each is asked for by itself, and
+	// not all that are open are read.
+	statuses := []DepositStatus{status}
+	if status == "" {
+		statuses = open
 	}
-	rows, err := query.OrderByDesc("received_at").OrderByDesc("id").Limit(100).Get[storedDeposit](ctx)
-	if err != nil {
-		return nil, err
+	var rows []storedDeposit
+	for _, one := range statuses {
+		newest, err := deposits(ctx).Where("status", "=", one).OrderByDesc("received_at").OrderByDesc("id").Limit(100).Get[storedDeposit](ctx)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, newest...)
 	}
+	slices.SortFunc(rows, func(a, b storedDeposit) int {
+		return cmp.Or(cmp.Compare(b.ReceivedAt, a.ReceivedAt), cmp.Compare(b.ID, a.ID))
+	})
+	rows = rows[:min(100, len(rows))]
 	var ids []int64
 	for _, row := range rows {
 		if row.PaymentRow != nil {
@@ -587,11 +602,11 @@ type inboxDeposit struct {
 func inbox(ctx context.Context, cfg Config) (map[string]any, error) {
 	list := []inboxDeposit{}
 	if cfg.Confirm == ByPhone {
-		open, err := openDeposits(ctx).Where("received_at", ">=", now(ctx)-3*day).OrderByDesc("received_at").Limit(50).Get[storedDeposit](ctx)
+		rows, err := openDeposits(ctx).Where("received_at", ">=", now(ctx)-3*day).OrderByDesc("received_at").Limit(50).Get[storedDeposit](ctx)
 		if err != nil {
 			return nil, err
 		}
-		for _, row := range open {
+		for _, row := range rows {
 			list = append(list, inboxDeposit{row.ID, row.Card, row.Amount, row.ReceivedAt, row.SMSID, row.Status != DepositUnmatched, row.PaymentRow})
 		}
 	}

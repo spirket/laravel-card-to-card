@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
@@ -93,18 +94,27 @@ func answerPhone(r *web.Request) *web.Response {
 	if len(body) > 0 && json.Unmarshal(body, &input) != nil {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "invalid"})
 	}
-	var known []string
+	var cards []string
 	if action == "sync" || action == "deposits" {
-		if known, err = knownCards(r); err != nil {
+		if cards, err = knownCards(r); err != nil {
 			return web.Fail(err)
 		}
 	}
 	// The phone keeps the SMS of a card that was removed, and must not go silent
 	// for the other cards.
 	if input.Cards != nil && len(input.Cards) <= 50 {
-		input.Cards = slices.DeleteFunc(input.Cards, func(card string) bool { return !slices.Contains(known, card) })
+		input.Cards = slices.DeleteFunc(input.Cards, func(card string) bool { return !slices.Contains(cards, card) })
 	}
-	if field := input.wrong(r, action, known); field != "" {
+	// PostgreSQL stores no NUL, and one such text must not keep back the deposits
+	// after it.
+	for i := range input.Deposits {
+		one := &input.Deposits[i]
+		one.Sender = strings.ReplaceAll(one.Sender, "\x00", "")
+		if one.PayerName != nil {
+			one.PayerName = known(strings.ReplaceAll(*one.PayerName, "\x00", ""))
+		}
+	}
+	if field := input.wrong(r, action, cards); field != "" {
 		return answer(r, http.StatusUnprocessableEntity, map[string]any{"error": "invalid", "fields": []string{field}})
 	}
 	result, err := input.do(r, cfg, phone, action)

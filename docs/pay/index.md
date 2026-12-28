@@ -144,3 +144,5 @@ Event::listen(function (PaymentConfirmed $event) {
 
 The package also sends `DepositNeedsReview` when a deposit waits for a person. The listeners run in the request that reported the deposit, so queue any slow work.
 
+If the server stops right after it confirms a payment, the event may never run. In a scheduled task, also verify the orders of the last days that aren't paid yet, with the same code.
+

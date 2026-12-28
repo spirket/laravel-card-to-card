@@ -188,7 +188,7 @@ impl Input {
                     Command::Sync { cards }
                 })
                 .ok_or("cards"),
-            Action::Deposits => match self.deposits {
+            Action::Deposits => match self.deposits.map(storable) {
                 Some(deposits) if (1..=100).contains(&deposits.len()) => deposits
                     .iter()
                     .find_map(|deposit| wrong(deposit, known.contains(&deposit.card)))
@@ -216,6 +216,19 @@ impl Input {
             Action::Leave => Ok(Command::Leave),
         })
     }
+}
+
+/// `PostgreSQL` stores no NUL, and one such text must not keep back the deposits after it.
+fn storable(mut deposits: Vec<Report>) -> Vec<Report> {
+    for deposit in &mut deposits {
+        deposit.sender.retain(|letter| letter != '\0');
+        if let Some(name) = &mut deposit.payer_name {
+            name.retain(|letter| letter != '\0');
+        }
+        deposit.payer_name = deposit.payer_name.take().filter(|name| !name.is_empty());
+    }
+
+    deposits
 }
 
 /// The first field of a deposit that can't be right.

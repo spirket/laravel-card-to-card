@@ -64,6 +64,7 @@
       
       <div class="text">
 <p>The package adds 1 to 999 tomans to the amount of each order, and never subtracts anything. For 15 minutes, no other payment gets the same amount, so the amount alone identifies the payment of a deposit.</p>
+<p>An amount that was used in the last three days is used again only when no other is left near the price. Then the one that has been free the longest comes first, and the amounts of customers who said that they paid come last. If your shop has more than about 300 orders a day at one price, raise <a href="../settings/#list"><code dir="ltr">max_extra</code></a>, so that a very late transfer can&#39;t pay the order of another customer.</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>

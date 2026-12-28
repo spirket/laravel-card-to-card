@@ -2,13 +2,16 @@
 
 namespace Negahi\CardToCard\Tests;
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Negahi\CardToCard\Deposit;
 use Negahi\CardToCard\Events\DepositNeedsReview;
 use Negahi\CardToCard\Events\PaymentConfirmed;
 use Negahi\CardToCard\Facades\CardToCard;
 use Negahi\Pardakht\Code;
 use Negahi\Pardakht\Money;
+use Negahi\Pardakht\Payment;
 use Negahi\Pardakht\PaymentException;
 use Negahi\Pardakht\Status;
 use RuntimeException;
@@ -369,5 +372,78 @@ final class PaymentTest extends TestCase
         $others = [$this->start()->meta['payable'], $this->start()->meta['payable']];
         self::assertNotContains($first, $others);
         self::assertSame($first, $this->start()->meta['payable']);
+    }
+
+    public function test_the_amount_of_the_longest_ago_is_used_again_first(): void
+    {
+        config(['card-to-card.max_extra' => 4]);
+        $this->phone();
+        $used = [];
+        for ($i = 0; $i < 3; $i++) {
+            $used[] = $this->start();
+            $this->travel(1)->minutes();
+        }
+        CardToCard::claim($used[0]->token);
+        $this->travel(20)->minutes();
+
+        // First the one that nobody had, then the one of the longest ago, and last the one whose customer says that they paid.
+        self::assertNotContains($this->start()->meta['payable'], array_map(static fn (Payment $payment): string => $payment->meta['payable'], $used));
+        foreach ([$used[1], $used[2], $used[0]] as $payment) {
+            self::assertSame($payment->meta['payable'], $this->start()->meta['payable']);
+        }
+        self::assertSame(Code::TooManyRequests, $this->reasonOf(fn () => $this->start()));
+    }
+
+    public function test_the_same_order_at_the_same_time_keeps_no_amount(): void
+    {
+        config(['card-to-card.max_extra' => 1]);
+        $this->phone();
+        $first = true;
+        DB::listen(static function (QueryExecuted $query) use (&$first): void {
+            if ($first && str_starts_with($query->sql, 'insert') && str_contains($query->sql, 'card_to_card_amounts')) {
+                $first = false; // the other request is faster
+                DB::table('card_to_card_payments')->insert([
+                    'token' => 'other', 'payment_id' => 'a', 'gateway' => 'card-to-card', 'card' => '1', 'cards' => '[]', 'amount' => 10, 'payable' => 10,
+                    'callback_url' => '', 'status' => 'pending', 'started_at' => 1, 'expires_at' => 1, 'reserved_until' => 1,
+                ]);
+            }
+        });
+
+        DB::transaction(fn () => self::assertSame(Code::DuplicateOrder, $this->reasonOf(fn () => $this->start(id: 'a'))));
+        self::assertFalse($first);
+        $this->start(); // the only amount is free
+    }
+
+    public function test_the_open_deposits_of_all_statuses_are_in_the_order_of_their_time(): void
+    {
+        $phone = $this->phone();
+        $rials = (int) $this->start()->meta['payable'];
+        $at = now()->getTimestamp();
+        $this->deposit($phone, 1230, ['received_at' => $at + 3]);
+        $this->deposit($phone, $rials, ['received_at' => $at + 2, 'balance_follows' => false]);
+        $this->deposit($phone, 4560, ['received_at' => $at + 1]);
+        $this->deposit($phone, $rials, ['received_at' => $at + 4, 'hold' => true]);
+
+        self::assertSame(['held', 'unmatched', 'review', 'unmatched'], array_map(static fn (Deposit $deposit): string => $deposit->status->value, CardToCard::deposits()));
+    }
+
+    public function test_an_unstorable_character_does_not_keep_back_the_other_deposits(): void
+    {
+        self::assertSame('unmatched', $this->deposit($this->phone(), 1230, ['sender' => "Bank\0", 'payer_name' => "Sara\0"]));
+        self::assertSame(['Bank', 'Sara'], [CardToCard::deposits()[0]->sender, CardToCard::deposits()[0]->payerName]);
+    }
+
+    public function test_the_settings_are_asked_once_for_all_deposits_of_a_request(): void
+    {
+        $phone = $this->phone();
+        $asked = 0;
+        CardToCard::settingsUsing(static function () use (&$asked): array {
+            $asked++;
+
+            return [];
+        });
+        $deposit = ['card' => $this->main, 'sender' => 'Bank', 'amount' => 1230, 'balance_follows' => true, 'received_at' => now()->getTimestamp()];
+        $this->ask($phone, 'deposits', ['deposits' => array_map(static fn (int $i): array => $deposit + ['sms_id' => hash('sha256', "$i")], range(1, 20))])->assertOk();
+        self::assertSame(1, $asked);
     }
 }

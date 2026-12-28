@@ -56,7 +56,7 @@ final class PhoneController
         if (in_array($action, ['confirm', 'dismiss', 'automatic'], true) && $this->cardToCard()->settings()->confirm === ConfirmedBy::Application) {
             return $this->answer(['error' => 'application'], 403); // the phone only reports
         }
-        $input = $request->json()->all();
+        $input = self::storable($request->json()->all());
         $validator = Validator::make($input, $this->rules($action));
         if ($validator->fails()) {
             return $this->answer(['error' => 'invalid', 'fields' => $validator->errors()->keys()], 422);
@@ -77,6 +77,21 @@ final class PhoneController
             'confirm' => $this->answer(['done' => $this->cardToCard()->confirmInApp($id, $input['payment'], $input['deposit'] ?? null)]),
             default => $this->answer(['done' => $this->cardToCard()->dismissInApp($id, $input['deposit'])]),
         };
+    }
+
+    /**
+     * PostgreSQL stores no NUL, and one such text must not keep back the deposits after it.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array<array-key, mixed>
+     */
+    private static function storable(array $input): array
+    {
+        array_walk_recursive($input, static function (mixed &$value): void {
+            $value = is_string($value) ? str_replace("\0", '', $value) : $value;
+        });
+
+        return $input;
     }
 
     /** @return array<string, mixed> */
@@ -122,9 +137,11 @@ final class PhoneController
      */
     private function deposits(int $phone, array $deposits): array
     {
+        $settings = $this->cardToCard()->settings();
+
         return array_map(fn (array $deposit): array => [
             'sms_id' => $deposit['sms_id'],
-            'status' => $this->cardToCard()->deposit($phone, [
+            'status' => $this->cardToCard()->deposit($settings, $phone, [
                 'sms_id' => $deposit['sms_id'],
                 'card' => $deposit['card'],
                 'sender' => $deposit['sender'],

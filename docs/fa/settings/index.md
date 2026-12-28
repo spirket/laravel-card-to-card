@@ -122,7 +122,7 @@ cards.tables.deposits = "payments.card_deposits".into();
 
 در PHP، مایگریشن‌ها این نام‌ها را هنگام اجرا می‌خوانند. در Go و Rust، دستور انتشار آن‌ها را در فایل‌ها می‌نویسد.
 
-جدول‌ها در هر سه زبان یکسان هستند. مبلغ‌ها به ریال هستند. زمان‌هایی که نامشان به `_at` ختم می‌شود بر حسب ثانیه‌ی یونیکس هستند، به جز `created_at` و `updated_at`.
+جدول‌های Go و Rust یکسان هستند، ولی جدول‌های PHP با آن‌ها فرق دارند: ستون `card` در `card_to_card_amounts` فقط در PHP وجود دارد. با اینکه نام مایگریشن‌ها یکی است، برنامه‌ی PHP و برنامه‌ی Go یا Rust نمی‌توانند از یک جدول مشترک استفاده کنند. برای انتقال فروشگاه به زبان دیگر، جدول‌های جدید بسازید. مبلغ‌ها به ریال هستند. زمان‌هایی که نامشان به `_at` ختم می‌شود بر حسب ثانیه‌ی یونیکس هستند، به جز `created_at` و `updated_at`.
 
 | جدول | ستون‌ها |
 | --- | --- |
@@ -130,8 +130,65 @@ cards.tables.deposits = "payments.card_deposits".into();
 | `card_to_card_deposits` | `id`، `device_id`، `sms_id`، `card`، `sender`، `amount`، `balance_follows`، `payer_card`، `payer_name`، `status`، `card_to_card_payment_id`، `received_at`، `decided_by`، `decided_at`، `reason`، `created_at`، `updated_at` |
 | `card_to_card_cards` | `id`، `number`، `holder`، `bank`، `account`، `sheba`، `removed_at`، `created_at`، `updated_at` |
 | `card_to_card_devices` | گوشی‌ها: `id`، `name`، `code_hash`، `code_expires_at`، `public_key`، `key_hash`، `heard`، `cards`، `last_seen_at`، `revoked_at`، `created_at`، `updated_at` |
-| `card_to_card_amounts` | `id`، `card`، `payable`، `reserved_until`. ایندکس یکتای آن نمی‌گذارد دو پرداخت یک مبلغ داشته باشند |
+| `card_to_card_amounts` | `id`، `payable`، `reserved_until` و در PHP ستون `card`. ایندکس یکتای آن نمی‌گذارد دو پرداخت یک مبلغ داشته باشند |
 | `card_to_card_options` | `name`، `value`: چیزی که فروشنده در برنامه‌ی گوشی تغییر می‌دهد |
 
 می‌توانید در مایگریشن‌های خودتان ستون و ایندکس اضافه کنید. این ستون‌ها و ایندکس‌های یکتا را حذف نکنید، چون پکیج به آن‌ها نیاز دارد.
+
+## حذف ردیف‌های قدیمی
+
+پکیج هیچ‌وقت پرداخت‌ها و واریزها را حذف نمی‌کند. در فروشگاه‌های بزرگ، ردیف‌های قدیمی را با یک کار زمان‌بندی‌شده حذف کنید. این مثال یک سال را نگه می‌دارد و از ایندکس‌های جدول‌ها استفاده می‌کند:
+
+
+```go
+// In laravel.Options of your main.go. It needs "go.laravel.com/schedule" and "go.laravel.com/db".
+Schedule: func(_ context.Context, s *schedule.Schedule) {
+	s.Call("delete-old-payments", func(ctx context.Context) error {
+		old := time.Now().AddDate(-1, 0, 0).Unix()
+		if _, err := db.Table("card_to_card_payments").WhereIn("status", []string{"pending", "paid"}).
+			Where("started_at", "<", old).Delete(ctx); err != nil {
+			return err
+		}
+		_, err := db.Table("card_to_card_deposits").WhereIn("status", []string{"matched", "unmatched", "review", "held", "dismissed", "rejected"}).
+			Where("received_at", "<", old).Delete(ctx)
+
+		return err
+	}).Hourly()
+},
+```
+
+```rust
+use laravel::db::{self, col};
+use laravel::time::ToSpan;
+
+// In the ApplicationBuilder of your application:
+.with_schedule(|schedule, _| {
+    schedule.call(|| async {
+        let old = (laravel::now() - 1.year()).timestamp().as_second();
+        db::table("card_to_card_payments")
+            .filter(col("status").is_in(["pending", "paid"]) & col("started_at").lt(old))
+            .delete()
+            .await?;
+        db::table("card_to_card_deposits")
+            .filter(col("status").is_in(["matched", "unmatched", "review", "held", "dismissed", "rejected"]) & col("received_at").lt(old))
+            .delete()
+            .await?;
+
+        laravel::Result::Ok(())
+    }).hourly();
+})
+```
+
+```php
+// routes/console.php
+Schedule::call(function () {
+    $old = now()->subYear()->getTimestamp();
+    DB::table('card_to_card_payments')->whereIn('status', ['pending', 'paid'])->where('started_at', '<', $old)->delete();
+    DB::table('card_to_card_deposits')->whereIn('status', ['matched', 'unmatched', 'review', 'held', 'dismissed', 'rejected'])
+        ->where('received_at', '<', $old)->delete();
+})->hourly();
+```
+
+
+اگر جدول‌ها از قبل چند میلیون ردیف قدیمی دارند، بار اول آن‌ها را بخش‌بخش حذف کنید، مثلاً هر بار یک ماه. پرداختی که حذف شده باشد دیگر verify نمی‌شود، بنابراین نتیجه‌ی آن را در سفارش خودتان نگه دارید. بقیه‌ی جدول‌ها کوچک می‌مانند و نیازی به حذف ندارند.
 

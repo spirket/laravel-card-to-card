@@ -57,6 +57,13 @@ func newSite(t *testing.T, change func(*cardtocard.Config), listeners ...laravel
 
 func siteOf(t *testing.T, cards *cardtocard.CardToCard, listeners ...laravel.Listener) *site {
 	t.Helper()
+
+	return listeningSite(t, cards, nil, listeners...)
+}
+
+// listeningSite is a site that tells of each query.
+func listeningSite(t *testing.T, cards *cardtocard.CardToCard, queries func(context.Context, db.ExecutedQuery), listeners ...laravel.Listener) *site {
+	t.Helper()
 	address := "sqlite://:memory:"
 	if set := os.Getenv("CARD_TO_CARD_TEST_DATABASE_URL"); set != "" {
 		address = set
@@ -66,6 +73,8 @@ func siteOf(t *testing.T, cards *cardtocard.CardToCard, listeners ...laravel.Lis
 		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
 		Listeners:  listeners,
 		Migrations: migrations.All,
+
+		QueryListener: queries,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[manager]{})
 		},

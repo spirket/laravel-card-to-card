@@ -681,6 +681,8 @@ Event::listen(function (PaymentConfirmed $event) {
 
 The package also sends `DepositNeedsReview` when a deposit waits for a person. The listeners run in the request that reported the deposit, so queue any slow work.
 
+If the server stops right after it confirms a payment, the event may never run. In a scheduled task, also verify the orders of the last days that aren't paid yet, with the same code.
+
 ## Confirming in your application
 
 By default, a deposit with the exact amount of a payment is confirmed when the phone reports it. To make that decision in your own panel, with your own access control, set `confirm` to `application` in the [configuration](#configuration):
@@ -795,6 +797,8 @@ If you keep a log of your own, the `PaymentConfirmed` event has `by`, `byHand`, 
 ## How a deposit is matched
 
 The package adds 1 to 999 tomans to the amount of each order, and never subtracts anything. For 15 minutes, no other payment gets the same amount, so the amount alone identifies the payment of a deposit.
+
+An amount that was used in the last three days is used again only when no other is left near the price. Then the one that has been free the longest comes first, and the amounts of customers who said that they paid come last. If your shop has more than about 300 orders a day at one price, raise [`max_extra`](#all-settings), so that a very late transfer can't pay the order of another customer.
 
 | What happens | What the package does |
 | --- | --- |
@@ -937,7 +941,7 @@ cards.tables.deposits = "payments.card_deposits".into();
 
 In PHP, the migrations read these names when they run. In Go and Rust, the publish command writes them into the files.
 
-The tables are the same in the three languages. Amounts are in rials. Times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
+The tables of Go and Rust are the same. Those of PHP differ from them: only PHP has `card` in `card_to_card_amounts`. An application in PHP and one in Go or Rust can't share these tables, even though the migrations have the same names. To move a shop to another language, create new tables in it. Amounts are in rials. Times that end in `_at` are Unix seconds, except `created_at` and `updated_at`.
 
 | Table | Columns |
 | --- | --- |
@@ -945,10 +949,65 @@ The tables are the same in the three languages. Amounts are in rials. Times that
 | `card_to_card_deposits` | `id`, `device_id`, `sms_id`, `card`, `sender`, `amount`, `balance_follows`, `payer_card`, `payer_name`, `status`, `card_to_card_payment_id`, `received_at`, `decided_by`, `decided_at`, `reason`, `created_at`, `updated_at` |
 | `card_to_card_cards` | `id`, `number`, `holder`, `bank`, `account`, `sheba`, `removed_at`, `created_at`, `updated_at` |
 | `card_to_card_devices` | The phones: `id`, `name`, `code_hash`, `code_expires_at`, `public_key`, `key_hash`, `heard`, `cards`, `last_seen_at`, `revoked_at`, `created_at`, `updated_at` |
-| `card_to_card_amounts` | `id`, `card`, `payable`, `reserved_until`. Its unique index keeps two payments from one amount |
+| `card_to_card_amounts` | `id`, `payable`, `reserved_until`, and `card` in PHP. Its unique index keeps two payments from one amount |
 | `card_to_card_options` | `name`, `value`: what the shop changes in the app |
 
 You may add columns and indexes in your own migrations. Don't remove these columns or the unique indexes, because the package needs them.
+
+### Deleting old rows
+
+The package never deletes payments or deposits. In a large shop, delete the old ones on a schedule. This example keeps one year, and uses the indexes of the tables:
+
+```go
+// In laravel.Options of your main.go. It needs "go.laravel.com/schedule" and "go.laravel.com/db".
+Schedule: func(_ context.Context, s *schedule.Schedule) {
+	s.Call("delete-old-payments", func(ctx context.Context) error {
+		old := time.Now().AddDate(-1, 0, 0).Unix()
+		if _, err := db.Table("card_to_card_payments").WhereIn("status", []string{"pending", "paid"}).
+			Where("started_at", "<", old).Delete(ctx); err != nil {
+			return err
+		}
+		_, err := db.Table("card_to_card_deposits").WhereIn("status", []string{"matched", "unmatched", "review", "held", "dismissed", "rejected"}).
+			Where("received_at", "<", old).Delete(ctx)
+
+		return err
+	}).Hourly()
+},
+```
+
+```rust
+use laravel::db::{self, col};
+use laravel::time::ToSpan;
+
+// In the ApplicationBuilder of your application:
+.with_schedule(|schedule, _| {
+    schedule.call(|| async {
+        let old = (laravel::now() - 1.year()).timestamp().as_second();
+        db::table("card_to_card_payments")
+            .filter(col("status").is_in(["pending", "paid"]) & col("started_at").lt(old))
+            .delete()
+            .await?;
+        db::table("card_to_card_deposits")
+            .filter(col("status").is_in(["matched", "unmatched", "review", "held", "dismissed", "rejected"]) & col("received_at").lt(old))
+            .delete()
+            .await?;
+
+        laravel::Result::Ok(())
+    }).hourly();
+})
+```
+
+```php
+// routes/console.php
+Schedule::call(function () {
+    $old = now()->subYear()->getTimestamp();
+    DB::table('card_to_card_payments')->whereIn('status', ['pending', 'paid'])->where('started_at', '<', $old)->delete();
+    DB::table('card_to_card_deposits')->whereIn('status', ['matched', 'unmatched', 'review', 'held', 'dismissed', 'rejected'])
+        ->where('received_at', '<', $old)->delete();
+})->hourly();
+```
+
+If the tables already have millions of old rows, first delete them in parts, such as one month at a time. A deleted payment can't be verified again, so keep the result in your own order. Keep the other tables, which stay small.
 
 ## Security
 
@@ -967,7 +1026,7 @@ The [changelog](https://github.com/spirket/laravel-card-to-card/blob/main/CHANGE
 - **Migrations:** [publish the migrations](#publishing-the-migrations) again and run them. The package needs the new migration, which adds two columns to the table of the phones.
 - **Sample pages:** if you use the sample page of the phones, copy `phones`, `phones.js`, and `style.css` again to get the steps for the iPhone.
 
-If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments.
+If you upgrade from a version before 0.7.2, the same command also copies the migration that adds two indexes to the table of the payments. While it runs on PostgreSQL, no payment can start or be confirmed, which took 11 seconds with 5 million payments in one measurement. In a large shop, run it at a quiet hour.
 
 ### Upgrading to 0.7
 

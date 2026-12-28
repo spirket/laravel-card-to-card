@@ -223,3 +223,29 @@ func TestTheManagerDecidesWithTheAPI(t *testing.T) {
 	c.GetJSON("/admin/deposits?status=other").AssertUnprocessable()
 	c.GetJSON("/admin/payments").AssertExactJSON(map[string]any{"payments": []any{}})
 }
+
+func TestTheOpenDepositsOfAllStatusesAreInTheOrderOfTheirTime(t *testing.T) {
+	s := newSite(t, nil)
+	p := s.phone()
+	payment := s.start(250_000)
+	at := noon.Unix()
+	p.deposit(1230, map[string]any{"received_at": at + 3})
+	p.deposit(payable(payment), map[string]any{"received_at": at + 2, "balance_follows": false})
+	p.deposit(4560, map[string]any{"received_at": at + 1})
+	p.deposit(payable(payment), map[string]any{"received_at": at + 4, "hold": true})
+
+	var got []cardtocard.DepositStatus
+	for _, deposit := range s.deposits("") {
+		got = append(got, deposit.Status)
+	}
+	want(t, jsonOf(got), `["held","unmatched","review","unmatched"]`)
+}
+
+func TestAnUnstorableCharacterDoesNotKeepBackTheOtherDeposits(t *testing.T) {
+	s := newSite(t, nil)
+	p := s.phone()
+	want(t, p.deposit(1230, map[string]any{"sender": "Bank\x00", "payer_name": "Sara\x00"}), "unmatched")
+	deposit := s.deposits("")[0]
+	want(t, deposit.Sender, "Bank")
+	want(t, *deposit.PayerName, "Sara")
+}

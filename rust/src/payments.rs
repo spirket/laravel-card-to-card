@@ -1,11 +1,13 @@
-use laravel::db::{self, col, values};
+use std::collections::{HashMap, HashSet};
+
+use laravel::db::{self, Transaction, col, values};
 use laravel_pardakht::{Code, Money, Order, Status};
 use rand::distr::{Alphanumeric, SampleString};
 use rand::seq::SliceRandom;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::config::{CardToCardConfig, seconds, settings, table};
+use crate::config::{CardToCardConfig, seconds, settings, table, transaction};
 use crate::deposits::open_deposits;
 use crate::gateway::{broken, fail};
 use crate::phones::phones_of;
@@ -91,7 +93,7 @@ pub async fn reserve(config: &CardToCardConfig, order: &Order) -> laravel_pardak
     };
     let at = laravel::now();
     let started_at = now();
-    let Some(payable) = unique_amount(config, order.amount.rials(), started_at)
+    let Some((payable, before)) = unique_amount(config, order.amount.rials(), started_at)
         .await
         .map_err(broken)?
     else {
@@ -122,40 +124,73 @@ pub async fn reserve(config: &CardToCardConfig, order: &Order) -> laravel_pardak
         updated_at: at,
     };
 
-    match payments().insert(row).await {
-        Ok(_) => Ok(reserved),
-        // The same order at the same time.
-        Err(error) if db::is_unique_violation(&error) => Err(duplicate()),
-        Err(error) => Err(broken(error)),
-    }
+    // In a transaction of its own, because the application may have one, which must survive a duplicate.
+    let row = &row;
+    let Err(error) = transaction(async |_: &mut Transaction<'_>| payments().insert(row.clone()).await).await else {
+        return Ok(reserved);
+    };
+    // Nobody saw the amount, so it goes back to what it was. If this fails too, it is only free some minutes later.
+    let _ = table(|tables| tables.amounts)
+        .filter(col("payable").eq(payable))
+        .update(values! { reserved_until: before })
+        .await;
+
+    Err(if db::is_unique_violation(&error) {
+        duplicate() // the same order at the same time
+    } else {
+        broken(error)
+    })
 }
 
-/// Takes an amount of 1 to `max_extra` tomans more than the order's, or none when all of them are taken.
-async fn unique_amount(config: &CardToCardConfig, amount: i64, at: i64) -> laravel::Result<Option<i64>> {
-    let amounts = table(|tables| tables.amounts);
+#[derive(db::FromRow)]
+struct Amount {
+    payable: i64,
+    reserved_until: i64,
+}
+
+/// Takes an amount of 1 to `max_extra` tomans more than the order's, or none when all of them are taken. It returns also
+/// until when the amount was reserved before, to give it back.
+async fn unique_amount(config: &CardToCardConfig, amount: i64, at: i64) -> laravel::Result<Option<(i64, i64)>> {
     let most = amount + config.max_extra * 10;
-    let taken: Vec<i64> = amounts
-        .clone()
-        .filter(col("payable").between(amount, most) & col("reserved_until").ge(at))
-        .pluck("payable")
-        .await?;
-    // The amounts of the last days come after the others, because a transfer to a Sheba can take hours, and it must not
-    // pay for somebody else's order.
-    let late: Vec<i64> = amounts
-        .clone()
+    let late: Vec<Amount> = table(|tables| tables.amounts)
         .filter(col("payable").between(amount, most) & col("reserved_until").ge(at - LATE_LIFE))
-        .pluck("payable")
+        .get()
         .await?;
+    let late: HashMap<i64, i64> = late.into_iter().map(|row| (row.payable, row.reserved_until)).collect();
     // People round to hundreds of tomans, so such an amount could be another person's transfer.
     let round = |payable: i64| payable % 1000 == 0 && config.max_extra >= 100;
-    let mut free: Vec<i64> = (1..=config.max_extra)
+    let (mut again, mut free): (Vec<i64>, Vec<i64>) = (1..=config.max_extra)
         .map(|extra| amount + extra * 10)
-        .filter(|payable| !taken.contains(payable) && !round(*payable))
-        .collect();
+        .filter(|payable| !round(*payable))
+        .partition(|payable| late.contains_key(payable));
     free.shuffle(&mut rand::rng());
-    free.sort_by_key(|payable| late.contains(payable));
-    for payable in free {
-        let until = at + seconds(config.reserve_for);
+    let until = at + seconds(config.reserve_for);
+    if let Some(payable) = take(&free, at, until).await? {
+        return Ok(Some((payable, 0)));
+    }
+
+    // The amounts of the last days come after the others, because a transfer to a Sheba can take hours, and it must not
+    // pay for somebody else's order. The one that was used the longest ago comes first, and last are those whose customers
+    // say that they paid.
+    let claimed: Vec<i64> = payments()
+        .filter(col("payable").between(amount, most) & col("status").eq(PENDING))
+        .filter(col("started_at").ge(at - LATE_LIFE) & col("claimed_at").ge(at - CLAIM_LIFE))
+        .pluck("payable")
+        .await?;
+    let claimed: HashSet<i64> = claimed.into_iter().collect();
+    again.retain(|payable| late[payable] < at);
+    again.sort_by_key(|payable| (claimed.contains(payable), late[payable]));
+    // Payments that start together don't all ask for the same amount.
+    let quiet = again.partition_point(|payable| !claimed.contains(payable));
+    again[..quiet / 10].shuffle(&mut rand::rng());
+
+    Ok(take(&again, at, until).await?.map(|payable| (payable, late[&payable])))
+}
+
+/// Reserves the first of the amounts that nobody else took.
+async fn take(payables: &[i64], at: i64, until: i64) -> laravel::Result<Option<i64>> {
+    let amounts = table(|tables| tables.amounts);
+    for &payable in payables {
         let mut took = amounts
             .clone()
             .insert_or_ignore(values! { payable: payable, reserved_until: until })
