@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
 Correct and fast in a shop that has been busy for a long time. You don't need to change anything.
 
