@@ -1,10 +1,10 @@
-# Card to card payments for Laravel
+# Laravel Card to Card — Match bank deposits to orders
 
 The card and account fields in the examples are placeholders. Substitute your own test data.
 
 [Packagist](https://packagist.org/packages/spirket/laravel-card-to-card) · [Documentation](https://spirket.github.io/laravel-card-to-card/) · [Releases](https://github.com/spirket/laravel-card-to-card/releases)
 
-Laravel Card to Card accepts card to card (کارت به کارت) payments and confirms them automatically, for shops without a payment gateway. The shop's own phone gets the bank's deposit SMS and reports the deposit to your site, through an Android app or an automation on an iPhone. The money goes straight to the shop's account, with no other server in between.
+Laravel Card to Card matches bank deposits to pending Laravel orders so shops can confirm card-to-card payments automatically. The shop's own phone gets the bank's deposit SMS and reports the deposit to your site, through an Android app or an automation on an iPhone. The money goes straight to the shop's account, with no other server in between.
 
 The package works with Laravel for PHP, Laravel Go, and Laravel Rust. It is a gateway for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so the code of your payment is the same as for any other gateway.
 

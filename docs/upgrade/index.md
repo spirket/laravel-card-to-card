@@ -1,6 +1,6 @@
 # Upgrade Laravel Card to Card
 
-The changes that your application needs for each new version.
+Review Laravel Card to Card migrations, phone setup and configuration changes before updating your store.
 
 The [changelog](https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md) has every change. These versions need a change in your application:
 

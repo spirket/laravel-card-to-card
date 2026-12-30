@@ -1,6 +1,6 @@
 # به‌روزرسانی Laravel Card to Card
 
-تغییرهایی که هر نسخه‌ی جدید در برنامه‌ی شما لازم دارد.
+قبل از به‌روزرسانی Laravel Card to Card، تغییرات مایگریشن‌ها، تنظیمات گوشی و پیکربندی فروشگاه را بررسی کنید.
 
 همه‌ی تغییرات در [CHANGELOG](https://github.com/spirket/laravel-card-to-card/blob/main/CHANGELOG.md) آمده است. نسخه‌های زیر به تغییر در برنامه‌ی شما نیاز دارند:
 

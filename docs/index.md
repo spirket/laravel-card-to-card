@@ -1,6 +1,6 @@
-# Laravel Card to Card: automatic card to card payments for PHP, Golang, and Rust
+# Laravel Card to Card — Match bank deposits to orders
 
-Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. The shop's own Android phone or iPhone reports the bank's deposit SMS, and the order is confirmed automatically. Free to use.
+Accept card-to-card transfers in Laravel. Match deposit notifications from the shop’s Android phone or iPhone to pending orders with Laravel Pardakht.
 
 The bank texts you about each deposit. An app on your Android phone reads that SMS and tells your shop, so the order goes on without you.
 
@@ -16,5 +16,5 @@ The bank texts you about each deposit. An app on your Android phone reads that S
 - [Daily use of the Android app](https://spirket.github.io/laravel-card-to-card/daily/index.md): What the app shows each day, and what to do with a deposit that it can't match.
 - [Configure Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/settings/index.md): Every setting, how your application provides it, and the tables of the package.
 - [Security of the payments and the phones](https://spirket.github.io/laravel-card-to-card/safety/index.md): What leaves the phone, what the site stores, and what to do about a forged SMS or a lost phone.
-- [Upgrade Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/upgrade/index.md): The changes that your application needs for each new version.
+- [Upgrade Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/upgrade/index.md): Review Laravel Card to Card migrations, phone setup and configuration changes before updating your store.
 - [Roadmap and contributing](https://spirket.github.io/laravel-card-to-card/notes/index.md): The planned features, what is open source, and how to contribute.

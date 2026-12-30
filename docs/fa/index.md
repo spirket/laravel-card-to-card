@@ -1,6 +1,6 @@
-# کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card
+# تأیید خودکار پرداخت کارت‌به‌کارت در لاراول | Laravel Card to Card
 
-پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. گوشی اندروید یا آیفون فروشنده پیامک واریز بانک را گزارش می‌کند و سفارش خودکار تایید می‌شود. رایگان.
+پیامک واریز بانک روی گوشی اندروید یا آیفون فروشنده را به سفارش فروشگاه وصل کنید و پرداخت کارت‌به‌کارت را در Laravel Pardakht تأیید کنید.
 
 بانک برای هر واریز به شما پیامک می‌دهد. برنامه‌ای روی گوشی اندروید شما همان پیامک را می‌خواند و واریز را به سایت گزارش می‌کند تا سفارش بدون دخالت شما ادامه پیدا کند.
 
@@ -16,5 +16,5 @@
 - [کار روزانه با برنامه‌ی اندروید](https://spirket.github.io/laravel-card-to-card/fa/daily/index.md): برنامه هر روز چه چیزی نشان می‌دهد و با واریزی که سفارش آن پیدا نشده چه باید کرد.
 - [تنظیمات Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/settings/index.md): همه‌ی گزینه‌ها، روش خواندن آن‌ها از برنامه‌ی شما و جدول‌های پکیج.
 - [امنیت پرداخت‌ها و گوشی‌ها](https://spirket.github.io/laravel-card-to-card/fa/safety/index.md): چه اطلاعاتی از گوشی خارج می‌شود، سایت چه چیزی را ذخیره می‌کند و با پیامک جعلی یا گوشی گم‌شده چه باید کرد.
-- [به‌روزرسانی Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/upgrade/index.md): تغییرهایی که هر نسخه‌ی جدید در برنامه‌ی شما لازم دارد.
+- [به‌روزرسانی Laravel Card to Card](https://spirket.github.io/laravel-card-to-card/fa/upgrade/index.md): قبل از به‌روزرسانی Laravel Card to Card، تغییرات مایگریشن‌ها، تنظیمات گوشی و پیکربندی فروشگاه را بررسی کنید.
 - [برنامه‌های آینده و مشارکت](https://spirket.github.io/laravel-card-to-card/fa/notes/index.md): امکانات آینده، بخش‌های متن‌باز و روش مشارکت.

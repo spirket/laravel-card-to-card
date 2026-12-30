@@ -42,9 +42,9 @@ const languages = {
     dir: "ltr",
     url: site,
     other: { lang: "fa", label: "فارسی" },
-    title: "Laravel Card to Card: automatic card to card payments for PHP, Golang, and Rust",
+    title: "Laravel Card to Card — Match bank deposits to orders",
     description:
-      "Card to card payments for shops without a payment gateway, in Laravel PHP, Laravel Go (Golang), and Laravel Rust. The shop's own Android phone or iPhone reports the bank's deposit SMS, and the order is confirmed automatically. Free to use.",
+      "Accept card-to-card transfers in Laravel. Match deposit notifications from the shop’s Android phone or iPhone to pending orders with Laravel Pardakht.",
     titles: {
       install: "Install Laravel Card to Card in PHP, Go, or Rust",
       app: "Install the Android app",
@@ -72,7 +72,7 @@ const languages = {
       daily: "What the app shows each day, and what to do with a deposit that it can't match.",
       settings: "Every setting, how your application provides it, and the tables of the package.",
       safety: "What leaves the phone, what the site stores, and what to do about a forged SMS or a lost phone.",
-      upgrade: "The changes that your application needs for each new version.",
+      upgrade: "Review Laravel Card to Card migrations, phone setup and configuration changes before updating your store.",
       notes: "The planned features, what is open source, and how to contribute.",
     },
     groups: {
@@ -168,9 +168,9 @@ const languages = {
     dir: "rtl",
     url: `${site}fa/`,
     other: { lang: "en", label: "English" },
-    title: "کارت به کارت خودکار برای لاراول، Go و Rust: پکیج Laravel Card to Card",
+    title: "تأیید خودکار پرداخت کارت‌به‌کارت در لاراول | Laravel Card to Card",
     description:
-      "پرداخت کارت به کارت برای فروشگاهی که درگاه ندارد، در لاراول PHP، Laravel Go و Laravel Rust. گوشی اندروید یا آیفون فروشنده پیامک واریز بانک را گزارش می‌کند و سفارش خودکار تایید می‌شود. رایگان.",
+      "پیامک واریز بانک روی گوشی اندروید یا آیفون فروشنده را به سفارش فروشگاه وصل کنید و پرداخت کارت‌به‌کارت را در Laravel Pardakht تأیید کنید.",
     titles: {
       install: "نصب Laravel Card to Card در PHP، Go یا Rust",
       app: "نصب برنامه‌ی اندروید",
@@ -198,7 +198,7 @@ const languages = {
       daily: "برنامه هر روز چه چیزی نشان می‌دهد و با واریزی که سفارش آن پیدا نشده چه باید کرد.",
       settings: "همه‌ی گزینه‌ها، روش خواندن آن‌ها از برنامه‌ی شما و جدول‌های پکیج.",
       safety: "چه اطلاعاتی از گوشی خارج می‌شود، سایت چه چیزی را ذخیره می‌کند و با پیامک جعلی یا گوشی گم‌شده چه باید کرد.",
-      upgrade: "تغییرهایی که هر نسخه‌ی جدید در برنامه‌ی شما لازم دارد.",
+      upgrade: "قبل از به‌روزرسانی Laravel Card to Card، تغییرات مایگریشن‌ها، تنظیمات گوشی و پیکربندی فروشگاه را بررسی کنید.",
       notes: "امکانات آینده، بخش‌های متن‌باز و روش مشارکت.",
     },
     groups: {
