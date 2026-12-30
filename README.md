@@ -1,5 +1,9 @@
 # Card to card payments for Laravel
 
+The card and account fields in the examples are placeholders. Substitute your own test data.
+
+[Packagist](https://packagist.org/packages/spirket/laravel-card-to-card) · [Documentation](https://spirket.github.io/laravel-card-to-card/) · [Releases](https://github.com/spirket/laravel-card-to-card/releases)
+
 Laravel Card to Card accepts card to card (کارت به کارت) payments and confirms them automatically, for shops without a payment gateway. The shop's own phone gets the bank's deposit SMS and reports the deposit to your site, through an Android app or an automation on an iPhone. The money goes straight to the shop's account, with no other server in between.
 
 The package works with Laravel for PHP, Laravel Go, and Laravel Rust. It is a gateway for [laravel-pardakht](https://github.com/spirket/laravel-pardakht), so the code of your payment is the same as for any other gateway.
@@ -131,7 +135,7 @@ func cards(ctx context.Context) error {
 	if err != nil || len(have) > 0 {
 		return err
 	}
-	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"})
+	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: "XXXXXXXXXXXXXXXX", Holder: "نام صاحب کارت", Bank: "بانک ملی"})
 
 	return err
 }
@@ -146,8 +150,8 @@ use laravel_card_to_card::Card;
 pub async fn cards() -> laravel::Result<()> {
     if laravel_card_to_card::cards().await?.is_empty() {
         laravel_card_to_card::add_card(Card {
-            number: "6037991234567893".into(),
-            holder: "سارا احمدی".into(),
+            number: "XXXXXXXXXXXXXXXX".into(),
+            holder: "نام صاحب کارت".into(),
             bank: "بانک ملی".into(),
             ..Default::default()
         })
@@ -170,7 +174,7 @@ class CardSeeder extends Seeder
     public function run(): void
     {
         if (CardToCard::cards() === []) {
-            CardToCard::addCard('6037991234567893', 'سارا احمدی', 'بانک ملی');
+            CardToCard::addCard('XXXXXXXXXXXXXXXX', 'نام صاحب کارت', 'بانک ملی');
         }
     }
 }
@@ -195,21 +199,21 @@ The gateway takes payments only after you connect the phone that gets the bank's
 Some customers prefer to transfer the money to an account. Each card may also have an account number and a Sheba:
 
 ```go
-cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Account: "0101234567001", Sheba: "IR110620000000123456789012"}
+cardtocard.Card{Number: "XXXXXXXXXXXXXXXX", Holder: "نام صاحب کارت", Account: "ACCOUNT_NUMBER", Sheba: "IRXXXXXXXXXXXXXXXXXXXXXXXX"}
 ```
 
 ```rust
 Card {
-    number: "6037991234567893".into(),
-    holder: "سارا احمدی".into(),
-    account: "0101234567001".into(),
-    sheba: "IR110620000000123456789012".into(),
+    number: "XXXXXXXXXXXXXXXX".into(),
+    holder: "نام صاحب کارت".into(),
+    account: "ACCOUNT_NUMBER".into(),
+    sheba: "IRXXXXXXXXXXXXXXXXXXXXXXXX".into(),
     ..Default::default()
 }
 ```
 
 ```php
-CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234567001', sheba: 'IR110620000000123456789012');
+CardToCard::addCard('XXXXXXXXXXXXXXXX', 'نام صاحب کارت', account: 'ACCOUNT_NUMBER', sheba: 'IRXXXXXXXXXXXXXXXXXXXXXXXX');
 ```
 
 The JSON of the customer's page has them beside the card. The deposit goes to the same account, so the same SMS confirms it.
@@ -330,10 +334,10 @@ The `last_sms` field of a phone shows what its last message was:
 The manager of the shop can add cards and connect phones in your own panel. Call the package in your code, or add its [JSON API](#json-api) and write only the page:
 
 ```go
-card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"})
+card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "XXXXXXXXXXXXXXXX", Holder: "نام صاحب کارت", Bank: "بانک ملت"})
 
 cards, err := cardtocard.Cards(r)
-changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "سارا احمدی", Bank: "بانک ملت"})
+changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "نام صاحب کارت", Bank: "بانک ملت"})
 removed, err := cardtocard.RemoveCard(r, card.ID)
 
 phones, err := cardtocard.Phones(r)
@@ -345,8 +349,8 @@ cut, err := cardtocard.Revoke(r, phones[0].ID)
 use laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
 
 let card = add_card(Card {
-    number: "6104331234567890".into(),
-    holder: "سارا احمدی".into(),
+    number: "XXXXXXXXXXXXXXXX".into(),
+    holder: "نام صاحب کارت".into(),
     bank: "بانک ملت".into(),
     ..Default::default()
 })
@@ -364,10 +368,10 @@ let cut = revoke(connected[0].id).await?;
 ```php
 use Negahi\CardToCard\Facades\CardToCard;
 
-$card = CardToCard::addCard('6104331234567890', 'سارا احمدی', 'بانک ملت');
+$card = CardToCard::addCard('XXXXXXXXXXXXXXXX', 'نام صاحب کارت', 'بانک ملت');
 
 CardToCard::cards();
-CardToCard::changeCard($card->id, 'سارا احمدی', 'بانک ملت');
+CardToCard::changeCard($card->id, 'نام صاحب کارت', 'بانک ملت');
 CardToCard::removeCard($card->id);
 
 CardToCard::phones();
@@ -434,8 +438,8 @@ A card looks like this:
 ```json
 {
   "id": "1",
-  "number": "6037991234567893",
-  "holder": "سارا احمدی",
+  "number": "XXXXXXXXXXXXXXXX",
+  "holder": "نام صاحب کارت",
   "bank": "بانک ملی",
   "account": "",
   "sheba": "",
@@ -603,7 +607,7 @@ GET /card-to-card/payments/{token}
   "amount": 2500000,
   "payable": 2501370,
   "cards": [
-    { "id": "1", "number": "6037991234567893", "holder": "سارا احمدی", "bank": "بانک ملی", "account": "", "sheba": "" }
+    { "id": "1", "number": "XXXXXXXXXXXXXXXX", "holder": "نام صاحب کارت", "bank": "بانک ملی", "account": "", "sheba": "" }
   ],
   "started_at": 1798372800,
   "expires_at": 1798373400,
