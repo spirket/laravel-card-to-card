@@ -1,7 +1,11 @@
 {
     "name": "spirket/laravel-card-to-card",
-    "description": "Card to card payments for Laravel that confirm themselves from the bank's deposit SMS on the shop's own phone.",
-    "keywords": ["laravel", "payment", "card-to-card", "kart-be-kart", "iran", "persian", "farsi", "sms"],
+    "description": "Card to card (kart be kart) payments for Laravel shops in Iran, confirmed automatically from the bank's deposit SMS on the shop's own phone.",
+    "keywords": [
+        "laravel", "payment", "card-to-card", "kart-be-kart", "cart-be-cart", "cart-to-cart",
+        "laravel-payment", "iran-payment", "payment-gateway", "bank-transfer", "bank-sms", "deposit", "iran",
+        "persian", "farsi", "sms"
+    ],
     "homepage": "https://spirket.github.io/laravel-card-to-card/",
     "license": "MIT",
     "authors": [{"name": "Morteza Negahi"}],
