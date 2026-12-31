@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+The first stable version. From now on, only a new major version can break your code. Your code needs no change. It also works with laravel-pardakht 1.0.
+
+- **Rust with MariaDB:** turning automatic confirmation on or off, or changing it from the phone, failed with an error of the database.
+- **Go:** an SMS that is too long to be a bank's was still read when it had many spaces or invisible characters. It is skipped now, as in Rust and PHP.
+
 ## 0.8.1
 
 Correct and fast in a shop that has been busy for a long time. You don't need to change anything.
