@@ -60,6 +60,7 @@ final class PhoneTest extends TestCase
 
     public function test_an_old_request_is_refused_with_the_servers_time(): void
     {
+        $this->travelTo('2026-12-27 12:00:00');
         $phone = $this->phone();
         $this->ask($phone, 'inbox', time: now()->getTimestamp() - 301)->assertStatus(409)->assertJson(['error' => 'clock', 'time' => now()->getTimestamp()]);
     }
@@ -112,6 +113,7 @@ final class PhoneTest extends TestCase
 
     public function test_the_manager_connects_and_cuts_off_a_phone_with_the_api(): void
     {
+        $this->travelTo('2026-12-27 12:00:00');
         $this->getJson('admin/phones')->assertNotFound();
         Route::prefix('admin')->middleware('web')->group(static fn () => CardToCard::routes());
 
