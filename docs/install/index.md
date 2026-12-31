@@ -121,7 +121,7 @@ func cards(ctx context.Context) error {
 	if err != nil || len(have) > 0 {
 		return err
 	}
-	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Bank: "بانک ملی"})
+	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: "XXXXXXXXXXXXXXXX", Holder: "نام صاحب کارت", Bank: "بانک ملی"})
 
 	return err
 }
@@ -136,8 +136,8 @@ use laravel_card_to_card::Card;
 pub async fn cards() -> laravel::Result<()> {
     if laravel_card_to_card::cards().await?.is_empty() {
         laravel_card_to_card::add_card(Card {
-            number: "6037991234567893".into(),
-            holder: "سارا احمدی".into(),
+            number: "XXXXXXXXXXXXXXXX".into(),
+            holder: "نام صاحب کارت".into(),
             bank: "بانک ملی".into(),
             ..Default::default()
         })
@@ -160,7 +160,7 @@ class CardSeeder extends Seeder
     public function run(): void
     {
         if (CardToCard::cards() === []) {
-            CardToCard::addCard('6037991234567893', 'سارا احمدی', 'بانک ملی');
+            CardToCard::addCard('XXXXXXXXXXXXXXXX', 'نام صاحب کارت', 'بانک ملی');
         }
     }
 }
@@ -185,21 +185,21 @@ The gateway takes payments only after you connect the phone that gets the bank's
 Some customers prefer to transfer the money to an account. Each card may also have an account number and a Sheba:
 
 ```go
-cardtocard.Card{Number: "6037991234567893", Holder: "سارا احمدی", Account: "0101234567001", Sheba: "IR110620000000123456789012"}
+cardtocard.Card{Number: "XXXXXXXXXXXXXXXX", Holder: "نام صاحب کارت", Account: "ACCOUNT_NUMBER", Sheba: "IRXXXXXXXXXXXXXXXXXXXXXXXX"}
 ```
 
 ```rust
 Card {
-    number: "6037991234567893".into(),
-    holder: "سارا احمدی".into(),
-    account: "0101234567001".into(),
-    sheba: "IR110620000000123456789012".into(),
+    number: "XXXXXXXXXXXXXXXX".into(),
+    holder: "نام صاحب کارت".into(),
+    account: "ACCOUNT_NUMBER".into(),
+    sheba: "IRXXXXXXXXXXXXXXXXXXXXXXXX".into(),
     ..Default::default()
 }
 ```
 
 ```php
-CardToCard::addCard('6037991234567893', 'سارا احمدی', account: '0101234567001', sheba: 'IR110620000000123456789012');
+CardToCard::addCard('XXXXXXXXXXXXXXXX', 'نام صاحب کارت', account: 'ACCOUNT_NUMBER', sheba: 'IRXXXXXXXXXXXXXXXXXXXXXXXX');
 ```
 
 The JSON of the customer's page has them beside the card. The deposit goes to the same account, so the same SMS confirms it.
