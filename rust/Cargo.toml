@@ -6,6 +6,7 @@ rust-version = "1.99"
 authors = ["Morteza Negahi"]
 description = "Card to card payments for Laravel Rust, confirmed by the bank's deposit SMS on the shop's own phone. A gateway of laravel-pardakht, for shops without a payment gateway."
 license = "MIT"
+homepage = "https://spirket.github.io/laravel-card-to-card/"
 repository = "https://github.com/spirket/laravel-card-to-card"
 keywords = ["laravel", "payment", "iran", "card-to-card", "shetab"]
 categories = ["web-programming", "finance"]
