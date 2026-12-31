@@ -18,7 +18,11 @@
   <meta property="og:title" content="Manage cards and phones in your admin panel | Laravel Card to Card">
   <meta property="og:description" content="Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.">
   <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/panel/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://spirket.github.io/laravel-card-to-card/images/social.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Laravel Card to Card — Match bank deposits to orders">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/panel/index.md">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Manage cards and phones in your admin panel","description":"Manage the cards, the phones, and the deposits with functions or a JSON API, with sample pages.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/panel/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Manage cards and phones in your admin panel","item":"https://spirket.github.io/laravel-card-to-card/panel/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
@@ -67,8 +71,8 @@
 <figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
 
 <span class="hljs-keyword">let</span> <span class="hljs-variable">card</span> = <span class="hljs-title function_ invoke__">add_card</span>(Card {
-    number: <span class="hljs-string">&quot;6104331234567890&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
-    holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
+    number: <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
+    holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
     bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
     ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
 })
@@ -80,20 +84,20 @@
 
 <span class="hljs-keyword">let</span> <span class="hljs-variable">connected</span> = <span class="hljs-title function_ invoke__">phones</span>().<span class="hljs-keyword">await</span>?;
 <span class="hljs-keyword">let</span> <span class="hljs-variable">link</span> = <span class="hljs-title function_ invoke__">pair</span>(<span class="hljs-string">&quot;Shop phone&quot;</span>).<span class="hljs-keyword">await</span>?; <span class="hljs-comment">// the link and its QR code</span>
-<span class="hljs-keyword">let</span> <span class="hljs-variable">cut</span> = <span class="hljs-title function_ invoke__">revoke</span>(connected[<span class="hljs-number">0</span>].id).<span class="hljs-keyword">await</span>?;</code></pre><pre class="go" tabindex="0"><code dir="ltr">card, err := cardtocard.AddCard(r, cardtocard.Card{Number: <span class="hljs-string">&quot;6104331234567890&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>})
+<span class="hljs-keyword">let</span> <span class="hljs-variable">cut</span> = <span class="hljs-title function_ invoke__">revoke</span>(connected[<span class="hljs-number">0</span>].id).<span class="hljs-keyword">await</span>?;</code></pre><pre class="go" tabindex="0"><code dir="ltr">card, err := cardtocard.AddCard(r, cardtocard.Card{Number: <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>})
 
 cards, err := cardtocard.Cards(r)
-changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>})
+changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملت&quot;</bdi></span>})
 removed, err := cardtocard.RemoveCard(r, card.ID)
 
 phones, err := cardtocard.Phones(r)
 link, err := cardtocard.Pair(r, <span class="hljs-string">&quot;Shop phone&quot;</span>) <span class="hljs-comment">// the link and its QR code</span>
 cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-keyword">use</span> <span class="hljs-title">Negahi</span>\<span class="hljs-title">CardToCard</span>\<span class="hljs-title">Facades</span>\<span class="hljs-title">CardToCard</span>;
 
-<span class="hljs-variable">$card</span> = <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;6104331234567890&#x27;</span>, <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملت&#x27;</bdi></span>);
+<span class="hljs-variable">$card</span> = <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;XXXXXXXXXXXXXXXX&#x27;</span>, <span class="hljs-string"><bdi>&#x27;نام صاحب کارت&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملت&#x27;</bdi></span>);
 
 <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">cards</span>();
-<span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">changeCard</span>(<span class="hljs-variable">$card</span>-&gt;id, <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملت&#x27;</bdi></span>);
+<span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">changeCard</span>(<span class="hljs-variable">$card</span>-&gt;id, <span class="hljs-string"><bdi>&#x27;نام صاحب کارت&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملت&#x27;</bdi></span>);
 <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">removeCard</span>(<span class="hljs-variable">$card</span>-&gt;id);
 
 <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">phones</span>();
@@ -185,8 +189,8 @@ cut, err := cardtocard.Revoke(r, phones[<span class="hljs-number">0</span>].ID)<
 <p>A card looks like this:</p>
 <figure class="code" dir="ltr"><pre tabindex="0"><code dir="ltr"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;1&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;number&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;6037991234567893&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;holder&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;number&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;holder&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;bank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;account&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;sheba&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>

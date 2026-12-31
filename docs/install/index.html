@@ -18,7 +18,11 @@
   <meta property="og:title" content="Install Laravel Card to Card in PHP, Go, or Rust | Laravel Card to Card">
   <meta property="og:description" content="Add the gateway, the tables, and the routes to your application, and add your first card with a seeder.">
   <meta property="og:url" content="https://spirket.github.io/laravel-card-to-card/install/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://spirket.github.io/laravel-card-to-card/images/social.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Laravel Card to Card — Match bank deposits to orders">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="text/markdown" href="https://spirket.github.io/laravel-card-to-card/install/index.md">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Install Laravel Card to Card in PHP, Go, or Rust","description":"Add the gateway, the tables, and the routes to your application, and add your first card with a seeder.","inLanguage":"en","url":"https://spirket.github.io/laravel-card-to-card/install/","author":{"@type":"Person","@id":"https://github.com/m-negahi#person","name":"Morteza Negahi","alternateName":"مرتضی نگهی","url":"https://github.com/m-negahi"},"about":{"@id":"https://spirket.github.io/laravel-card-to-card/#package"},"isPartOf":{"@id":"https://spirket.github.io/laravel-card-to-card/#site"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"laravel-card-to-card","item":"https://spirket.github.io/laravel-card-to-card/"},{"@type":"ListItem","position":2,"name":"Install Laravel Card to Card in PHP, Go, or Rust","item":"https://spirket.github.io/laravel-card-to-card/install/"}]}]}</script>
   <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
@@ -131,8 +135,8 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 <span class="hljs-keyword">pub</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">cards</span>() <span class="hljs-punctuation">-&gt;</span> laravel::<span class="hljs-type">Result</span>&lt;()&gt; {
     <span class="hljs-keyword">if</span> laravel_card_to_card::<span class="hljs-title function_ invoke__">cards</span>().<span class="hljs-keyword">await</span>?.<span class="hljs-title function_ invoke__">is_empty</span>() {
         laravel_card_to_card::<span class="hljs-title function_ invoke__">add_card</span>(Card {
-            number: <span class="hljs-string">&quot;6037991234567893&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
-            holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
+            number: <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
+            holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
             bank: <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
             ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
         })
@@ -146,7 +150,7 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 	<span class="hljs-keyword">if</span> err != <span class="hljs-literal">nil</span> || <span class="hljs-built_in">len</span>(have) &gt; <span class="hljs-number">0</span> {
 		<span class="hljs-keyword">return</span> err
 	}
-	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: <span class="hljs-string">&quot;6037991234567893&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>})
+	_, err = cardtocard.AddCard(ctx, cardtocard.Card{Number: <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>, Bank: <span class="hljs-string"><bdi>&quot;بانک ملی&quot;</bdi></span>})
 
 	<span class="hljs-keyword">return</span> err
 }</code></pre><pre class="php" tabindex="0" data-file="database/seeders/CardSeeder.php"><code dir="ltr"><span class="hljs-keyword">namespace</span> <span class="hljs-title class_">Database</span>\<span class="hljs-title class_">Seeders</span>;
@@ -159,7 +163,7 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
     <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">run</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
     </span>{
         <span class="hljs-keyword">if</span> (<span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">cards</span>() === []) {
-            <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;6037991234567893&#x27;</span>, <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملی&#x27;</bdi></span>);
+            <span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;XXXXXXXXXXXXXXXX&#x27;</span>, <span class="hljs-string"><bdi>&#x27;نام صاحب کارت&#x27;</bdi></span>, <span class="hljs-string"><bdi>&#x27;بانک ملی&#x27;</bdi></span>);
         }
     }
 }</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
@@ -170,12 +174,12 @@ php artisan migrate</code></pre><button type="button" class="copy" aria-label="C
 <h2 id="account"><a href="#account">Account numbers and Sheba</a></h2>
 <p>Some customers prefer to transfer the money to an account. Each card may also have an account number and a Sheba:</p>
 <figure class="code" dir="ltr"><div class="head" role="group" aria-label="Code in"><button type="button" data-code="rust">Rust</button><button type="button" data-code="go">Go</button><button type="button" data-code="php">PHP</button></div><pre class="rust" tabindex="0"><code dir="ltr">Card {
-    number: <span class="hljs-string">&quot;6037991234567893&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
-    holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
-    account: <span class="hljs-string">&quot;0101234567001&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
-    sheba: <span class="hljs-string">&quot;IR110620000000123456789012&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
+    number: <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
+    holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>.<span class="hljs-title function_ invoke__">into</span>(),
+    account: <span class="hljs-string">&quot;ACCOUNT_NUMBER&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
+    sheba: <span class="hljs-string">&quot;IRXXXXXXXXXXXXXXXXXXXXXXXX&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
     ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
-}</code></pre><pre class="go" tabindex="0"><code dir="ltr">cardtocard.Card{Number: <span class="hljs-string">&quot;6037991234567893&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;سارا احمدی&quot;</bdi></span>, Account: <span class="hljs-string">&quot;0101234567001&quot;</span>, Sheba: <span class="hljs-string">&quot;IR110620000000123456789012&quot;</span>}</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;6037991234567893&#x27;</span>, <span class="hljs-string"><bdi>&#x27;سارا احمدی&#x27;</bdi></span>, <span class="hljs-attr">account</span>: <span class="hljs-string">&#x27;0101234567001&#x27;</span>, <span class="hljs-attr">sheba</span>: <span class="hljs-string">&#x27;IR110620000000123456789012&#x27;</span>);</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
+}</code></pre><pre class="go" tabindex="0"><code dir="ltr">cardtocard.Card{Number: <span class="hljs-string">&quot;XXXXXXXXXXXXXXXX&quot;</span>, Holder: <span class="hljs-string"><bdi>&quot;نام صاحب کارت&quot;</bdi></span>, Account: <span class="hljs-string">&quot;ACCOUNT_NUMBER&quot;</span>, Sheba: <span class="hljs-string">&quot;IRXXXXXXXXXXXXXXXXXXXXXXXX&quot;</span>}</code></pre><pre class="php" tabindex="0"><code dir="ltr"><span class="hljs-title class_">CardToCard</span>::<span class="hljs-title function_ invoke__">addCard</span>(<span class="hljs-string">&#x27;XXXXXXXXXXXXXXXX&#x27;</span>, <span class="hljs-string"><bdi>&#x27;نام صاحب کارت&#x27;</bdi></span>, <span class="hljs-attr">account</span>: <span class="hljs-string">&#x27;ACCOUNT_NUMBER&#x27;</span>, <span class="hljs-attr">sheba</span>: <span class="hljs-string">&#x27;IRXXXXXXXXXXXXXXXXXXXXXXXX&#x27;</span>);</code></pre><button type="button" class="copy" aria-label="Copy" title="Copy"><svg class="icon " viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7V3h10v10h-4M3 7h10v10H3z"/></svg></button></figure>
 <p>The JSON of the customer&#39;s page has them beside the card. The deposit goes to the same account, so the same SMS confirms it.</p>
 <div class="callout note" role="note"><strong>Note</strong><p>A transfer to a Sheba can take hours. If the deposit arrives more than 15 minutes after the start of the payment, you confirm its order by hand.</p>
 </div>

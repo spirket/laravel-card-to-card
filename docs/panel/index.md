@@ -5,10 +5,10 @@ Manage the cards, the phones, and the deposits with functions or a JSON API, wit
 The manager of the shop can add cards and connect phones in your own panel. Call the package in your code, or add its [JSON API](../panel/#api) and write only the page:
 
 ```go
-card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "6104331234567890", Holder: "سارا احمدی", Bank: "بانک ملت"})
+card, err := cardtocard.AddCard(r, cardtocard.Card{Number: "XXXXXXXXXXXXXXXX", Holder: "نام صاحب کارت", Bank: "بانک ملت"})
 
 cards, err := cardtocard.Cards(r)
-changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "سارا احمدی", Bank: "بانک ملت"})
+changed, err := cardtocard.ChangeCard(r, cardtocard.Card{ID: card.ID, Holder: "نام صاحب کارت", Bank: "بانک ملت"})
 removed, err := cardtocard.RemoveCard(r, card.ID)
 
 phones, err := cardtocard.Phones(r)
@@ -20,8 +20,8 @@ cut, err := cardtocard.Revoke(r, phones[0].ID)
 use laravel_card_to_card::{Card, add_card, cards, change_card, pair, phones, remove_card, revoke};
 
 let card = add_card(Card {
-    number: "6104331234567890".into(),
-    holder: "سارا احمدی".into(),
+    number: "XXXXXXXXXXXXXXXX".into(),
+    holder: "نام صاحب کارت".into(),
     bank: "بانک ملت".into(),
     ..Default::default()
 })
@@ -39,10 +39,10 @@ let cut = revoke(connected[0].id).await?;
 ```php
 use Negahi\CardToCard\Facades\CardToCard;
 
-$card = CardToCard::addCard('6104331234567890', 'سارا احمدی', 'بانک ملت');
+$card = CardToCard::addCard('XXXXXXXXXXXXXXXX', 'نام صاحب کارت', 'بانک ملت');
 
 CardToCard::cards();
-CardToCard::changeCard($card->id, 'سارا احمدی', 'بانک ملت');
+CardToCard::changeCard($card->id, 'نام صاحب کارت', 'بانک ملت');
 CardToCard::removeCard($card->id);
 
 CardToCard::phones();
@@ -109,8 +109,8 @@ A card looks like this:
 ```json
 {
   "id": "1",
-  "number": "6037991234567893",
-  "holder": "سارا احمدی",
+  "number": "XXXXXXXXXXXXXXXX",
+  "holder": "نام صاحب کارت",
   "bank": "بانک ملی",
   "account": "",
   "sheba": "",

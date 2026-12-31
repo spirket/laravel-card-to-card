@@ -66,7 +66,7 @@ GET /card-to-card/payments/{token}
   "amount": 2500000,
   "payable": 2501370,
   "cards": [
-    { "id": "1", "number": "6037991234567893", "holder": "سارا احمدی", "bank": "بانک ملی", "account": "", "sheba": "" }
+    { "id": "1", "number": "XXXXXXXXXXXXXXXX", "holder": "نام صاحب کارت", "bank": "بانک ملی", "account": "", "sheba": "" }
   ],
   "started_at": 1798372800,
   "expires_at": 1798373400,
