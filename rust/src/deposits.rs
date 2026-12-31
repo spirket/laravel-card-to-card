@@ -655,13 +655,18 @@ pub async fn automatic() -> laravel::Result<bool> {
 ///
 /// Returns the errors of the database.
 pub async fn set_automatic(on: bool) -> laravel::Result<()> {
-    options()
-        .upsert(
-            values! { name: "automatic", value: if on { "1" } else { "0" } },
-            ["name"],
-            ["value"],
-        )
-        .await?;
+    let value = if on { "1" } else { "0" };
+    // Not an upsert, because Laravel's needs MySQL 8 and fails on MariaDB.
+    if options()
+        .insert_or_ignore(values! { name: "automatic", value: value })
+        .await?
+        == 0
+    {
+        options()
+            .filter(col("name").eq("automatic"))
+            .update(values! { value: value })
+            .await?;
+    }
 
     Ok(())
 }

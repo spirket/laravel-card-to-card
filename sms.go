@@ -185,9 +185,12 @@ func readOwn(text, own string) *bankSMS {
 // mayBeDeposit reports whether a message that couldn't be read looks like it
 // tells of a deposit, so that a person should know of it.
 func mayBeDeposit(text string) bool {
+	if utf8.RuneCountInString(text) > maxSMS {
+		return false
+	}
 	text = cleanSMS(text)
 
-	return utf8.RuneCountInString(text) <= maxSMS && find(mayComeIn, text) != nil &&
+	return find(mayComeIn, text) != nil &&
 		find(otp, text) == nil && find(goesOut, text) == nil && find(anyNumber, text) != nil
 }
 
